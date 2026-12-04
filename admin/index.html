@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>管理者サイト｜ウーブン走行業務</title>
+<style>
+/* 日商ホームページの配色：ネイビー #002C83・ゴールド #B48044・本文 #333 */
+:root{--bg:#f2f4f8;--ink:#333;--card:#fff;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--navysoft:#e8ecf5;--acc:#b48044;--accsoft:#f7efe4;--red:#c8102e;--redsoft:#fde8eb;--ok:#1d7a46;--oksoft:#e3f3ea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.hero{background:var(--navy);color:#fff}
+.hero .in,.wrap{max-width:1000px;margin:0 auto;padding:14px max(3vw,14px)}
+.brand{margin:0;font-size:13px;color:#c9d3ea;font-weight:700}
+h1{margin:2px 0 0;font-size:26px;font-weight:900}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tabs form{margin:0}
+.tabs button{min-height:44px;padding:0 16px;border-radius:10px 10px 0 0;border:0;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:900;cursor:pointer}
+.tabs button.on{background:var(--bg);color:var(--navy)}
+.tabs form.rlf{margin-left:auto;align-self:center}
+.tabs .rlf button{min-height:36px;border-radius:99px;background:transparent;border:1px solid rgba(255,255,255,.55);font-size:13px;padding:0 14px}
+.tabs .rlf button:hover{background:rgba(255,255,255,.14)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
+h3{margin:14px 0 6px;font-size:15px;color:var(--navy)}
+label{display:block;font-size:13px;color:var(--sub);font-weight:700;margin-top:10px}
+input[type=text],input[type=url],input[type=date],input[type=password],select,textarea{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);margin-top:4px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:900;cursor:pointer;text-decoration:none;margin-top:12px}
+.btn.navy{background:var(--navy)}
+.btn.line{background:#06c755}
+.btn.sub{background:#fff;color:var(--navy);border:2px solid var(--line)}
+.btn.small{min-height:36px;padding:0 12px;font-size:13px;margin-top:0}
+.msg{background:var(--oksoft);border-left:4px solid var(--ok);border-radius:8px;padding:10px 14px;margin-top:14px;font-weight:700;color:var(--ok)}
+.err{background:var(--redsoft);border-left:4px solid var(--red);border-radius:8px;padding:10px 14px;margin-top:14px;font-weight:700;color:var(--red)}
+.linebox{border:2px solid #06c755;border-radius:14px;padding:14px;margin-top:14px;background:#f2fbf5}
+.linebox h2{color:#05a648}
+.linebox textarea{min-height:160px;font-size:14px;background:#fff}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.item.off{opacity:.5}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accsoft);color:var(--acc);font-size:12px;font-weight:900;white-space:nowrap}
+.item .t{font-weight:700;overflow-wrap:anywhere}
+.item .t a{color:var(--navy)}
+.item .d{font-size:13px;color:var(--sub)}
+.item .nb{font-size:13px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0}
+textarea.body{min-height:150px}
+.photos .ph{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#eee}
+.photos .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.photos .ph button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.photoadd{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;margin:6px 0 12px;border-radius:12px;border:2px dashed var(--line);background:#fff;color:var(--navy);font-weight:900;cursor:pointer}
+.photoadd input{display:none}
+.meta{font-size:13px;color:var(--sub)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.fix{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.fix.done{background:#f6f7f9}
+.fix .head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.fix .rid{font-size:20px;font-weight:900}
+.st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:900}
+.st.未対応{background:var(--redsoft);color:var(--red)}.st.対応中{background:var(--accsoft);color:var(--acc)}.st.訂正完了{background:var(--oksoft);color:var(--ok)}.st.訂正不要{background:#eceef1;color:#6b7280}
+.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.photos a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--navy);font-weight:700;text-decoration:none}
+.areas{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.carrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.carrow form{margin:0}
+.carea{min-width:4.5em;font-weight:900;color:var(--navy)}
+.carbtn{min-width:64px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:900;font-size:17px;cursor:pointer}
+.carbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}
+.calnav b{font-size:22px;font-weight:900}
+.calnav button{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:20px;cursor:pointer;color:var(--ink)}
+.calnav button:disabled{opacity:.35;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cw{text-align:center;font-size:14px;color:var(--sub);padding:4px 0}
+.cw.sun,.cd.sun b{color:var(--red)}.cw.sat,.cd.sat b{color:#1f5fbf}
+.cd{min-height:88px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;overflow:hidden}
+.cd.empty{border:0;background:none;cursor:default}
+.cd.past{background:#fafafa;opacity:.6}
+.cd:disabled{background:#fafafa;opacity:.4;cursor:default}
+.cd b{font-size:17px;font-weight:500;color:var(--ink)}
+.cd b i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle}
+.cd small{font-size:13px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cd.has{background:#edf3ef;border-color:#9fbfa9}
+.cd.off small{color:var(--sub)}
+.cd.today{border:2px solid #24604a}
+.cd.sel{background:var(--acc);border-color:var(--acc)}
+.cd.sel b,.cd.sel small{color:#fff}
+@media(max-width:600px){.cal{gap:3px}.cd{min-height:64px;padding:4px}.cd small{font-size:10px}.cd b{font-size:14px}}
+.miss details{border:1px solid var(--line);border-radius:10px;margin-top:8px;padding:6px 12px}
+.miss summary{margin:0;padding:6px 0}
+.miss summary .st{margin-left:8px}
+.mrow{display:grid;grid-template-columns:4em minmax(8em,1fr) auto minmax(0,auto) auto;gap:8px;align-items:center;margin:0;padding:6px 0;border-top:1px solid var(--line)}
+.mshift,.mbtn,.shifts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mshift .chk{margin:0;font-size:13px;gap:3px}
+.shifts{margin-top:10px;font-size:14px;font-weight:700;color:var(--sub)}.shifts .chk{margin:0 8px 0 0}
+@media(max-width:700px){.mrow{grid-template-columns:4em minmax(0,1fr)}.msp,.r2box,.mbtn{grid-column:2}}
+.mrow .msp{margin:0;font-size:13px;gap:3px}
+[hidden]{display:none !important}
+.sbox{display:flex;gap:4px;align-items:center;min-width:0}.sbox input{min-width:6em}
+.chip{min-height:34px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.chips{display:none;gap:4px}
+form.split .chips{display:inline-flex}
+form.split .whole{display:none}
+.mrow b{font-size:17px;color:var(--navy)}
+.mrow input{margin-top:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.chk input{width:20px;height:20px}
+.pubs{display:flex;flex-direction:column;gap:6px}
+.pub{display:grid;grid-template-columns:auto 7em 3.5em 1fr;align-items:center;gap:8px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--ink)}
+.pub input{width:20px;height:20px}
+.login{max-width:420px;margin:40px auto}
+details summary{cursor:pointer;font-weight:900;color:var(--navy);margin-top:12px}
+.ack{margin-top:8px;font-size:14px}.ack b{color:var(--navy);margin-right:8px}
+.ackl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ackl span{padding:3px 8px;border-radius:999px;font-size:13px;font-weight:700}
+.ackl .ok{background:#e3f1e8;color:#1d6b3f}.ackl .ng{background:#fdecec;color:#b3261e}
+.ibtn{display:flex;flex-direction:column;gap:6px}
+.btn.danger{background:#b3261e;color:#fff;border-color:#b3261e}
+.item .edit{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:6px}
+.item .edit summary{cursor:pointer;font-weight:900;color:var(--navy);padding:4px 0}
+.oldimgs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+.oimg{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;font-size:13px}
+.oimg img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#eee}
+.bnav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.bnav a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;background:#fff;border:2px solid var(--line);color:var(--navy);font-weight:900;text-decoration:none}
+.tblw{overflow-x:auto;margin-top:6px}
+.btab{width:100%;border-collapse:collapse;font-size:14px}
+.btab th,.btab td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.btab th{background:var(--navysoft);color:var(--navy);font-size:13px;white-space:nowrap}
+.btab td.n{text-align:center;font-weight:900;white-space:nowrap;width:110px}
+.btab th.n{text-align:center;width:110px}
+.btab td.n.zero{color:var(--red)}
+.btab td.m{font-size:13px;color:var(--sub);min-width:140px}
+.btab tr.sum td{background:#f6f8fc;font-weight:900}
+.sstl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.sst{display:inline-block;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.sst.ok{background:#e8f5ec;color:#1e7a3c}
+.sst.ng{background:#fdecea;color:#c0392b}
+.btab td:first-child{white-space:nowrap;font-weight:700}
+.bdet{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.bdet summary{font-weight:900;color:var(--navy);cursor:pointer}
+.swrow{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.swrow label{grid-column:1/-1;margin-top:0}
+.swrow .btn{grid-column:1/-1;justify-self:start}
+.tjh2{color:#1f3864;border-left:6px solid #1f3864;padding-left:10px;margin:4px 0 8px}
+.tjlinks{font-size:14px;margin:0 0 10px}
+.tjlinks a{color:#0563c1;text-decoration:none;margin-right:16px}.tjlinks a:hover{text-decoration:underline}
+.tjbar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.tjbar label{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:13px;color:var(--ink);font-weight:400;cursor:pointer}
+.tjbar input[type=text]{width:auto;margin:0;padding:4px 8px;font-size:13px;border-width:1px;border-radius:4px}
+.tjcnt{font-size:13px;color:#555;margin-left:auto}
+.tjscroll{overflow-x:auto}
+table.tjt{border-collapse:collapse;width:100%;background:#fff;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tjt th,.tjt td{border:1px solid #d9dde3;padding:6px 8px;text-align:left;vertical-align:middle}
+.tjt th{background:#1f3864;color:#fff;white-space:nowrap}
+.tjt td.c{text-align:center;white-space:nowrap}
+.tjt tr.needfix{background:#fff7e0}
+.tjt tr.done{background:#eef7ee;color:#555}
+.tjt tr.jump{outline:3px solid var(--acc);outline-offset:-2px}
+.tjt .ftag{display:inline-block;background:#e4572e;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;white-space:nowrap}
+.tjt a{color:#0563c1;text-decoration:none}.tjt a:hover{text-decoration:underline}
+.tjt select,.tjt input{width:auto;max-width:110px;margin:0;font:inherit;font-size:12px;padding:2px 4px;border:1px solid #c5cbd3;border-radius:4px;background:#fff;color:var(--ink)}
+.tjt textarea.note{display:block;width:100%;min-width:110px;max-width:none;min-height:46px;resize:vertical;line-height:1.4}
+.tjt td{vertical-align:top}
+.tjt td.nm{font-weight:700;white-space:nowrap}
+.tjt .sub{font-size:11px;color:#6b7280;font-weight:400}
+.tjt .ln{white-space:nowrap;line-height:1.75}
+.tjt .ln b{display:inline-block;min-width:3.4em;color:#1f3864;font-size:12px}
+.tjt .ln .sp{margin-left:10px;color:#374151}
+.tjt .ftag{display:inline-block;margin:1px 2px 2px 0}
+.tjt td.docs a{display:block;white-space:nowrap;line-height:1.8}
+.tjt td.act select{display:block;width:100%;min-width:7.5em;max-width:none;margin:0 0 4px}
+.tjt select.stat{max-width:none;min-width:5.5em}
+.tjt button{background:#1f3864;color:#fff;border:0;border-radius:4px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.tjt button:hover{opacity:.9}.tjt button:disabled{opacity:.5;cursor:default}
+@media(min-width:760px){.swrow{grid-template-columns:110px 160px minmax(0,1fr) auto}.swrow .meta{grid-column:1/-1;order:-1}.swrow label,.swrow .btn{grid-column:auto;align-self:end}}
+#tjtool{margin:10px 0 4px}
+.tjpanel{background:#fff;border:2px solid var(--navy);border-radius:14px;padding:14px;margin-top:6px}
+.tjphead{display:flex;justify-content:space-between;align-items:center;font-size:17px;color:var(--navy)}
+.tjx{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
+.tjhelp{font-size:13px;color:var(--sub);margin:6px 0 10px}
+.tjst{font-size:13px;color:var(--navy);font-weight:700;margin-left:8px}.tjst.bad{color:var(--red)}
+.tjpg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;border-top:1px solid var(--line);padding:14px 0;align-items:start}
+.tjpg.big{grid-template-columns:1fr}
+.tjpg.skipped .tjf>*:not(.skip){opacity:.35;pointer-events:none}
+.tjimg{position:sticky;top:6px}
+.tjimg img{width:100%;border:1px solid var(--line);border-radius:6px;cursor:zoom-in;background:#fafafa;min-height:200px}
+.tjpg.big .tjimg{position:static}.tjpg.big .tjimg img{cursor:zoom-out}
+.pno{font-weight:900;color:var(--navy);margin-bottom:4px}.zm{font-size:12px;color:var(--sub)}
+.tjf label{display:block;font-size:13px;font-weight:700;color:var(--sub)}
+.tjf input[type=text],.tjf input[type=date],.tjf input[type=time],.tjf input[type=number],.tjf textarea{font:inherit;font-size:14px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;width:100%;color:var(--ink)}
+.tjf .dt{display:flex;gap:6px;align-items:center;font-weight:400;color:var(--ink)}
+.tjf .dt input{width:auto;flex:1}.tjf .dt .n2{max-width:70px}
+.tjf label.in{display:inline-flex;gap:3px;white-space:nowrap;font-weight:400;color:var(--ink)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0}
+.skip{background:#f4f4f4;border-radius:6px;padding:4px 8px;display:inline-block!important}
+.tjcopy,.tjall{margin-left:8px;border:1px solid var(--line);background:var(--navysoft);color:var(--navy);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700}
+.tjall{margin-left:0}
+.fx{font-size:13px;margin:6px 0;padding:6px 8px;background:var(--accsoft);border-radius:6px}.fx label{display:inline-flex!important;gap:3px;margin-left:10px;color:var(--ink)!important}
+.allok{margin:6px 0}.chg{margin-left:10px;font-size:13px;font-weight:700;color:var(--red)}
+table.tjitems{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tjitems td{border-bottom:1px solid #eef0f4;padding:2px 4px;vertical-align:middle}
+table.tjitems tr.grp td{background:var(--navysoft);font-weight:900;color:var(--navy);padding:3px 6px}
+table.tjitems td.it{width:46%;line-height:1.35}
+table.tjitems td.mk{white-space:nowrap}
+table.tjitems td.mk label{display:inline-flex!important;align-items:center;gap:1px;margin-right:5px;font-weight:700;color:var(--ink)!important;font-size:13px}
+table.tjitems input.cm{font-size:12px!important;padding:3px 5px!important}
+#tjfoot{border-top:2px solid var(--line);padding-top:12px}
+.tjsum{margin-top:10px;background:var(--navysoft);border-radius:10px;padding:10px 14px}.tjsum ul{margin:6px 0 10px;padding-left:20px}
+.tjsum .ex{color:var(--ok);font-weight:700}.tjsum .nw{color:var(--acc);font-weight:700}
+.tjsum .warn{color:var(--red);font-size:13px;margin-bottom:8px}
+@media (max-width:820px){.tjpg{grid-template-columns:1fr}.tjimg{position:static}}
+.fxtabs{display:flex;gap:8px;margin-top:14px}.fxtabs button{flex:1;min-height:42px;border:1px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-weight:700;color:var(--sub);cursor:pointer}.fxtabs button.on{background:var(--navysoft);border-color:var(--navy);color:var(--navy)}
+.fxlist{margin-top:10px}.fxlist>.meta{margin:0 0 8px}
+details.fxc{background:#fff;border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;margin:8px 0}
+details.fxc.dn{border-left-color:var(--ok)}
+details.fxc>summary{list-style:none;cursor:pointer;padding:10px 14px}details.fxc>summary::-webkit-details-marker{display:none}
+details.fxc .l1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.fxc .rid{font-weight:900;font-size:17px;color:var(--navy)}details.fxc .at{margin-left:auto;font-size:12px;color:var(--sub)}
+details.fxc .l2{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}details.fxc[open] .l2{display:none}
+details.fxc .l3{font-size:12px;color:var(--sub)}details.fxc .l2{color:var(--ink);font-weight:400}details.fxc>summary{color:inherit;font-weight:400}
+details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details.fxc .dt{white-space:pre-wrap;margin:4px 0 8px;background:var(--bg);border-radius:8px;padding:8px 10px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <p class="brand">株式会社日商　ウーブン走行業務</p>
+  <h1>管理者サイト</h1>
+  <div class="tabs" id="tabs"></div>
+</div></header>
+<main class="wrap" id="app"></main>
+
+<script>
+window.__main = function (__D) {
+const D = __D;
+window.TJD = D;
+const app = document.getElementById('app');
+const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+const hid = function (n, v) { return '<input type="hidden" name="' + n + '" value="' + esc(v) + '">'; };
+const form = function (inner, extra) { return '<form method="post" target="_top" action="' + esc(D.self) + '"' + (extra || '') + '>' + (D.fk ? hid('fk', D.fk) : hid('token', D.token)) + inner + '</form>'; };
+const IMG_MAX = 4, IMG_SLOTS = [0, 1, 2, 3];
+const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+const md = function (iso) { const p = iso.split('-'); const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); return Number(p[1]) + '/' + Number(p[2]) + '（' + WEEK[d.getDay()] + '）'; };
+
+const lineBox = function (title, text, id) {
+  return '<div class="linebox"><h2>' + esc(title) + '</h2><p class="meta">下の文章をコピーして、LINEに貼り付けてください。</p>' +
+    '<textarea id="' + id + '" readonly>' + esc(text) + '</textarea>' +
+    '<button type="button" class="btn line" data-copy="' + id + '">LINE展開文をコピー</button></div>';
+};
+
+if (D.login) {
+  app.innerHTML = '<section class="card login"><h2>管理者ログイン</h2>' +
+    '<form method="post" target="_top" action="' + esc(D.self) + '">' + hid('action', 'login') + hid('next', D.next || '') +
+    '<label>パスワード<input type="password" name="pw" autocomplete="current-password" required></label>' +
+    '<button class="btn navy" type="submit">ログイン</button></form>' +
+    (D.error ? '<div class="err">' + esc(D.error) + '</div>' : '') + '</section>';
+} else {
+  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['tenjo', '添乗記録'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
+  document.getElementById('tabs').innerHTML = TABS.map(function (t) {
+    return form(hid('tab', t[0]) + '<button type="submit" class="' + (D.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>');
+  }).join('') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
+
+  let h = '';
+  if (D.error) h += '<div class="err">' + esc(D.error) + '</div>';
+  if (D.msg) h += '<div class="msg">' + esc(D.msg) + '</div>';
+  if (D.line) h += lineBox('LINE展開文', D.line, 'lineMain');
+
+  if (D.tab === 'notice') {
+    const today = new Date();
+    const iso = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+    h += '<section class="card"><h2>お知らせを追加</h2>' +
+      '<p class="meta">「反映」を押すと、ドライバー側ポータルの「情報共有・展開事項」の一番上に載り、LINE展開文が出ます。</p>' +
+      form(hid('action', 'notice_add') + hid('tab', 'notice') +
+        '<div class="row"><label>日付<input type="date" name="date" value="' + iso + '"></label>' +
+        '<label>区分<select name="tag">' + D.tags.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></label></div>' +
+        '<label>題名<input type="text" name="title" maxlength="120" required placeholder="例：SSD運用マニュアル 追記事項"></label>' +
+        '<label>本文<textarea name="body" class="body" maxlength="3000" placeholder="ドライバーに伝える内容を書いてください（改行もそのまま表示されます）"></textarea></label>' +
+        '<label>画像（' + IMG_MAX + '枚まで・任意）</label><div class="photos"></div>' +
+        '<label class="photoadd">＋ 画像を追加<input type="file" accept="image/*" multiple data-img="1"></label>' +
+        IMG_SLOTS.map(function (k) { return hid('img' + k, ''); }).join('') +
+        '<label class="chk"><input type="checkbox" name="ack" value="1"> 各拠点に「確認しました」の回答をしてもらう</label>' +
+        '<button class="btn send" type="submit">反映（ポータルに載せる）</button>', ' class="nform"') + '</section>';
+    /* 掲載したお知らせの訂正（開くと入力欄が出る） */
+    const editBox = function (n) {
+      const tags = D.tags.indexOf(n.tag) < 0 ? [n.tag].concat(D.tags) : D.tags;
+      return '<details class="edit"><summary>訂正する</summary>' +
+        form(hid('action', 'notice_edit') + hid('tab', 'notice') + hid('row', n.row) + hid('otitle', n.title) + hid('odate', n.date) + hid('id', n.id || '') +
+          '<div class="row"><label>日付<input type="text" name="date" value="' + esc(n.date) + '" maxlength="10"></label>' +
+          '<label>区分<select name="tag">' + tags.map(function (t) { return '<option' + (t === n.tag ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label></div>' +
+          '<label>題名<input type="text" name="title" maxlength="120" required value="' + esc(n.title) + '"></label>' +
+          '<label>本文<textarea name="body" class="body" maxlength="3000">' + esc(n.body || '') + '</textarea></label>' +
+          (n.imgs.length ? '<label>今の画像（消すものにチェック）</label><div class="oldimgs">' + n.imgs.map(function (id, k) {
+            return '<label class="oimg"><img src="https://drive.google.com/thumbnail?id=' + esc(id) + '&sz=w300" alt="画像' + (k + 1) + '"><span><input type="checkbox" name="delimg" value="' + esc(id) + '"> 消す</span></label>';
+          }).join('') + '</div>' : '') +
+          '<label>画像を追加（任意）</label><div class="photos"></div>' +
+          '<label class="photoadd">＋ 画像を追加<input type="file" accept="image/*" multiple data-img="1"></label>' +
+          IMG_SLOTS.map(function (k) { return hid('img' + k, ''); }).join('') +
+          '<button class="btn send" type="submit" data-label="訂正を反映する">訂正を反映する</button>', ' class="nform"') +
+        '<p class="meta">表示・非表示、拠点確認の設定と、各拠点の確認の記録はそのまま残ります。画像は合わせて' + IMG_MAX + '枚までです。</p></details>';
+    };
+    /* 拠点確認の状況（確認済み：拠点・名前・日時／まだの拠点） */
+    const ackBox = function (n) {
+      if (!n.ack) return '';
+      const got = ((D.acks || {})[n.id]) || {}, areas = D.ackAreas || [];
+      const done = areas.filter(function (a) { return got[a]; });
+      return '<div class="ack"><b>拠点確認 ' + done.length + '/' + areas.length + '</b>' + (done.length === areas.length ? '<span class="st 訂正完了">全拠点確認済み</span>' : '') +
+        '<div class="ackl">' + areas.map(function (a) {
+          const g = got[a];
+          return '<span class="' + (g ? 'ok' : 'ng') + '">' + esc(a) + (g ? '：' + esc(g.name) + '（' + esc(g.at) + '）' : '：まだ') + '</span>';
+        }).join('') + '</div></div>';
+    };
+    h += '<section class="card"><h2>掲載中のお知らせ</h2><div class="list">' + (D.notices.length ? D.notices.map(function (n) {
+      return '<div class="item' + (n.show ? '' : ' off') + '"><span class="tag">' + esc(n.tag) + '</span>' +
+        '<div><div class="t">' + (n.url ? '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">' + esc(n.title) + '</a>' : esc(n.title)) + '</div>' +
+        (n.body ? '<div class="nb">' + esc(n.body.length > 80 ? n.body.slice(0, 80) + '…' : n.body) + '</div>' : '') +
+        '<div class="d">' + esc(n.date) + (n.imgs.length ? '　画像' + n.imgs.length + '枚' : '') + (n.show ? '' : '　（非表示）') + '</div>' + ackBox(n) + '</div>' +
+        '<div class="ibtn">' + form(hid('action', 'notice_hide') + hid('tab', 'notice') + hid('row', n.row) + hid('show', n.show ? '0' : '1') +
+          '<button class="btn sub small" type="submit">' + (n.show ? '非表示にする' : '再表示する') + '</button>') +
+        form(hid('action', 'notice_ack') + hid('tab', 'notice') + hid('row', n.row) + hid('on', n.ack ? '0' : '1') +
+          '<button class="btn sub small" type="submit">' + (n.ack ? '拠点確認をやめる' : '拠点確認を求める') + '</button>') +
+        (n.show ? '' : form(hid('action', 'notice_del') + hid('tab', 'notice') + hid('row', n.row) + hid('title', n.title) + hid('date', n.date) + hid('id', n.id || '') +
+          '<button class="btn small danger" type="submit">削除する</button>', ' class="delform"')) + '</div>' + editBox(n) + '</div>';
+    }).join('') : '<p class="meta">お知らせはありません。</p>') + '</div>' +
+      '<p class="meta">並び順や文言の細かい修正は <a href="' + esc(D.links.noticeSheet) + '" target="_blank" rel="noopener">お知らせのシート</a> で直接編集できます（上の行ほど上に表示）。</p></section>';
+  }
+
+  if (D.tab === 'route') {
+    const W = ['日', '月', '火', '水', '木', '金', '土'];
+    const pad = function (n) { return ('0' + n).slice(-2); };
+    const isoOf = function (y, m, d) { return y + '-' + pad(m) + '-' + pad(d); };
+    const carObj = (D.cars || []).filter(function (c) { return c.no === D.car; })[0];
+    /* ① 号車を選ぶ */
+    const areas = [];
+    (D.cars || []).forEach(function (c) { if (areas.indexOf(c.area) < 0) areas.push(c.area); });
+    h += '<section class="card"><h2>① 号車を選ぶ</h2>' + (areas.length ? areas.map(function (a) {
+      return '<div class="carrow"><span class="carea">' + esc(a) + '</span>' + D.cars.filter(function (c) { return c.area === a; }).map(function (c) {
+        return form(hid('action', 'route_car') + hid('tab', 'route') + hid('car', c.no) + '<button type="submit" class="carbtn' + (c.no === D.car ? ' on' : '') + '">' + esc(c.no) + '</button>');
+      }).join('') + '</div>';
+    }).join('') : '<p class="meta">号車の一覧がまだありません。</p>') + '</section>';
+
+    if (carObj) {
+      /* ② カレンダーで日付を選ぶ ③ ルートを選んで一時保存 */
+      const today = D.today, t = today.split('-').map(Number);
+      const months = [0, 1, 2].map(function (k) { const dt = new Date(t[0], t[1] - 1 + k, 1); return [dt.getFullYear(), dt.getMonth() + 1]; });
+      const minIso = (function () { const dt = new Date(t[0], t[1] - 1, t[2] - 7); return isoOf(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()); })();
+      const rname = {};
+      Object.keys(D.choices || {}).forEach(function (a) { D.choices[a].forEach(function (r) { rname[r[0]] = r; }); });
+      const label = function (id) { const r = rname[id]; if (!r) return esc(id); return r[2] ? '※SBRルート / ' + esc(id) : esc((r[1] ? r[1] + ' / ' : '') + id); };
+      const cal = months.map(function (ym, k) {
+        const first = new Date(ym[0], ym[1] - 1, 1).getDay(), last = new Date(ym[0], ym[1], 0).getDate();
+        let cells = '';
+        for (let i = 0; i < first; i++) cells += '<span class="cd empty"></span>';
+        for (let d = 1; d <= last; d++) {
+          const iso = isoOf(ym[0], ym[1], d), m = D.mine[iso], wd = (first + d - 1) % 7, g = (D.days || {})[iso];
+          let r = '';
+          if (m && (m.r1 || m.r2)) {
+            const a = m.r1, b = m.r2 || m.r1;
+            const one = function (v) { return !v || v === 'なし' || v === '走行無し' ? '走行無し' : v === '移動' ? '移動' + (m.memo ? '：' + esc(m.memo) : '') : (m.memo && a === b ? esc(m.memo) + ' / ' + esc(v) : label(v)); };
+            if (a === '問題なし' || a === '休み' || (a === '走行無し' && a === b)) r = '走行無し';
+            else if (a === b) r = one(a);
+            else r = '1直：' + one(a) + '<br>2直：' + one(b);
+          }
+          const dot = g && g.at && (!g.pub || g.at > g.pub) && m && (m.r1 || m.r2) ? '<i title="未反映"></i>' : '';
+          cells += '<button type="button" class="cd' + (iso === today ? ' today' : '') + (iso < today ? ' past' : '') + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (m && (m.r1 || m.r2) ? (m.r1 === '休み' || m.r1 === '問題なし' || (m.r1 === '走行無し' && !m.r2) ? ' off' : ' has') : '') + '" data-iso="' + iso + '"' + (iso < minIso ? ' disabled' : '') + '><b>' + (d === 1 && k > 0 ? ym[1] + '/' + d : d) + dot + '</b><small>' + r + '</small></button>';
+        }
+        return '<div class="month" data-m="' + k + '"' + (k ? ' hidden' : '') + '><div class="calnav"><button type="button" class="mprev"' + (k ? '' : ' disabled') + '>‹</button><b>' + ym[0] + '年' + ym[1] + '月</b><button type="button" class="mnext"' + (k < 2 ? '' : ' disabled') + '>›</button></div>' +
+          '<div class="cal">' + W.map(function (w, i) { return '<span class="cw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</span>'; }).join('') + cells + '</div></div>';
+      }).join('');
+      const own = D.choices[carObj.area] || [];
+      const others = Object.keys(D.choices).filter(function (a) { return a !== carObj.area; });
+      const opt = function (r) { return '<option value="' + esc(r[0]) + '">' + esc(r[0]) + (r[2] ? '（SBR' + esc(r[2]) + '）' : '') + (r[1] ? '　' + esc(r[1]) : '') + '</option>'; };
+      const options = '<option value="">ルートを選んでください</option><option value="走行無し">走行無し</option><option value="移動">移動（行き先はメモへ）</option><optgroup label="' + esc(carObj.area) + '">' + own.map(opt).join('') + '</optgroup>';
+      window.allRouteOptions = function () { return options + others.map(function (a) { return D.choices[a].length ? '<optgroup label="' + esc(a) + '">' + D.choices[a].map(opt).join('') + '</optgroup>' : ''; }).join(''); };
+      window.ownRouteOptions = options;
+      h += '<section class="card"><h2>② ' + esc(carObj.no) + '号車（' + esc(carObj.area) + '）の日付を選ぶ</h2>' +
+        '<p class="meta">ルートを入れたい日を押して選びます（もう一度押すと外れます）。月をまたいで、いくつでも選べます。日付の下はいま一時保存されているルート、●はまだドライバーへ反映していない日です。</p>' +
+        cal + '<p class="meta" id="selInfo">選んだ日：なし</p></section>';
+      h += '<section class="card"><h2>③ ルートを選んで一時保存</h2>' +
+        form(hid('action', 'plan_save') + hid('tab', 'route') + hid('car', carObj.no) + '<span class="dsel"></span>' +
+          '<label>ルートを探す（ID・名前の一部）<input type="text" class="rfind" placeholder="例：AI_372、SBR"></label>' +
+          '<label class="chk"><input type="checkbox" class="allchk"> 他の拠点のルートも出す</label>' +
+          '<label class="chk"><input type="checkbox" name="split" value="1" class="splitchk"> 1直と2直を分けて入れる</label>' +
+          '<label><span class="l1">ルート（1直・2直）</span><select name="r1" class="rsel">' + options + '</select></label>' +
+          '<div class="r2box" hidden><label>2直<select name="r2" class="rsel">' + options + '</select></label></div>' +
+          '<label>メモ（任意・ドライバーにも表示。移動のときは行き先など）<input type="text" name="memo" maxlength="200" placeholder="例：沼津　車両受取"></label>' +
+          '<div class="links"><button class="btn" type="submit" name="mode" value="save">選んだ日に一時保存</button>' +
+          '<button class="btn navy whole" type="submit" name="mode" value="move">「移動」として保存</button>' +
+          '<button class="btn sub whole" type="submit" name="mode" value="ok">「走行無し」にする</button>' +
+          '<button class="btn sub" type="submit" name="mode" value="clear">選んだ日の予定を消す</button></div>', ' class="planform"') +
+        '<p class="meta">1直と2直で違うときは「1直と2直を分けて入れる」にチェックすると、2直の欄が出ます。それぞれの欄で、ルート・「移動」・「走行無し」を選べます。<br>一時保存しただけでは、ドライバーには出ません。④の「ドライバーへ反映」で出します。</p></section>';
+    }
+
+    /* ルート未入力の一覧（今日から2週間）。ここから直接入れられる */
+    const mkeys = Object.keys(D.missing || {}).sort();
+    const carArea = {};
+    (D.cars || []).forEach(function (c) { carArea[c.no] = c.area; });
+    const dls = Object.keys(D.choices || {}).map(function (a) {
+      return '<datalist id="dl_' + esc(a) + '"><option value="走行無し">走行無し</option><option value="移動">移動</option>' + D.choices[a].map(function (r) { return '<option value="' + esc(r[0]) + '">' + esc((r[2] ? 'SBR' + r[2] + '　' : '') + r[1]) + '</option>'; }).join('') + '</datalist>';
+    }).join('');
+    let firstOpen = true;
+    h += '<section class="card miss"><h2>ルート未入力の一覧（今日から2週間）</h2>' +
+      '<p class="meta">ルートも「走行無し」も入っていない号車です。ルートIDを入れて（候補から選べます）「保存」。車両の移動の日は行き先などを入れて「移動」。FTT保管など走らない号車は「走行無し」。1直と2直で違うときは「分ける」にチェックすると、1直・2直それぞれに「移動」「走行無し」ボタンが出ます（移動はボタンのあとに行き先を続けて入力できます）。ルート・移動は一時保存なので④で反映してください（「走行無し」は反映不要）。</p>' + dls +
+      mkeys.map(function (iso) {
+        const list = D.missing[iso], p = iso.split('-').map(Number), wd = W[new Date(p[0], p[1] - 1, p[2]).getDay()];
+        const open = list.length && firstOpen; if (open) firstOpen = false;
+        return '<details' + (open ? ' open' : '') + '><summary>' + p[1] + '/' + p[2] + '（' + wd + '）' + (list.length ? '<span class="st 未対応">未入力 ' + list.length + '台</span>' : '<span class="st 訂正完了">全車入力済み</span>') + '</summary>' +
+          list.map(function (no) {
+            return form(hid('action', 'plan_save') + hid('tab', 'route') + hid('car', no) + hid('keep', D.car || '') + hid('d', iso) +
+              '<b>' + esc(no) + '</b><span class="sbox"><input type="text" name="r1" list="dl_' + esc(carArea[no] || '') + '" placeholder="' + esc(carArea[no] || '') + 'のルートID／移動先" data-ph="' + esc(carArea[no] || '') + 'のルートID／移動先" autocomplete="off" class="l1in"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
+              '<label class="chk msp"><input type="checkbox" name="split" value="1" class="splitchk">分ける</label>' +
+              '<span class="r2box sbox" hidden><input type="text" name="r2" list="dl_' + esc(carArea[no] || '') + '" placeholder="2直のルートID／移動先" autocomplete="off"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
+              '<span class="mbtn"><button class="btn small" type="submit" name="mode" value="save">保存</button><button class="btn navy small whole" type="submit" name="mode" value="move">移動</button><button class="btn sub small whole" type="submit" name="mode" value="ok">走行無し</button></span>', ' class="mrow"');
+          }).join('') + (list.length > 1 ? form(hid('action', 'plan_save') + hid('tab', 'route') + hid('mode', 'ok') + hid('keep', D.car || '') + hid('d', iso) + list.map(function (no) { return hid('c', no); }).join('') +
+            '<button class="btn sub small" type="submit" style="margin:8px 0 4px">残り' + list.length + '台をまとめて「走行無し」にする</button>') : '') + '</details>';
+      }).join('') + '</section>';
+
+    /* ④ ドライバーへ反映 */
+    const dkeys = Object.keys(D.days || {}).sort();
+    h += '<section class="card"><h2>④ ドライバーへ反映</h2>' +
+      '<p class="meta">反映したい日にチェックして押すと、ドライバーのルート展開アプリに出て、LINE展開文もできます。一時保存のあとに変更がある日には「未反映の変更あり」と出ます（最初からチェックが入ります）。</p>' +
+      (dkeys.length ? form(hid('action', 'plan_publish') + hid('tab', 'route') + hid('car', D.car) +
+        '<div class="pubs">' + dkeys.map(function (iso) {
+          const g = D.days[iso], p = iso.split('-').map(Number), wd = W[new Date(p[0], p[1] - 1, p[2]).getDay()];
+          const changed = g.at && (!g.pub || g.at > g.pub);
+          const st = changed ? '<span class="st 未対応">未反映の変更あり</span>' : (g.pub && g.pn) ? '<span class="st 訂正完了">反映済み ' + g.pn + '台 ' + esc(g.pub.slice(5, 16)) + '</span>' : '<span class="st 訂正不要">ルート未入力</span>';
+          return '<label class="pub"><input type="checkbox" name="p" value="' + iso + '"' + (changed ? ' checked' : '') + '><span>' + p[1] + '/' + p[2] + '（' + wd + '）</span><span class="meta">' + (g.n ? '予定' + g.n + '台' : '') + '</span>' + st + '</label>';
+        }).join('') + '</div><button class="btn navy" type="submit">選んだ日をドライバーへ反映</button>') : '<p class="meta">まだ予定がありません。</p>') +
+      '<div class="links" style="margin-top:10px"><a class="btn sub small" href="' + esc(D.links.routeApp) + '" target="_blank" rel="noopener">ドライバー側の画面を見る</a>' +
+      '<a class="btn sub small" href="' + esc(D.links.routeSheet) + '" target="_blank" rel="noopener">各拠点ルートを開く</a></div></section>';
+
+    (D.lines || []).forEach(function (R, k) {
+      if (!R.areas.length) { h += '<section class="card"><p class="meta">' + md(R.date) + ' はルートが入っていません。</p></section>'; return; }
+      h += lineBox(md(R.date) + ' 全号車', R.all, 'lineAll' + k);
+      h += '<section class="card"><h2>' + md(R.date) + ' 拠点ごとにコピー</h2>' + R.areas.map(function (a, i) {
+        return '<details><summary>' + esc(a.area) + '（' + a.count + '台）</summary>' +
+          '<textarea id="lineA' + k + '_' + i + '" readonly style="min-height:200px">' + esc(a.text) + '</textarea>' +
+          '<button type="button" class="btn line" data-copy="lineA' + k + '_' + i + '">' + esc(a.area) + 'の展開文をコピー</button></details>';
+      }).join('') + '</section>';
+    });
+  }
+
+  if (D.tab === 'fix') {
+    const isOpen = function (f) { return f.status === '未対応' || f.status === '対応中'; };
+    const open = D.fixes.filter(isOpen), done = D.fixes.filter(function (f) { return !isOpen(f); });
+    const origLinks = function (f) {
+      const L = [['Link1（往路）', f.o1], ['Link2（復路）', f.o2], ['Link3', f.o3]].filter(function (x) { return x[1]; });
+      return '<div class="dl"><b>元のURL（現在の各拠点ルート）</b>' + (L.length ? L.map(function (x) { return '<div class="meta">' + x[0] + '：<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[1]) + '</a></div>'; }).join('') : '<div class="meta">URLが見つかりません</div>') + '</div>';
+    };
+    const fixHtml = function (f) {
+      const first = String(f.detail || '').split(/\n/).filter(Boolean).slice(0, 2).join(' ');
+      return '<details class="fxc ' + (isOpen(f) ? 'op' : 'dn') + '"><summary>' +
+        '<div class="l1"><span class="rid">' + esc(f.route) + '</span><span class="st ' + esc(f.status) + '">' + esc(f.status) + '</span><span class="at">受付 ' + esc(f.at) + '</span></div>' +
+        '<div class="l2">' + (f.type ? esc(f.type) + ' / ' : '') + esc(first) + '</div>' +
+        '<div class="l3">' + (f.car ? esc(f.car) + '号車' + (f.area ? '（' + esc(f.area) + '）' : '') : '') + (f.date ? ' / 走行日 ' + esc(f.date) : '') + (f.shift ? ' ' + esc(f.shift) : '') + (f.name ? ' / ' + esc(f.name) : '') + (f.photos.length ? ' / 写真' + f.photos.length + '枚' : '') + '</div></summary>' +
+        '<div class="fxb"><div class="dl"><b>訂正内容</b>' + (f.place ? '<span class="meta">　場所：' + esc(f.place) + '</span>' : '') + '<div class="dt">' + esc(f.detail) + '</div></div>' +
+        (f.photos.length ? '<div class="photos">' + f.photos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">写真' + (i + 1) + 'を見る</a>'; }).join('') + '</div>' : '') +
+        (f.result ? '<p class="meta">反映結果：' + esc(f.result) + '</p>' : '') +
+        origLinks(f) + form(hid('action', 'fix_save') + hid('tab', 'fix') + hid('row', f.row) +
+          '<div class="row"><label>訂正後 Link1（往路）<input type="url" name="l1" value="' + esc(f.l1) + '" placeholder="https://maps.app.goo.gl/..."></label>' +
+          '<label>訂正後 Link2（復路）<input type="url" name="l2" value="' + esc(f.l2) + '"></label>' +
+          '<label>訂正後 Link3<input type="url" name="l3" value="' + esc(f.l3) + '"></label></div>' +
+          '<div class="row"><label>ステータス<select name="status">' + ['未対応', '対応中', '訂正完了', '訂正不要'].map(function (s) { return '<option' + (s === f.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>' +
+          '<label>対応メモ<input type="text" name="memo" value="' + esc(f.memo) + '" maxlength="500"></label></div>' +
+          '<div class="links"><button class="btn" type="submit">保存・反映</button>' + (isOpen(f) ? '<button class="btn navy" type="submit" name="done" value="1">対応済みにする（URLは変更しない）</button>' : '') + '</div>') + '</div></details>';
+    };
+    h += '<div class="fxtabs"><button type="button" class="on" data-fx="op">未対応・対応中（' + open.length + '）</button><button type="button" data-fx="dn">対応済み（' + done.length + '）</button></div>' +
+      '<section class="fxlist" id="fx-op"><p class="meta">タップすると内容が開きます。訂正後のURLを入れてステータスを「訂正完了」にして保存すると、各拠点ルートの該当ルートが「訂正済み」になり、URLが上書きされます（空欄のLinkは変えません）。ドライバー向けのLINE展開文も出ます。</p>' +
+      (open.length ? open.map(fixHtml).join('') : '<p class="meta">対応待ちの訂正依頼はありません。</p>') + '</section>' +
+      '<section class="fxlist" id="fx-dn" hidden>' + (done.length ? done.map(fixHtml).join('') : '<p class="meta">対応済みはまだありません。</p>') + '</section>';
+  }
+
+  if (D.tab === 'bihin') {
+    const today = new Date();
+    const tiso = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+    const opts = function (list, sel, blank) { return (blank ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
+    const C = D.code, S = D.stud;
+    h += '<nav class="bnav"><a href="#b-ssd">SSD管理</a><a href="#b-seibi">整備品在庫</a><a href="#b-stud">スタッドレス</a><a href="#b-code">予備コード</a></nav>';
+    /* ② SSD管理 */
+    h += '<section class="card" id="b-ssd"><h2>SSD管理</h2>' +
+      '<div class="links"><a class="btn navy" href="' + esc(D.links.ssd) + '" target="_blank" rel="noopener">SSD管理を開く</a></div></section>';
+    /* 整備品在庫（拠点ごとの発注状況＋アプリへのボタン） */
+    const SL = D.seibiLow;
+    h += '<section class="card" id="b-seibi"><h2>整備品在庫</h2>' +
+      (SL ? '<div class="sstl">' + Object.keys(SL).map(function (loc) {
+        const low = SL[loc];
+        return '<span class="sst ' + (low.length ? 'ng' : 'ok') + '">' + esc(loc) + '：' + (low.length ? '要発注（' + esc(low.join('・')) + '）' : '問題なし') + '</span>';
+      }).join('') + '</div>' : '<p class="meta">在庫の状況を読めませんでした。アプリで確認してください。</p>') +
+      '<div class="links"><a class="btn navy" href="' + esc(D.links.seibi) + '" target="_blank" rel="noopener">整備品在庫を開く</a></div></section>';
+    /* ③ スタッドレス（スプレッドシートのリンクだけ） */
+    h += '<section class="card" id="b-stud"><h2>スタッドレスタイヤ</h2>' +
+      '<div class="links"><a class="btn navy" href="' + esc(D.links.studSheet) + '" target="_blank" rel="noopener">スタッドレスタイヤ在庫表を開く</a></div></section>';
+    /* ① 予備コード */
+    if (C) {
+      const names = C.areas.map(function (a) { return a.name; });
+      h += '<section class="card" id="b-code"><h2>予備コード</h2>' +
+        '<p class="meta">今の本数＝拠点シートの初期本数に、下で記録した入庫・移動・交換を足し引きした数です。</p>' +
+        '<div class="tblw"><table class="btab"><tr><th>拠点</th><th class="n">今の本数</th><th class="n">交換した本数</th><th>メモ</th></tr>' +
+        C.areas.map(function (a) { return '<tr><td>' + esc(a.name) + '</td><td class="n' + (a.now <= 0 ? ' zero' : '') + '">' + a.now + '</td><td class="n">' + a.used + '</td><td class="m">' + esc(a.memo) + '</td></tr>'; }).join('') +
+        '<tr class="sum"><td>合計</td><td class="n">' + C.total + '</td><td class="n">' + C.used + '</td><td></td></tr></table></div>' +
+        '<h3>交換を記録する（号車・拠点）</h3>' +
+        form(hid('action', 'code_add') + hid('tab', 'bihin') + hid('ctype', '交換') +
+          '<div class="row"><label>日付<input type="date" name="date" value="' + tiso + '"></label>' +
+          '<label>号車<input type="text" name="car" inputmode="numeric" maxlength="3" placeholder="例：812" required></label>' +
+          '<label>交換した拠点<select name="from" required>' + opts(names, '', '選んでください') + '</select></label>' +
+          '<label>本数<input type="text" name="qty" inputmode="numeric" value="1" required></label></div>' +
+          '<div class="row"><label>記入者<input type="text" name="name" maxlength="20" required></label>' +
+          '<label>備考<input type="text" name="memo" maxlength="200"></label></div>' +
+          '<button class="btn" type="submit">交換を記録（在庫が減ります）</button>') +
+        '<details class="bdet"><summary>拠点への移動・入庫を記録する</summary>' +
+        form(hid('action', 'code_add') + hid('tab', 'bihin') +
+          '<div class="row"><label>種別<select name="ctype">' + opts(['移動', '入庫'], '移動') + '</select></label>' +
+          '<label>日付<input type="date" name="date" value="' + tiso + '"></label>' +
+          '<label>本数<input type="text" name="qty" inputmode="numeric" value="1" required></label></div>' +
+          '<div class="row"><label>移動元（入庫のときは入れる拠点）<select name="from" required>' + opts(names, names[0]) + '</select></label>' +
+          '<label>移動先（移動のとき）<select name="to">' + opts(names, '', '選んでください') + '</select></label></div>' +
+          '<div class="row"><label>記入者<input type="text" name="name" maxlength="20" required></label>' +
+          '<label>備考<input type="text" name="memo" maxlength="200"></label></div>' +
+          '<button class="btn navy" type="submit">移動・入庫を記録</button>') + '</details>' +
+        '<h3>履歴（新しい順）</h3>' +
+        (C.logs.length ? '<div class="tblw"><table class="btab"><tr><th>日付</th><th>種別</th><th class="n">本数</th><th>拠点</th><th>号車</th><th>記入者</th><th>備考</th></tr>' +
+          C.logs.slice(0, 30).map(function (l) {
+            return '<tr><td>' + esc(l.date) + '</td><td><span class="tag">' + esc(l.type) + '</span></td><td class="n">' + l.qty + '</td><td>' + esc(l.type === '移動' ? l.from + '→' + l.to : l.from) + '</td><td>' + esc(l.car ? l.car + '号車' : '') + '</td><td>' + esc(l.name) + '</td><td class="m">' + esc(l.memo) + '</td></tr>';
+          }).join('') + '</table></div>' : '<p class="meta">まだ記録はありません。</p>') +
+        '<div class="links"><a class="btn sub small" href="' + esc(D.links.codeSheet) + '" target="_blank" rel="noopener">スプレッドシートを開く</a></div></section>';
+    }
+  }
+
+  if (D.tab === 'pvt') {
+    const P = D.pvt || [];
+    h += '<section class="card"><h2>体温・PVT結果報告</h2><p class="meta">体温37.0℃以上・見逃し回数8回以上で、まだ確認していない報告です。確認は体温・PVTの管理者ツールで「確認した」を押してください。</p>' +
+      (P.length ? '<div class="tblw"><table class="btab"><tr><th>送信日時</th><th>勤務</th><th>号車</th><th>名前</th><th>報告種別</th><th>体温</th><th>見逃し</th><th>判定</th></tr>' +
+        P.map(function (x) { return '<tr><td>' + esc(x.sent) + '</td><td>' + esc(x.workDate) + ' ' + esc(x.shift) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.type) + '</td><td style="' + (Number(x.temp) >= 37 ? 'color:#c62828;font-weight:bold' : '') + '">' + esc(x.temp || '-') + '</td><td style="' + (Number(x.miss) >= 8 ? 'color:#c62828;font-weight:bold' : '') + '">' + esc(x.miss) + '</td><td style="color:#c62828;font-weight:bold">' + esc(x.judge) + '</td></tr>'; }).join('') + '</table></div>'
+        : '<p class="meta">確認が必要な報告はありません。</p>') +
+      '<div class="links"><a class="btn navy" href="' + esc(D.pvtUrl || '') + '" target="_blank" rel="noopener">体温・PVT 管理者ツールを開く</a>' +
+      '<a class="btn sub small" href="' + esc(D.pvtSheet || '') + '" target="_blank" rel="noopener">記録のスプレッドシートを開く</a></div></section>';
+  }
+
+  if (D.tab === 'kyujin') {
+    h += '<section class="card"><h2>求人応募対応</h2>' +
+      '<div class="links"><a class="btn navy" href="https://docs.google.com/spreadsheets/d/1ROkmWM-OVlbxGNFu7pW4XNZHDDA4KkjsigxoiRIxYCk/edit?gid=1#gid=1" target="_blank" rel="noopener">求人応募の対応リストを開く</a></div></section>';
+  }
+
+  if (D.tab === 'kizu') {
+    h += '<section class="card"><h2>車両傷情報</h2><p class="meta">ドライバーから報告された傷のうち、まだ確認していないものの一覧です。</p>' +
+      '<div class="links"><a class="btn navy" href="' + esc(D.links.kizu) + '" target="_blank" rel="noopener">車両傷情報（未確認一覧）を開く</a></div></section>';
+  }
+
+  if (D.tab === 'tenjo') {
+    const T = D.tenjo, F = D.tf || { q: '', fix: false, hide: false };
+    const tjRow = function (r) {
+      const cls = r.status === '確認済' ? 'done' : (r.fix ? 'needfix' : '');
+      const tl = r.tanto && T.tanto.indexOf(r.tanto) < 0 ? T.tanto.concat([r.tanto]) : T.tanto;
+      const kais = String(r.kai || '1').split('・'), ds = String(r.date || '').split('／'), ss = String(r.sup || '').split('／');
+      const n = Math.max(kais.length, ss.length);
+      const visits = [];
+      for (let i = 0; i < n; i++) visits.push('<div class="ln">' + (n > 1 ? '<b>' + esc(kais[i] || i + 1) + '回目</b> ' : '') + esc(ds[i] || ds[0] || '') + '<span class="sp">' + esc(ss[i] || '') + '</span></div>');
+      return '<tr class="' + cls + '" id="tj' + r.row + '" data-row="' + r.row + '" data-name="' + esc(String(r.name).toLowerCase()) + '" data-st="' + esc(r.status) + '" data-fix="' + (r.fix ? 1 : 0) + '">' +
+        '<td class="nm">' + esc(r.name) + '<div class="sub">' + (n > 1 ? '全' + n + '回' : '1回') + '</div></td>' +
+        '<td>' + visits.join('') + '</td>' +
+        '<td class="c">' + String(r.form || '').split('／').map(esc).join('<br>') + '</td>' +
+        '<td>' + (r.fix ? String(r.fix).split('／').map(function (x) { return '<span class="ftag">' + esc(x) + '</span>'; }).join('') : '') + '</td>' +
+        '<td class="docs">' + (r.file ? '<a href="' + esc(r.file) + '" target="_blank" rel="noopener">記録を開く</a>' : '') +
+        (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank" rel="noopener">' + (r.pdfLabel && r.pdfLabel !== '原本' ? esc(r.pdfLabel) : '原本') + '</a>' : '') + '</td>' +
+        '<td class="act"><select class="pers" title="対応した人"><option value="">（対応した人）</option>' + tl.map(function (t) { return '<option' + (t === r.tanto ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+        '<select class="stat" title="確認状況">' + T.status.map(function (s) { return '<option' + (s === r.status ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></td>' +
+        '<td><textarea class="note" maxlength="500" rows="2" placeholder="例：正しい氏名など">' + esc(r.note) + '</textarea></td>' +
+        '<td class="c"><button type="button" class="tjsave">保存</button></td></tr>';
+    };
+    h += '<section style="margin-top:14px"><h2 class="tjh2">添乗記録</h2>' +
+      '<div class="tjlinks">格納先：<a href="' + esc(T.folder) + '" target="_blank" rel="noopener">添乗記録フォルダ</a>' +
+      (T.sheet ? '<a href="' + esc(T.sheet) + '" target="_blank" rel="noopener">確認リスト（スプレッドシート）</a>' : '') + '</div>' +
+      '<div class="tjbar"><label><input type="checkbox" id="tjfix"' + (F.fix ? ' checked' : '') + '> 訂正が必要なものだけ表示</label>' +
+      '<label><input type="checkbox" id="tjhide"' + (F.hide ? ' checked' : '') + '> 確認済を隠す</label>' +
+      '<input type="text" id="tjq" value="' + esc(F.q) + '" placeholder="メンバー名で絞り込み"><span class="tjcnt" id="tjcnt"></span></div>' +
+      '<div class="tjscroll"><table class="tjt"><thead><tr><th>メンバー名</th><th>添乗日・添乗指導者</th><th>種別</th><th>訂正箇所</th><th>資料</th><th>対応した人／確認状況</th><th>訂正内容</th><th></th></tr></thead><tbody>' +
+      T.rows.filter(function (r) { return r.fix && r.status !== '確認済'; }).concat(T.rows.filter(function (r) { return !(r.fix && r.status !== '確認済'); }).sort(function (a, b) { const last = function (s) { return (String(s).match(/\d{4}-\d{2}-\d{2}/g) || ['']).sort().pop(); }; const da = last(a.date), db = last(b.date); if (da !== db) return da < db ? 1 : -1; if (a.name !== b.name) return a.name < b.name ? -1 : 1; return Number(a.kai) - Number(b.kai); })).map(tjRow).join('') + '</tbody></table></div>' +
+      form(hid('action', 'tenjo_save') + hid('tab', 'tenjo') + ['row', 'name', 'tanto', 'status', 'note', 'f_q', 'f_fix', 'f_hide', 'f_y'].map(function (n) { return '<input type="hidden" name="' + n + '">'; }).join(''), ' id="tjform"') +
+      '</section>';
+  }
+
+  if (!D.fk) h += '<p class="meta" style="margin:18px 0 28px">ドライバー側ポータル：<a href="' + esc(D.links.portal) + '" target="_blank" rel="noopener">開く</a>　／　日付が変わると自動でログアウトします。</p>';
+  app.innerHTML = h;
+
+  if (D.tab === 'fix') {
+    document.querySelectorAll('.fxtabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.fxtabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        document.getElementById('fx-op').hidden = b.getAttribute('data-fx') !== 'op';
+        document.getElementById('fx-dn').hidden = b.getAttribute('data-fx') !== 'dn';
+      });
+    });
+  }
+  if (D.tab === 'tenjo') {
+    app.style.maxWidth = '1240px'; document.querySelector('.hero .in').style.maxWidth = '1240px';
+    const T = D.tenjo, q = document.getElementById('tjq'), fx = document.getElementById('tjfix'), hd = document.getElementById('tjhide');
+    const nNeed = T.rows.filter(function (r) { return r.fix; }).length, nDone = T.rows.filter(function (r) { return r.status === '確認済'; }).length;
+    const apply = function () {
+      const k = q.value.trim().toLowerCase();
+      let n = 0;
+      document.querySelectorAll('.tjt tbody tr').forEach(function (tr) {
+        const hit = (!fx.checked || tr.dataset.fix === '1') && (!hd.checked || tr.dataset.st !== '確認済') && (!k || tr.dataset.name.indexOf(k) >= 0);
+        const show = hit;
+        tr.hidden = !show; if (show) n++;
+      });
+      document.getElementById('tjcnt').textContent = '表示 ' + n + ' 件 ／ 全' + T.rows.length + '件・訂正必要' + nNeed + '件・確認済' + nDone + '件';
+    };
+    q.addEventListener('input', apply); fx.addEventListener('change', apply); hd.addEventListener('change', apply);
+    apply();
+    document.addEventListener('click', function (e) {
+      const b = e.target.closest('.tjsave');
+      if (!b) return;
+      const tr = b.closest('tr'), f = document.getElementById('tjform');
+      const set = function (n, v) { f.querySelector('[name=' + n + ']').value = v; };
+      set('row', tr.dataset.row); set('name', T.rows.filter(function (r) { return String(r.row) === tr.dataset.row; })[0].name);
+      set('tanto', tr.querySelector('.pers').value); set('status', tr.querySelector('.stat').value); set('note', tr.querySelector('.note').value);
+      set('f_q', q.value); set('f_y', Math.round(window.scrollY || document.documentElement.scrollTop || 0)); set('f_fix', fx.checked ? '1' : ''); set('f_hide', hd.checked ? '1' : '');
+      document.querySelectorAll('.tjsave').forEach(function (x) { x.disabled = true; });
+      b.textContent = '保存中…';
+      f.submit();
+    });
+    const ty = (D.tf && D.tf.y) || 0;
+    if (ty) setTimeout(function () { window.scrollTo(0, ty); }, 30);
+    const mg = document.querySelector('.msg');
+    if (mg) setTimeout(function () { mg.style.transition = 'opacity .6s'; mg.style.opacity = '0'; setTimeout(function () { mg.remove(); }, 650); }, 3000);
+  }
+
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    const ta = document.getElementById(b.getAttribute('data-copy'));
+    const done = function () { const t = b.textContent; b.textContent = 'コピーしました'; setTimeout(function () { b.textContent = t; }, 1800); };
+    const fallback = function () { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); try { document.execCommand('copy'); done(); } catch (x) { b.textContent = '文章を長押ししてコピーしてください'; } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, fallback);
+    else fallback();
+  });
+  /* 画像：端末で縮小（長辺1280px・JPEG）してから送る */
+  const shrink = function (file) {
+    return new Promise(function (ok, ng) {
+      const rd = new FileReader();
+      rd.onerror = ng;
+      rd.onload = function () {
+        const img = new Image();
+        img.onerror = ng;
+        img.onload = function () {
+          const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          const cx = cv.getContext('2d');
+          cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.drawImage(img, 0, 0, cv.width, cv.height);
+          ok(cv.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  };
+  const slot = function (f, k) { return f.querySelector('input[name=img' + k + ']'); };
+  const drawImgs = function (f) {
+    f.querySelector('.photos').innerHTML = IMG_SLOTS.map(function (k) {
+      const v = slot(f, k).value;
+      return v ? '<div class="ph"><img src="' + v + '" alt="画像' + (k + 1) + '"><button type="button" data-delimg="' + k + '" aria-label="画像を消す">×</button></div>' : '';
+    }).join('');
+    f.querySelector('.photoadd').style.display = IMG_SLOTS.every(function (k) { return slot(f, k).value; }) ? 'none' : '';
+  };
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-delimg]');
+    if (!b) return;
+    const f = b.closest('form');
+    const i = Number(b.getAttribute('data-delimg'));
+    const vals = IMG_SLOTS.map(function (k) { return slot(f, k).value; }).filter(function (x, k) { return x && k !== i; });
+    IMG_SLOTS.forEach(function (k) { slot(f, k).value = vals[k] || ''; });
+    drawImgs(f);
+  });
+  document.addEventListener('change', function (e) {
+    if (!e.target.getAttribute || !e.target.getAttribute('data-img')) return;
+    const f = e.target.closest('form');
+    const files = Array.prototype.slice.call(e.target.files || []);
+    e.target.value = '';
+    const send = f.querySelector('.send');
+    send.disabled = true; send.textContent = '画像を準備中…';
+    let chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        const k = IMG_SLOTS.filter(function (x) { return !slot(f, x).value; })[0];
+        if (k === undefined) return;
+        return shrink(file).then(function (url) { slot(f, k).value = url; }).catch(function () {});
+      });
+    });
+    chain.then(function () { drawImgs(f); send.disabled = false; send.textContent = send.getAttribute('data-label') || '反映（ポータルに載せる）'; });
+  });
+  /* ルート展開：カレンダーで日付を選ぶ・ルートを探す・2直を別にする */
+  const selDays = {};
+  const showSel = function () {
+    const ks = Object.keys(selDays).sort();
+    const info = document.getElementById('selInfo');
+    if (info) info.textContent = '選んだ日：' + (ks.length ? ks.map(function (k) { const p = k.split('-'); return Number(p[1]) + '/' + Number(p[2]); }).join('、') + '（' + ks.length + '日）' : 'なし');
+    document.querySelectorAll('.dsel').forEach(function (b) { b.innerHTML = ks.map(function (k) { return hid('d', k); }).join(''); });
+  };
+  document.addEventListener('click', function (e) {
+    const ch = e.target.closest('.chip');
+    if (ch) { const i = ch.closest('.sbox').querySelector('input'); i.value = ch.getAttribute('data-v'); i.focus(); return; }
+    const nb = e.target.closest('.mprev,.mnext');
+    if (nb && !nb.disabled) {
+      const cur = nb.closest('.month'), k = Number(cur.getAttribute('data-m')) + (nb.classList.contains('mnext') ? 1 : -1);
+      const nx = document.querySelector('.month[data-m="' + k + '"]');
+      if (nx) { cur.hidden = true; nx.hidden = false; }
+      return;
+    }
+    const c = e.target.closest('.cd[data-iso]');
+    if (!c || c.disabled) return;
+    const k = c.getAttribute('data-iso');
+    if (selDays[k]) { delete selDays[k]; c.classList.remove('sel'); } else { selDays[k] = 1; c.classList.add('sel'); }
+    showSel();
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.classList && e.target.classList.contains('splitchk')) {
+      const f = e.target.closest('form'), on = e.target.checked;
+      f.querySelector('.r2box').hidden = !on;
+      f.classList.toggle('split', on);
+      const l = f.querySelector('.l1'); if (l) l.textContent = on ? '1直' : 'ルート（1直・2直）';
+      const i = f.querySelector('.l1in'); if (i) i.placeholder = on ? '1直のルートID' : i.getAttribute('data-ph') || i.placeholder;
+    }
+    if (e.target.classList && e.target.classList.contains('allchk')) {
+      const html = e.target.checked ? window.allRouteOptions() : window.ownRouteOptions;
+      e.target.closest('form').querySelectorAll('.rsel').forEach(function (s) { const v = s.value; s.innerHTML = html; s.value = v; });
+      const f = e.target.closest('form').querySelector('.rfind'); if (f && f.value) f.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('rfind')) return;
+    const q = e.target.value.trim().toUpperCase();
+    e.target.closest('form').querySelectorAll('.rsel option').forEach(function (o) { if (o.value) o.hidden = !!q && o.textContent.toUpperCase().indexOf(q) < 0; });
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target.classList.contains('delform') && !window.confirm('このお知らせを削除します。元に戻せません。よろしいですか？')) { e.preventDefault(); return; }
+    const b = e.submitter || e.target.querySelector('button[type=submit]');
+    if (!b || b.closest('.tabs')) return;
+    if (b.name) { const x = document.createElement('input'); x.type = 'hidden'; x.name = b.name; x.value = b.value; e.target.appendChild(x); }
+    e.target.querySelectorAll('button[type=submit]').forEach(function (y) { y.disabled = true; });
+    b.textContent = '処理中…';
+  });
+}
+};
+</script>
+<script>
+window.__tool = function () {
+// 添乗記録 xlsx を作る（テンプレートのセルXMLを書き換える）。ブラウザ・nodeの両方で使う
+var TJX = (function () {
+  var FILL = ['E2','Q2','AA2','E5','I5','K5','M5','P5','V5','Y5','AC5','AG5','B53','O53','AC54','AF54'];
+  for (var r = 10; r <= 50; r++) { FILL.push('W' + r); FILL.push('AB' + r); }
+  function xesc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function setCell(xml, addr, val) {
+    var re = new RegExp('<c r="' + addr + '"([^>]*?)(/>|>[\\s\\S]*?</c>)');
+    return xml.replace(re, function (m, attrs) {
+      var s = (attrs.match(/ s="\d+"/) || [''])[0];
+      if (val === null || val === undefined || val === '') return '<c r="' + addr + '"' + s + '/>';
+      if (/^\d{1,6}(\.\d+)?$/.test(String(val))) return '<c r="' + addr + '"' + s + '><v>' + val + '</v></c>';
+      return '<c r="' + addr + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + xesc(val) + '</t></is></c>';
+    });
+  }
+  function fill(xml, cells) { FILL.forEach(function (a) { xml = setCell(xml, a, cells[a]); }); return xml; }
+  // 既存ファイルの各シートから値を読む（×/△/○ 様式のシートだけ）
+  function readVisits(XLSX, buf) {
+    var wb = XLSX.read(buf, { type: 'array' }), out = [], other = 0;
+    wb.SheetNames.forEach(function (n) {
+      var ws = wb.Sheets[n], b7 = ws.B7 ? String(ws.B7.v) : '';
+      if (b7.indexOf('×：不適切') < 0) { other++; return; }
+      var cells = {};
+      FILL.forEach(function (a) { if (ws[a] && ws[a].v !== undefined && ws[a].v !== null && String(ws[a].v) !== '') cells[a] = String(ws[a].w !== undefined && typeof ws[a].v !== 'string' ? ws[a].w : ws[a].v); });
+      out.push({ sheetName: n, cells: cells });
+    });
+    return { visits: out, other: other };
+  }
+  async function build(JSZip, tplBuf, visits) {
+    var z = await JSZip.loadAsync(tplBuf);
+    var base = await z.file('xl/worksheets/sheet1.xml').async('string');
+    var noDraw = base.replace(/<drawing [^>]*\/>/, '');
+    var wbx = await z.file('xl/workbook.xml').async('string');
+    var rels = await z.file('xl/_rels/workbook.xml.rels').async('string');
+    var ct = await z.file('[Content_Types].xml').async('string');
+    var used = {}, sheetsXml = '', defs = '';
+    visits.forEach(function (v, i) {
+      var nm = String(v.sheetName || ('記録' + (i + 1))).replace(/[\\\/\?\*\[\]:]/g, '-').slice(0, 28), k = nm, c = 2;
+      while (used[k]) k = nm + ' (' + (c++) + ')';
+      used[k] = 1;
+      var path = 'xl/worksheets/sheet' + (i + 1) + '.xml';
+      z.file(path, fill(i === 0 ? base : noDraw, v.cells));
+      var rid = i === 0 ? 'rId1' : 'rIdS' + (i + 1);
+      if (i > 0) {
+        rels = rels.replace('</Relationships>', '<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/xl/worksheets/sheet' + (i + 1) + '.xml" Id="' + rid + '"/></Relationships>');
+        ct = ct.replace('</Types>', '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+      }
+      sheetsXml += '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="' + xesc(k) + '" sheetId="' + (i + 1) + '" state="visible" r:id="' + rid + '"/>';
+      defs += '<definedName name="_xlnm.Print_Area" localSheetId="' + i + '">\'' + xesc(k).replace(/'/g, "''") + '\'!$A$1:$AH$61</definedName>';
+    });
+    wbx = wbx.replace(/<sheets>[\s\S]*?<\/sheets>/, '<sheets>' + sheetsXml + '</sheets>')
+             .replace(/<definedName name="_xlnm\.Print_Area"[^>]*>[^<]*<\/definedName>/g, '')
+             .replace(/<definedName name="_GoBack"[^>]*>[^<]*<\/definedName>/g, '');
+    wbx = wbx.indexOf('</definedNames>') >= 0 ? wbx.replace('</definedNames>', defs + '</definedNames>') : wbx.replace('</sheets>', '</sheets><definedNames>' + defs + '</definedNames>');
+    wbx = wbx.replace(/activeTab="\d+"/, 'activeTab="0"');
+    z.file('xl/workbook.xml', wbx); z.file('xl/_rels/workbook.xml.rels', rels); z.file('[Content_Types].xml', ct);
+    // 2枚目以降はタブ選択を外す
+    for (var i = 1; i < visits.length; i++) {
+      var p = 'xl/worksheets/sheet' + (i + 1) + '.xml';
+      z.file(p, (await z.file(p).async('string')).replace(/ tabSelected="1"/, ''));
+    }
+    return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+  return { FILL: FILL, readVisits: readVisits, build: build };
+})();
+
+
+// 添乗記録 PDF追加ツール：人ごとのまとめ方（画面・nodeテスト共通）
+var TJCORE = (function () {
+  function pad(n) { return ('0' + n).slice(-2); }
+  function visitDate(c) {
+    var y = Number(c.E5), m = Number(c.I5), d = Number(c.K5);
+    return y > 2000 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? y + '-' + pad(m) + '-' + pad(d) : '日付不明';
+  }
+  function sortKey(v) { return (v.date === '日付不明' ? '9999' : v.date) + ' ' + (v.cells.M5 || ''); }
+  // old: { visits:[{sheetName,cells}], row:{kai,date,form,sup,fix}, pdfPages:n } / news: [{cells, fix:['運転者氏名',..], page:i}]
+  function plan(name, old, news) {
+    var ov = (old ? old.visits : []).map(function (v, i) {
+      var sups = old.row && old.row.sup ? String(old.row.sup).split('／') : [];
+      return { sheetName: v.sheetName, cells: v.cells, date: visitDate(v.cells), sup: String(v.cells.AA2 || sups[i] || '').trim(), old: true };
+    });
+    var nv = news.map(function (n) {
+      var d = visitDate(n.cells);
+      return { sheetName: d, cells: n.cells, date: d, sup: String(n.cells.AA2 || '').trim(), fix: n.fix || [], page: n.page };
+    }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0; });
+    var all = ov.concat(nv), n = all.length;
+    // 訂正箇所：既存は「k回目：…」をそのまま、1回だけだった場合は「1回目：」を付ける
+    var fixes = [];
+    var oldFix = old && old.row && old.row.fix ? String(old.row.fix).split('／').filter(Boolean) : [];
+    oldFix.forEach(function (f) { fixes.push(/^\d+回目：/.test(f) ? f : '1回目：' + f); });
+    nv.forEach(function (v, i) { if (v.fix.length) fixes.push((ov.length + i + 1) + '回目：' + v.fix.join('・')); });
+    if (n === 1 && fixes.length) fixes = [fixes[0].replace(/^\d+回目：/, '')];
+    var dates = all.map(function (v) { return v.date; });
+    var same = dates.every(function (d) { return d === dates[0]; });
+    var kai = all.map(function (v, i) { return i + 1; });
+    var form = old && old.row && old.row.form ? String(old.row.form) : '×/△/○';
+    var label = n === 1 ? '原本' : n === 2 ? '原本（1・2回目）' : '原本（1〜' + n + '回目）';
+    var pdfName = n === 1 ? '原本 ' + dates[0] + ' ' + name + '.pdf' : '原本 ' + name + '（' + kai.map(function (k) { return k + '回目'; }).join('・') + '）.pdf';
+    var xlsxName = dates[0] + ' 添乗記録 ' + name + (all[0].sup ? ' ' + all[0].sup : '') + '.xlsx';
+    return {
+      visits: all, newVisits: nv,
+      row: { name: name, kai: kai.join('・'), date: same ? dates[0] : dates.join('／'), form: form,
+        sup: all.map(function (v) { return v.sup; }).join('／'), fix: fixes.join('／') },
+      pdfLabel: label, pdfName: pdfName.replace(/[\\\/:*?"<>|]/g, '-'), xlsxName: xlsxName.replace(/[\\\/:*?"<>|]/g, '-')
+    };
+  }
+  return { plan: plan, visitDate: visitDate };
+})();
+
+
+// ===== 添乗記録 PDF追加ツール（画面） =====
+(function () {
+  var D = window.TJD;
+  if (!D || D.tab !== 'tenjo' || !D.tenjo) return;
+  var ITEMS = ['車両点検は適切か','アルコールチェック/健康状態の申告は適切か','乗車前、車両周囲の確認をしているか','正しくハンドルを持っているか','座面に深く腰掛け、体が前後に傾斜していないか','ブレーキペダルが目一杯踏み込める姿勢になっているか','シートベルトは正しく着用しているか','急発進はしていないか','左右、前後を確認しているか','空ぶかしはしていないか','車間距離を十分にとっているか','適切なシフトギアを選んでいるか','急ハンドルはしていないか','横断歩道の手前で歩行者に注意をはらっているか','自転車・バイクの追越し方は適切か','駐車中車両の追越し方は適切か','歩行者の側方の通過は適切か','ふらつきはないか','カーブ走行時のハンドル操作は適切か','カーブ走行時の減速は適切か','進路変更時の合図の時期は適切か','黄色信号では原則として停止しているか','交差点の手前で減速しているか','右折時、後方・側方の確認をしているか','右左折時の軌道は適切か','右左折時、横断歩道上の安全目視確認をしているか','内輪差外輪差に注意しているか','十分に徐行しているか','右左折時の軌道は適切か合図の時期は適切か','赤信号での見込み発進はしていないか','急停車はしていないか','早めのブレーキ操作をしているか','エンジンブレーキを適切に使用しているか','一時停止場所では、確実に停止しているか','停車時の車間距離は適切か','後退する前に安全確認をしているか','ミラーでの確認は適切か','目視で確認しているか(必要に応じて窓を開ける）','最徐行で後退しているか','車格テスト（3回実施し2回以上成功で合格）','車幅テスト（3回実施し2回以上成功で合格）'];
+  var GROUPS = { 0: '乗車前', 3: '運転姿勢', 7: '発進', 10: '走行', 21: '交差点', 30: '停車', 35: '後退', 39: '感覚' };
+  var SUPS = ['吉田', '河合', '石垣', '佐々木', '柳', '小栗', '渡辺', '星谷', '兼子'];
+  var LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
+  var WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var S = { tpl: null, names: [], pdfBytes: null, pages: 0, busy: false };
+
+  var sec = document.querySelector('.tjlinks');
+  if (!sec) return;
+  var box = document.createElement('div');
+  box.id = 'tjtool';
+  sec.parentNode.insertBefore(box, sec.nextSibling);
+  var nz = function (s) { return String(s || '').replace(/　/g, ' ').replace(/\s+/g, ' ').trim(); };
+  function closed() { box.innerHTML = '<button type="button" class="btn navy" id="tjopen">＋ スキャンしたPDFから追加する</button>'; document.getElementById('tjopen').onclick = openTool; }
+  closed();
+
+  function run(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (ok, ng) {
+      window.__api({ api: fn, args: [D.token].concat(args) }).then(function (r) { if (r && r.ok) ok(r.result); else ng(new Error(r && r.error || '通信に失敗しました')); }, ng);
+    });
+  }
+  function loadScript(u) {
+    return new Promise(function (ok, ng) {
+      var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = function () { ng(new Error('読み込めませんでした：' + u)); };
+      document.head.appendChild(s);
+    });
+  }
+  function b64(u8) { var s = '', C = 0x8000; for (var i = 0; i < u8.length; i += C) s += String.fromCharCode.apply(null, u8.subarray(i, i + C)); return btoa(s); }
+  function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function status(t, bad) { var el = document.getElementById('tjst'); if (el) { el.textContent = t; el.className = 'tjst' + (bad ? ' bad' : ''); } }
+
+  function openTool() {
+    box.innerHTML = '<div class="tjpanel"><div class="tjphead"><b>スキャンしたPDFから添乗記録を追加</b><button type="button" class="tjx" id="tjclose">閉じる</button></div>' +
+      '<p class="tjhelp">① PDFを選ぶ → ② 1枚ずつ、画像を見ながら名前・日付・評価を入力 → ③「保存」で、Excelの記録・原本PDF（同じ人は1つにまとめる）・確認リストの行を自動で作ります。</p>' +
+      '<input type="file" id="tjfile" accept="application/pdf"> <span id="tjst" class="tjst">準備中…</span><div id="tjpages"></div><div id="tjfoot"></div></div>';
+    document.getElementById('tjclose').onclick = function () { if (!S.busy) closed(); };
+    document.getElementById('tjfile').disabled = true;
+    Promise.all([window.PDFLib ? 0 : Promise.all(LIBS.map(loadScript)), run('tenjoApiInit')]).then(function (r) {
+      S.tpl = unb64(r[1].tpl); S.names = r[1].names;
+      document.getElementById('tjfile').disabled = false;
+      status('PDFを選んでください');
+    }).catch(function (err) { status(err.message, true); });
+    document.getElementById('tjfile').addEventListener('change', function (ev) { var f = ev.target.files[0]; if (f) openPdf(f); });
+  }
+
+  function workerSrc() {
+    return fetch(WORKER).then(function (r) { return r.text(); }).then(function (t) { return URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); }).catch(function () { return WORKER; });
+  }
+  function openPdf(file) {
+    status('PDFを読み込み中…');
+    var pages = document.getElementById('tjpages'); pages.innerHTML = '';
+    var buf;
+    file.arrayBuffer().then(function (b) { buf = b; S.pdfBytes = new Uint8Array(b.slice(0)); return workerSrc(); }).then(function (w) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = w;
+      return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (pdf) {
+      S.pages = pdf.numPages;
+      var dl = '<datalist id="tjnames">' + S.names.map(function (n) { return '<option value="' + e(n) + '">'; }).join('') + '</datalist>' +
+        '<datalist id="tjsups">' + SUPS.map(function (n) { return '<option value="' + e(n) + '">'; }).join('') + '</datalist>';
+      var h = dl;
+      for (var i = 0; i < pdf.numPages; i++) h += pageForm(i);
+      pages.innerHTML = h;
+      document.getElementById('tjfoot').innerHTML = '<button type="button" class="btn navy" id="tjcheck">保存する内容を確認</button><div id="tjplan"></div>';
+      document.getElementById('tjcheck').onclick = check;
+      var seq = Promise.resolve();
+      for (var p = 1; p <= pdf.numPages; p++) (function (p) {
+        seq = seq.then(function () { return pdf.getPage(p); }).then(function (pg) {
+          var vp = pg.getViewport({ scale: 1.8 }), cv = document.createElement('canvas');
+          cv.width = vp.width; cv.height = vp.height;
+          return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
+            var img = document.querySelector('#tjp' + (p - 1) + ' img'); img.src = cv.toDataURL('image/jpeg', 0.85);
+          });
+        });
+      })(p);
+      status(pdf.numPages + '枚あります。1枚ずつ入力してください（記録でないページは「このページは登録しない」にチェック）');
+      return seq;
+    }).catch(function (err) { status('PDFを開けませんでした：' + err.message, true); });
+  }
+
+  function pageForm(i) {
+    var rows = ITEMS.map(function (t, k) {
+      return (GROUPS[k] ? '<tr class="grp"><td colspan="3">' + GROUPS[k] + '</td></tr>' : '') +
+        '<tr><td class="it">' + e(t) + '</td><td class="mk" data-k="' + k + '">' + ['○', '△', '×', ''].map(function (m, j) {
+          return '<label><input type="radio" name="m' + i + '_' + k + '" value="' + m + '"' + (j === 0 ? ' checked' : '') + '>' + (m || '空欄') + '</label>';
+        }).join('') + '</td><td><input type="text" class="cm" data-k="' + k + '" placeholder="コメント"></td></tr>';
+    }).join('');
+    return '<div class="tjpg" id="tjp' + i + '"><div class="tjimg"><div class="pno">' + (i + 1) + '枚目</div><img alt="' + (i + 1) + '枚目"><div class="zm">画像をクリックで拡大／縮小</div></div>' +
+      '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label>' +
+      (i > 0 ? '<button type="button" class="tjcopy">前のページの名前・日付・車種をコピー</button>' : '') +
+      '<div class="g2"><label>運転者氏名<input type="text" class="f-name" list="tjnames" placeholder="一覧から選ぶか入力"></label>' +
+      '<label>使用車種<input type="text" class="f-car"></label>' +
+      '<label>添乗指導者<input type="text" class="f-sup" list="tjsups"></label>' +
+      '<label>添乗指導日<span class="dt"><input type="date" class="f-date"><label class="in"><input type="checkbox" class="f-nodate"> 不明</label></span></label>' +
+      '<label>時間<span class="dt"><input type="time" class="f-st"> ～ <input type="time" class="f-en"></span></label>' +
+      '<label>正味指導時間<span class="dt"><input type="number" min="0" class="f-nh n2">時間<input type="number" min="0" max="59" class="f-nm n2">分</span></label>' +
+      '<label>累計<span class="dt"><input type="number" min="0" class="f-th n2">時間<input type="number" min="0" max="59" class="f-tm n2">分</span></label></div>' +
+      '<div class="fx">訂正が必要：<label><input type="checkbox" class="f-fxn"> 運転者氏名</label><label><input type="checkbox" class="f-fxd"> 添乗指導日</label></div>' +
+      '<div class="allok"><button type="button" class="tjall" data-v="○">評価をすべて○にする</button><span class="chg"></span></div>' +
+      '<table class="tjitems"><tbody>' + rows + '</tbody></table>' +
+      '<div class="g2"><label>運転者コメント<textarea class="f-dc" rows="3"></textarea></label><label>添乗指導者コメント<textarea class="f-ic" rows="3"></textarea></label>' +
+      '<label>合否判定（部門長）<input type="text" class="f-boss"></label><label>合否判定（添乗指導者）<input type="text" class="f-sign"></label></div></div></div>';
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t.matches && t.matches('.tjimg img')) { t.closest('.tjpg').classList.toggle('big'); return; }
+    if (t.classList && t.classList.contains('tjall')) { t.closest('.tjf').querySelectorAll('.mk').forEach(function (td) { td.querySelector('input[value="○"]').checked = true; }); markCount(t.closest('.tjpg')); return; }
+    if (t.classList && t.classList.contains('tjcopy')) {
+      var cur = t.closest('.tjpg'), prev = cur.previousElementSibling;
+      while (prev && prev.querySelector('.f-skip') && prev.querySelector('.f-skip').checked) prev = prev.previousElementSibling;
+      if (!prev || !prev.classList.contains('tjpg')) return;
+      ['.f-name', '.f-car', '.f-date'].forEach(function (s) { cur.querySelector(s).value = prev.querySelector(s).value; });
+      cur.querySelector('.f-nodate').checked = prev.querySelector('.f-nodate').checked;
+      return;
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target, pg = t.closest && t.closest('.tjpg');
+    if (!pg) return;
+    if (t.classList.contains('f-skip')) pg.classList.toggle('skipped', t.checked);
+    if (t.classList.contains('f-nodate')) { pg.querySelector('.f-date').disabled = t.checked; if (t.checked) pg.querySelector('.f-fxd').checked = true; }
+    if (t.classList.contains('f-st') || t.classList.contains('f-en')) {
+      var a = pg.querySelector('.f-st').value, b = pg.querySelector('.f-en').value;
+      if (a && b) { var m = (Number(b.slice(0, 2)) * 60 + Number(b.slice(3))) - (Number(a.slice(0, 2)) * 60 + Number(a.slice(3))); if (m > 0) { pg.querySelector('.f-nh').value = Math.floor(m / 60); pg.querySelector('.f-nm').value = m % 60; } }
+    }
+    if (t.type === 'radio') markCount(pg);
+  });
+  function markCount(pg) {
+    var n = 0, x = 0; pg.querySelectorAll('.mk').forEach(function (td) { var v = td.querySelector('input:checked').value; if (v !== '○') n++; if (v === '×') x++; });
+    pg.querySelector('.chg').textContent = n ? '○以外：' + n + '件' + (x ? '（×：' + x + '件）' : '') : '';
+  }
+  function hm(t) { if (!t) return ''; var p = t.split(':'); return Number(p[0]) + ':' + p[1]; }
+  function readPage(pg, i) {
+    var q = function (s) { return pg.querySelector(s); };
+    var c = {}, name = nz(q('.f-name').value), nod = q('.f-nodate').checked, d = q('.f-date').value;
+    c.E2 = name; c.Q2 = q('.f-car').value.trim(); c.AA2 = q('.f-sup').value.trim();
+    if (!nod && d) { var p = d.split('-'); c.E5 = p[0]; c.I5 = String(Number(p[1])); c.K5 = String(Number(p[2])); }
+    c.M5 = hm(q('.f-st').value); c.P5 = hm(q('.f-en').value);
+    c.V5 = q('.f-nh').value; c.Y5 = q('.f-nm').value; c.AC5 = q('.f-th').value; c.AG5 = q('.f-tm').value;
+    pg.querySelectorAll('.mk').forEach(function (td) { var k = Number(td.getAttribute('data-k')); c['W' + (10 + k)] = td.querySelector('input:checked').value; });
+    pg.querySelectorAll('.cm').forEach(function (inp) { var k = Number(inp.getAttribute('data-k')); if (inp.value.trim()) c['AB' + (10 + k)] = inp.value.trim(); });
+    c.B53 = q('.f-dc').value.trim(); c.O53 = q('.f-ic').value.trim(); c.AC54 = q('.f-boss').value.trim(); c.AF54 = q('.f-sign').value.trim();
+    var fix = []; if (q('.f-fxn').checked) fix.push('運転者氏名'); if (q('.f-fxd').checked || nod) fix.push('添乗指導日');
+    var err = [];
+    if (!name) err.push('運転者氏名'); if (!nod && !d) err.push('添乗指導日（わからなければ「不明」）'); if (!c.AA2) err.push('添乗指導者');
+    return { page: i, name: name, cells: c, fix: fix, err: err };
+  }
+
+  var PLAN = null;
+  function check() {
+    var list = [], errs = [];
+    document.querySelectorAll('.tjpg').forEach(function (pg, i) {
+      if (pg.querySelector('.f-skip').checked) return;
+      var r = readPage(pg, i); if (r.err.length) errs.push((i + 1) + '枚目：' + r.err.join('・') + ' が未入力'); list.push(r);
+    });
+    var out = document.getElementById('tjplan');
+    if (errs.length) { out.innerHTML = '<div class="err">' + errs.map(e).join('<br>') + '</div>'; return; }
+    if (!list.length) { out.innerHTML = '<div class="err">登録するページがありません</div>'; return; }
+    var by = {}; list.forEach(function (r) { (by[r.name] = by[r.name] || []).push(r); });
+    PLAN = Object.keys(by).map(function (n) { var hit = S.names.filter(function (x) { return nz(x) === n; })[0]; return { name: hit || n, news: by[n], exists: !!hit }; });
+    out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul>' + PLAN.map(function (p) {
+      return '<li><b>' + e(p.name) + '</b>：' + p.news.map(function (r) { return (r.page + 1) + '枚目'; }).join('・') + ' を' +
+        (p.exists ? '<span class="ex">確認リストにある記録に追加（1つにまとめます）</span>' : '<span class="nw">新しい人として追加</span>') +
+        (p.news.some(function (r) { return r.fix.length; }) ? ' <span class="ftag">訂正あり</span>' : '') + '</li>';
+    }).join('') + '</ul>' + (PLAN.some(function (p) { return !p.exists && !/\s/.test(p.name); }) ? '<div class="warn">名前が苗字だけの人がいます。フルネームがわかる場合は直してから保存してください。</div>' : '') +
+      '<button type="button" class="btn navy" id="tjgo">この内容で保存</button> <span class="tjst" id="tjst2"></span></div>';
+    document.getElementById('tjgo').onclick = save;
+  }
+
+  function save() {
+    if (S.busy || !PLAN) return;
+    S.busy = true;
+    var go = document.getElementById('tjgo'); go.disabled = true;
+    var st = function (t, bad) { var el = document.getElementById('tjst2'); el.textContent = t; el.className = 'tjst' + (bad ? ' bad' : ''); };
+    var done = [], fail = [], seq = Promise.resolve();
+    PLAN.forEach(function (p, idx) {
+      seq = seq.then(function () {
+        st((idx + 1) + '/' + PLAN.length + '人目：' + p.name + ' を作成中…');
+        return (p.exists ? run('tenjoApiPerson', p.name) : Promise.resolve(null)).then(function (ex) { return savePerson(p, ex); })
+          .then(function () { done.push(p.name); }, function (err) { fail.push(p.name + '：' + err.message); });
+      });
+    });
+    seq.then(function () {
+      S.busy = false;
+      var msg = (done.length ? done.length + '人分を保存しました（' + done.join('、') + '）。' : '') + (fail.length ? ' 保存できなかった人：' + fail.join(' ／ ') : '');
+      if (fail.length) { st(msg, true); go.disabled = false; PLAN = PLAN.filter(function (p) { return done.indexOf(p.name) < 0; }); return; }
+      st(msg + ' 一覧を更新します…');
+      var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self;
+      r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">';
+      r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit();
+    });
+  }
+
+  function savePerson(p, ex) {
+    var old = null;
+    if (p.exists) {
+      if (!ex) throw new Error('確認リストで見つかりませんでした');
+      if (!ex.xlsx) throw new Error('今の記録（Excel）を開けませんでした');
+      var rd = TJX.readVisits(XLSX, unb64(ex.xlsx));
+      if (rd.other) throw new Error('今の記録に旧様式（5段階）のシートがあるため、自動ではまとめられません');
+      if (!rd.visits.length) throw new Error('今の記録（Excel）から内容を読み取れませんでした');
+      old = { visits: rd.visits, row: ex };
+    }
+    var pl = TJCORE.plan(p.name, old, p.news);
+    return TJX.build(JSZip, S.tpl, pl.visits).then(function (xlsx) {
+      return PDFLib.PDFDocument.create().then(function (doc) {
+        var chain = Promise.resolve();
+        if (ex && ex.pdf) chain = chain.then(function () { return PDFLib.PDFDocument.load(unb64(ex.pdf), { ignoreEncryption: true }); }).then(function (o) {
+          return doc.copyPages(o, o.getPageIndices()).then(function (ps) { ps.forEach(function (x) { doc.addPage(x); }); });
+        });
+        return chain.then(function () { return PDFLib.PDFDocument.load(S.pdfBytes, { ignoreEncryption: true }); }).then(function (src) {
+          return doc.copyPages(src, pl.newVisits.map(function (v) { return v.page; }));
+        }).then(function (ps) { ps.forEach(function (x) { doc.addPage(x); }); return doc.save(); });
+      }).then(function (pdf) {
+        var d = { name: p.name, row: ex ? ex.row : 0, kai: pl.row.kai, date: pl.row.date, form: pl.row.form, sup: pl.row.sup, fix: pl.row.fix,
+          xlsx: b64(xlsx), xlsxName: pl.xlsxName, pdf: b64(pdf), pdfName: pl.pdfName, pdfLabel: pl.pdfLabel, oldG: ex ? ex.gid : '', oldH: ex ? ex.hid : '' };
+        return run('tenjoApiSave', d);
+      });
+    });
+  }
+})();
+};
+</script>
+<div id="adbusy" hidden><div>処理中…</div></div>
+<style>#adbusy{position:fixed;inset:0;z-index:99;background:rgba(255,255,255,.55);display:grid;place-items:center}#adbusy[hidden]{display:none}#adbusy div{background:#002c83;color:#fff;font-weight:900;padding:14px 22px;border-radius:12px}</style>
+<script>
+/* GitHub版：データの読み書きは Apps Script（下のURL）へ fetch で送る */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec';
+  var busy = document.getElementById('adbusy');
+  window.__api = function (body) {
+    return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  };
+  function show(D) {
+    try {
+      if (D && D.token) { sessionStorage.setItem('admTok', D.token); sessionStorage.setItem('admTab', D.tab || 'notice'); }
+      if (D && D.login) sessionStorage.removeItem('admTok');
+    } catch (e) {}
+    window.__main(D); window.__tool();
+  }
+  function fail(err) {
+    busy.hidden = true;
+    document.getElementById('app').innerHTML = '<div class="err">読み込めませんでした。通信状態を確認して「再読み込み」してください。（' + String(err && err.message || err).replace(/[<>&]/g, '') + '）</div>' +
+      '<p><button class="btn navy" type="button" onclick="location.reload()">再読み込み</button></p>';
+  }
+  function load(fields) { busy.hidden = false; return window.__api({ fields: fields }).then(function (D) { busy.hidden = true; show(D); }, fail); }
+  /* 送信（ボタン）は全部ここで受けて、結果を保存してページを開き直す */
+  function post(fields) {
+    busy.hidden = false;
+    window.__api({ fields: fields }).then(function (D) {
+      try { sessionStorage.setItem('admD', JSON.stringify(D)); location.reload(); }
+      catch (e) { busy.hidden = true; document.body.scrollTop = 0; show(D); }
+    }, function (err) { busy.hidden = true; alertBox('送信できませんでした。通信状態を確認して、もう一度押してください。'); });
+  }
+  function alertBox(t) { var a = document.getElementById('app'); var d = document.createElement('div'); d.className = 'err'; d.textContent = t; a.insertBefore(d, a.firstChild); window.scrollTo(0, 0); }
+  function fieldsOf(form) {
+    var f = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name || el.disabled || el.type === 'file') return;
+      if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
+      if (el.tagName === 'SELECT' && el.multiple) { Array.prototype.forEach.call(el.selectedOptions, function (o) { (f[el.name] = f[el.name] || []).push(o.value); }); return; }
+      if (el.tagName === 'BUTTON' || el.type === 'submit') return;
+      (f[el.name] = f[el.name] || []).push(el.value);
+    });
+    return f;
+  }
+  window.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;
+    var form = e.target;
+    if (!form || String(form.getAttribute('method') || form.method).toLowerCase() !== 'post') return;
+    e.preventDefault();
+    post(fieldsOf(form));
+  });
+  HTMLFormElement.prototype.submit = function () { post(fieldsOf(this)); };
+  /* 最初の表示 */
+  var qs = new URLSearchParams(location.search), saved = null;
+  try { saved = sessionStorage.getItem('admD'); sessionStorage.removeItem('admD'); } catch (e) {}
+  if (saved) { try { show(JSON.parse(saved)); return; } catch (e) {} }
+  if (qs.get('fix')) { load({ fk: [qs.get('fix')] }); return; }
+  var tok = null, tab = 'notice';
+  try { tok = sessionStorage.getItem('admTok'); tab = sessionStorage.getItem('admTab') || 'notice'; } catch (e) {}
+  if (tok) { load({ token: [tok], tab: [tab] }); return; }
+  show({ login: true, next: String(qs.get('tab') || '').replace(/[^a-z]/g, '').slice(0, 10), error: '', msg: '', line: '' });
+})();
+</script>
+</body>
+</html>
