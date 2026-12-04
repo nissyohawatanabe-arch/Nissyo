@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ウーブン走行業務</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/*
+VOICE: 現場で毎日使う道具。落ち着いて、迷わず押せる
+IDEA: 営業所の壁に貼る掲示板。上にお知らせ、緊急時の手順、役割ごとの札
+PICTURE: お知らせ欄と大きな押しやすい札(カード)
+COLOUR and TYPE: 氷色の地、インク色の文字、ピンクのアクセント、事故だけ赤 / Zen Kaku Gothic New
+LAYOUT: お知らせ → 事故にあった場合 → アプリの列。スマホでは1列
+*/
+:root{color-scheme:light;
+/* 日商ホームページの配色：ネイビー #002C83・ゴールド #B48044・本文 #333 */
+--bg:#f2f4f8;--ink:#333333;--card:#ffffff;--line:#d9dfea;--sub:#5f6878;
+--navy:#002c83;--navysoft:#e8ecf5;--acc:#b48044;--accsoft:#f7efe4;
+--red:#c8102e;--redsoft:#fde8eb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.topbar{background:#fff;border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px);display:flex;align-items:center;gap:14px}
+.topbar img{height:46px;width:auto;display:block}
+.topbar span{font-size:13px;font-weight:700;color:var(--navy)}
+.topbar .adm{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);color:var(--navy);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.topbar .adm:hover{border-color:var(--navy)}
+.topbar .adm + .adm{margin-left:0}
+@media (max-width:480px){.topbar .in{gap:8px}.topbar img{height:38px}.topbar span{display:none}.topbar .adm{padding:0 10px}}
+.topbar .adm svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero{background:var(--navy);color:#fff}
+.hero .in{max-width:1240px;margin:0 auto;padding:clamp(18px,2.4vw,28px) max(5vw,16px)}
+.brand{font-size:14px;color:#c9d3ea;font-weight:700;margin:0 0 6px}
+h1{font-size:clamp(28px,4.2vw,40px);line-height:1.1;font-weight:900;margin:0;text-wrap:balance;letter-spacing:.02em}
+h2{font-size:20px;font-weight:900;margin:0 0 4px;display:flex;align-items:center;gap:10px;color:var(--navy)}
+.n{font-size:13px;font-weight:700;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:1px 10px}
+p.desc{margin:0 0 14px;color:var(--sub);font-size:14px}
+.soon{font-size:12px;font-weight:700;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap}
+
+/* お知らせ */
+.notice{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px clamp(14px,2.5vw,22px)}
+.notice-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.bell{width:40px;height:40px;border-radius:12px;background:var(--navysoft);display:grid;place-items:center;flex:none}
+.bell svg{width:24px;height:24px;stroke:var(--navy);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.notice-hd h2{margin:0;flex:1}
+.notice-hd a{font-size:14px;font-weight:700;color:var(--acc);text-decoration:none;padding:8px 0}
+.nlist{list-style:none;margin:0;padding:0}
+.nlist li+li{border-top:1px solid var(--line)}
+.nlist li.nhide{display:none}
+.nmore{display:block;width:100%;margin:0;padding:12px 8px;border:0;background:none;color:var(--acc);font:inherit;font-size:15px;font-weight:700;text-align:center;cursor:pointer}
+.nrow{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 2px;color:inherit;text-decoration:none}
+a.nrow:hover .nt{color:var(--acc)}
+.ntag{font-size:12px;font-weight:700;color:var(--acc);background:var(--accsoft);border-radius:6px;padding:2px 8px;white-space:nowrap;flex:none}
+.nt{font-weight:700;flex:1;line-height:1.4}
+.nd{font-size:13px;color:var(--sub);white-space:nowrap}
+button.nrow{width:100%;background:none;border:0;font:inherit;text-align:left;cursor:pointer}
+button.nrow:hover .nt{color:var(--acc)}
+.nmore{font-size:12px;font-weight:700;color:var(--acc);white-space:nowrap}
+.nv{position:fixed;inset:0;z-index:30;background:rgba(6,34,46,.6);display:grid;place-items:center;padding:12px;overscroll-behavior:contain}
+.nv article{width:min(100%,640px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:18px;padding:20px clamp(16px,3vw,26px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.nv .nvh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.nv h3{margin:0 0 12px;font-size:20px;font-weight:900;line-height:1.4;color:var(--navy)}
+.nv .nvb{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;margin:0 0 14px}
+.nv .nvi{display:grid;gap:10px;margin-bottom:14px}
+.nv .nvi img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block;background:var(--bg)}
+.nv .nvl{display:inline-block;font-weight:700;color:var(--acc);margin-bottom:14px}
+.nack{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#fdecec;color:#b3261e;font-size:12px;font-weight:900;vertical-align:middle;white-space:nowrap}
+.nack.done{background:#e3f1e8;color:#1d6b3f}
+.ackbox{border:2px solid var(--line);border-radius:14px;padding:14px;margin:4px 0 14px}
+.ackbox h4{margin:0 0 8px;font-size:16px;color:var(--navy)}
+.ackl{display:flex;flex-wrap:wrap;gap:6px}
+.ackl span{padding:3px 9px;border-radius:999px;font-size:13px;font-weight:700}
+.ackl .ok{background:#e3f1e8;color:#1d6b3f}.ackl .ng{background:#fdecec;color:#b3261e}
+.ackq{margin:10px 0 8px;font-size:14px}
+.ackf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.ackf select,.ackf input{min-height:48px;border-radius:10px;border:2px solid var(--line);font:inherit;font-size:16px;padding:0 10px;background:#fff;min-width:0}
+.ackgo{grid-column:1/-1;min-height:52px;border-radius:12px;border:0;background:var(--navy);color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer}
+.ackgo:disabled{opacity:.6}
+.ackmsg{margin:8px 0 0;font-size:14px;font-weight:700}.ackmsg.err{color:#b3261e}.ackmsg.ok{color:#1d6b3f}
+.nv .nvc{width:100%;min-height:52px;border-radius:12px;border:2px solid var(--line);background:none;font:inherit;font-weight:900;font-size:17px;color:var(--ink);cursor:pointer}
+
+/* 事故にあった場合 */
+details.sos{background:var(--redsoft);border:2px solid var(--red);border-radius:18px;overflow:hidden}
+details.sos summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:48px 1fr 24px;align-items:center;gap:14px;padding:16px clamp(14px,2.5vw,22px);min-height:80px}
+details.sos summary::-webkit-details-marker{display:none}
+details.sos summary:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.sic{width:48px;height:48px;border-radius:14px;background:var(--red);display:grid;place-items:center}
+.sic svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.st{font-size:20px;font-weight:900;color:var(--red);line-height:1.25}
+.ss{font-size:14px;color:var(--sub);display:block}
+.chev{width:24px;height:24px;stroke:var(--red);fill:none;stroke-width:2.4;transition:transform .15s}
+details[open] .chev{transform:rotate(90deg)}
+.steps{list-style:none;margin:0;padding:0 clamp(14px,2.5vw,22px) 18px;counter-reset:s;display:grid;gap:10px}
+.steps li{counter-increment:s;background:var(--card);border-radius:12px;padding:12px 14px 12px 56px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;display:grid;place-items:center}
+.steps b{display:block;font-size:17px}
+.steps span{font-size:15px;color:var(--sub)}
+.tel{display:inline-block;margin-top:6px;font-weight:900;font-size:18px;color:var(--red);text-decoration:none;white-space:nowrap}
+.steps li.src{counter-increment:none;background:none;padding:4px 0 0}.steps li.src::before{display:none}.steps li.src a{color:var(--red);font-weight:700}.steps li a.pdf{display:inline-block;margin-top:6px;color:var(--red);font-weight:700}
+
+/* アプリ */
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(20px,3vw,32px)}
+.list{display:grid;gap:12px}
+.tag{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:16px;min-height:88px;padding:16px 18px;border-radius:16px;background:var(--card);border:2px solid var(--line);color:inherit;text-decoration:none;box-shadow:0 2px 0 var(--line);transition:transform .12s,border-color .12s}
+a.tag:hover{border-color:var(--acc);transform:translateY(-2px)}
+a.tag:focus-visible,.nrow:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+div.tag{opacity:.7;box-shadow:none;border-style:dashed}
+.ic{width:56px;height:56px;border-radius:14px;background:var(--navysoft);display:grid;place-items:center}
+.ic svg{width:30px;height:30px;stroke:var(--navy);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.t{font-size:18px;font-weight:700;line-height:1.3;display:block}
+.s{font-size:14px;color:var(--sub);display:block;margin-top:2px}
+.go{width:24px;height:24px;stroke:var(--sub);fill:none;stroke-width:2.2}
+/* 並び：スマホは お知らせ→事故→アプリ、PCは 左にアプリ・右にお知らせと事故 */
+.layout{display:flex;flex-direction:column;gap:clamp(20px,3vw,32px)}
+.a-notice{order:1}.a-sos{order:2}.a-apps{order:3}
+/* スマホ（幅959px以下）：お知らせ → ドライバー → 事故時の対応 → 車両整備 → マニュアル・資料 → 管理者用 */
+@media(max-width:959px){
+  .a-notice,.a-apps,.board{display:contents}
+  .notice{order:1}.grp-drv{order:2}.a-sos{order:3}.seibi{order:4;margin-top:0}.grp-seibi{order:5}.grp-doc{order:6}.grp-adm{order:7}
+}
+@media(min-width:960px){
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"apps notice" "apps sos";grid-template-rows:auto 1fr;align-items:start;column-gap:36px;row-gap:20px}
+  .a-notice{grid-area:notice}.a-sos{grid-area:sos}.a-apps{grid-area:apps}
+  .board{grid-template-columns:1fr;gap:18px}
+  .board p.desc{margin-bottom:8px}
+  .layout.band{padding-top:26px}
+}
+/* パスワード */
+button.tag{width:100%;font:inherit;text-align:left;cursor:pointer}
+button.tag:hover{border-color:var(--acc)}
+button.tag:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lock{width:22px;height:22px;stroke:var(--sub);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pw{position:fixed;inset:0;z-index:20;background:rgba(6,34,46,.6);display:grid;place-items:center;padding:16px}
+.pw form{width:min(100%,380px);background:var(--card);border-radius:18px;padding:22px;display:grid;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pw h3{margin:0;font-size:20px;font-weight:900}
+.pw p{margin:0;font-size:14px;color:var(--sub)}
+.pw input{font:inherit;font-size:22px;letter-spacing:.2em;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.pw input:focus{outline:none;border-color:var(--acc)}
+.pw .err{color:var(--red);font-weight:700;min-height:1.4em}
+.pw .row{display:flex;gap:10px}
+.pw .row>*{flex:1;min-height:52px;border-radius:12px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;display:grid;place-items:center;text-decoration:none}
+.pw .ok{background:var(--acc);color:#fff;border:0}
+.pw .cancel{background:none;color:var(--ink);border:2px solid var(--line)}
+.tag.need{background:#fff6cc;border-color:#e6b800;box-shadow:0 2px 0 #e6b800}
+.due{display:inline-block;margin:2px 0 4px;padding:2px 10px;border-radius:99px;background:#ffd84d;color:#5a4300;font-size:13px;font-weight:900}
+.seibi{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px clamp(14px,2.5vw,22px)}
+.seibi-hd{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.seibi-hd h2{margin:0;flex:1;font-size:18px}
+.seibi-hd a{font-size:14px;font-weight:700;color:var(--acc);text-decoration:none;padding:8px 0}
+.smore[hidden]{display:none}
+.smore{display:block;width:100%;margin:0;padding:12px 8px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--acc);font:inherit;font-size:15px;font-weight:700;text-align:center;cursor:pointer}
+.slist{list-style:none;margin:0;padding:0}
+.slist li{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 2px}
+.slist li+li{border-top:1px solid var(--line)}
+.slist .sdate{font-weight:900;color:var(--navy);min-width:7.5em}
+.slist .sloc{font-weight:700;flex:1}
+.slist .snote{font-size:13px;color:var(--sub)}
+.slist .now{font-size:12px;font-weight:900;color:#fff;background:var(--acc);border-radius:99px;padding:1px 8px}
+footer.band{padding-top:0;color:var(--sub);font-size:13px}
+@media(prefers-reduced-motion:reduce){.tag,.chev{transition:none}a.tag:hover{transform:none}}
+.sst{display:inline-block;white-space:nowrap;margin-top:3px;font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px}.sst.ok{background:#e3f3ea;color:#1d7a46}.sst.bad{background:#fde8eb;color:#c8102e}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in"><img src="https://drive.google.com/thumbnail?sz=w400&amp;id=16l8SA0Q_Vyb8mvbC7kHCfUYIvTWx0br0" alt="株式会社日商" width="98" height="46"><span>岩倉営業所</span><a class="adm rl" href="./" onclick="location.reload();return false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>再読み込み</a><a class="adm" href="https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>管理者サイト</a></div></div>
+<header class="hero"><div class="in">
+  <p class="brand">株式会社日商</p>
+  <h1>ウーブン走行業務</h1>
+</div></header>
+
+<div class="band layout">
+<section class="a-notice">
+  <div class="notice">
+    <div class="notice-hd">
+      <span class="bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+      <h2>情報共有・展開事項</h2>
+      <span id="noticeAll"></span>
+    </div>
+    <ul class="nlist" id="notices"></ul>
+  </div>
+  <div class="seibi" id="seibiBox" hidden>
+    <div class="seibi-hd"><h2>次の車両整備</h2></div>
+    <ul class="slist" id="seibi"></ul>
+    <button type="button" class="smore" id="seibiMore" hidden></button>
+  </div>
+</section>
+
+<section class="a-sos">
+  <details class="sos">
+    <summary>
+      <span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg></span>
+      <span><span class="st">事故にあった場合</span><span class="ss">押すと対応手順が開きます</span></span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </summary>
+    <ol class="steps" id="steps"></ol>
+  </details>
+</section>
+
+<main class="a-apps">
+  <div class="board" id="board"></div>
+</main>
+</div>
+<footer class="band">各アプリはGoogleアカウントでのログインが必要な場合があります。</footer>
+
+<script>
+{
+/* ===== ① 情報共有・展開事項（新しいものを上に） =====
+   NOTICE_APP: お知らせアプリのURL（できたら入れる。空なら「アプリ準備中」）
+   date: 日付 / tag: 区分 / title: 題名 / url: 開く資料（なくても可）  */
+const D = id => 'https://drive.google.com/file/d/' + id + '/view';
+const NOTICE_APP = '';
+const ADMIN_SITE = 'https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec';
+const NOTICES = [
+  {date:'11/26', tag:'業務報告追加', title:'車両傷報告アプリの使い方（ドライバー用マニュアル）', url:D('1ygY2d9D1xZ0O1iCMrlgW4BWP3F4C_L4-')},
+  {date:'11/19', tag:'展開事項', title:'SSD運用マニュアル 追記事項', url:D('1JmbMF1k6V3WmarDwDS1q5RXj6lywL6jI')},
+  {date:'11/11', tag:'業務報告追加', title:'FDR追記事項（キャリブレーション入力・走行率・傷の報告）', url:'https://docs.google.com/document/d/17T6W3yG_C2fZbC-j0-ucvJUo1r0UJOO5Cn1NHNLRtos/view'},
+  {date:'10/22', tag:'事故報告', title:'事故等 インシデント現場対応手順', url:D('1TCXlUO6ooXqksXCtWtiq6xd31GBfSjlf')},
+];
+
+/* ===== ③ 事故にあった場合（「事故等 インシデント現場対応手順」「LINEノート共有事項」より） =====
+   title: 手順 / body: 説明 / tel: 電話番号（あれば） */
+const STEPS = [
+  {title:'停車し、現場の安全を確保する', body:'軽い物損でも同じ手順で対応します。'},
+  {title:'DMSで管理者に連絡する', pdf:true, body:'ドラレコの【緊急連絡】ボタン（車のマーク）を押す →「管理者に連絡しますか？」と出たら、もう一度ボタンを押すか【はい】を押す →「管理者に通知しました」で完了。ボタンを押した前10秒・後5秒の映像が自動で保存・送信されます。'},
+  {title:'負傷者を確認する', body:'自分・同乗者・相手のけがを確認します。'},
+  {title:'必要に応じて110番・119番に通報する', body:'けが人がいるときは119番、警察への連絡は110番。', tel:'110', tel2:'119'},
+  {title:'日商の管理者に報告する', body:'すぐに報告します（目標：即時）。保険会社への連絡は管理者が行います。【保険会社の事故時連絡先】三井住友海上火災保険 0120-258-365', tel:'0120-258-365'},
+  {title:'事故現場の写真を必ず撮る', body:'軽い接触・物損でも必ず撮ります。撮るもの：車の損傷部分（近くから1枚と、離れて1枚）、接触した場所・相手の車や物、事故のあとの車の位置や向き、周りの状況（道路・交差点・標識など）、信号。安全を確保し、救護と通報をしてから撮ってください。車道に出て撮らないでください。'},
+  {title:'JAFを手配する', body:'事故後は自走禁止です。JAFのレッカーで拠点に戻します（ロードサービス救援コール）。', tel:'#8139'},
+];
+const STEPS_SRC = D('1TCXlUO6ooXqksXCtWtiq6xd31GBfSjlf');
+
+/* ===== アプリ・資料（上に書いた列ほど上／左に表示） =====
+   url を空にすると「準備中」で表示
+   icon: ssd, car, doc, book, list, tool, tire, key, chart */
+const APPS = [
+  {group:'ドライバー用', title:'ルート展開', note:'この端末の号車のルートを確認。SBRの取得回数・ルートの訂正依頼もここから', icon:'list',
+   url:'https://script.google.com/macros/s/AKfycbytHFNg8rCdxk-gSJiKplvhJGFHV4TYowDt1Xt3NXfBi3yAuo-DISEqDBXCBCGmHPdQ/exec'},
+  {group:'ドライバー用', title:'車両傷情報・報告', note:'車両の傷を確認・報告する', icon:'car',
+   url:'https://script.google.com/macros/s/AKfycbzKlSaCzBkrcNqHnR5Dpp7owit7uCZXqA8_ZSMj9v1eaH3OXO0zdDRHotsMyiRD3GJaHw/exec'},
+  {group:'ドライバー用', title:'タイヤ溝報告', note:'毎週月曜日に号車ごとのタイヤ残り溝（mm）を入力する', icon:'tire',
+   url:'https://script.google.com/macros/s/AKfycbynyvd1gpKTo7ShPZQsdlyIBiQ1VbbZSyumRCmfw8R5QwsffMCSoCab7K9Ab8RvEhZ0/exec'},
+  {group:'ドライバー用', title:'体温・PVT結果報告', note:'業務開始時の体温とPVT、60分休憩後・10分休憩のPVT結果を報告する', icon:'thermo',
+   url:'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec'},
+  {group:'マニュアル・資料', title:'マニュアル・資料', note:'業務ルール・FDR・SSD・キャリブレーション・傷報告・事故対応。更新はお知らせで確認', icon:'book', url:'https://script.google.com/macros/s/AKfycbwr4Lv8XIeNJpu6C8wc5cLviBPQQjOkI22voVL9xakikiqyOIToajYGXfpEsXBcIxNR0w/exec'},
+  {group:'管理者用', title:'SSD管理', note:'SSDの所在・受け渡しを管理（パスワードが必要）', icon:'ssd', lock:'ssd'},
+  {group:'管理者用', title:'整備品在庫', note:'整備品の入庫・出庫・棚卸、発注メール（パスワードが必要）', icon:'tool', lock:'seibi'},
+  {group:'管理者用', title:'タイヤ溝 一覧', note:'号車ごとの残り溝と判定（危険・要交換・注意・異常なし）', icon:'tire', url:'https://script.google.com/macros/s/AKfycbynyvd1gpKTo7ShPZQsdlyIBiQ1VbbZSyumRCmfw8R5QwsffMCSoCab7K9Ab8RvEhZ0/exec?list=1'},
+];
+const GROUP_DESC = {
+  'ドライバー用':'ドライバーが日々の報告に使うツール',
+  'マニュアル・資料':'困ったときに確認する資料',
+    '管理者用':'事務所・管理担当（日商）が使うツール'
+};
+const ICONS = {
+  thermo:'<path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
+  ssd:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/><circle cx="12" cy="16.5" r="1.5"/>',
+  car:'<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v2H3z"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M5 11h14"/>',
+  doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 1h13v-3M8 7h7M8 11h5"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  tool:'<path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-3-1-1-3z"/>',
+  tire:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
+  chart:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>'
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const go = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+/* お知らせ */
+document.getElementById('noticeAll').innerHTML = NOTICE_APP
+  ? '<a href="' + esc(NOTICE_APP) + '" target="_blank" rel="noopener">一覧を見る</a>' : '';
+let CUR_NOTICES = [];
+/* お知らせは最初に3件まで。残りは「もっと見る」で開く */
+const NOTICE_SHOW = 3;
+let NOTICE_OPEN = false;
+/* 拠点確認（管理者サイトで「拠点確認を求める」にしたお知らせ） */
+const ackCount = function (n) { const a = n.areas || []; return [a.filter(function (x) { return n.ack && n.ack[x]; }).length, a.length]; };
+const ackBadge = function (n) { if (!n.id) return ''; const c = ackCount(n); return '<span class="nack' + (c[0] === c[1] ? ' done' : '') + '">拠点確認 ' + c[0] + '/' + c[1] + '</span>'; };
+const ackHtml = function (n) {
+  if (!n.id) return '';
+  const a = n.areas || [], c = ackCount(n);
+  let last = {}; try { last = JSON.parse(localStorage.getItem('ackme') || '{}'); } catch (x) {}
+  return '<section class="ackbox"><h4>各拠点の確認（' + c[0] + '/' + c[1] + '拠点）</h4><div class="ackl">' + a.map(function (x) {
+      const g = n.ack && n.ack[x];
+      return '<span class="' + (g ? 'ok' : 'ng') + '">' + esc(x) + (g ? '：' + esc(g.name) + '（' + esc(g.at) + '）' : '：まだ') + '</span>';
+    }).join('') + '</div>' +
+    '<p class="ackq">内容を確認したら、拠点と名前を入れて「確認しました」を押してください。</p>' +
+    '<div class="ackf"><select class="acka"><option value="">拠点を選ぶ</option>' + a.map(function (x) { return '<option' + (last.area === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+    '<input class="ackn" type="text" maxlength="20" placeholder="名前" value="' + esc(last.name || '') + '">' +
+    '<button type="button" class="ackgo" data-id="' + esc(n.id) + '">確認しました</button></div><p class="ackmsg" role="status"></p></section>';
+};
+function renderNotices(list) {
+  CUR_NOTICES = list;
+  document.getElementById('notices').innerHTML = list.length ? list.map(function (n, i) {
+    const rich = !!(n.body || (n.imgs && n.imgs.length) || n.id);
+    const inner = '<span class="ntag">' + esc(n.tag) + '</span><span class="nt">' + esc(n.title) + ackBadge(n) + '</span>' + (n.date ? '<span class="nd">' + esc(n.date) + '</span>' : '');
+    const li = (!NOTICE_OPEN && i >= NOTICE_SHOW) ? '<li class="nhide">' : '<li>';
+    if (rich) return li + '<button type="button" class="nrow" data-n="' + i + '">' + inner + '</button></li>';
+    const url = n.url || NOTICE_APP;
+    return li + (url ? '<a class="nrow" href="' + esc(url) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<div class="nrow">' + inner + '</div>') + '</li>';
+  }).join('') + (list.length > NOTICE_SHOW ? '<li><button type="button" class="nmore">' + (NOTICE_OPEN ? '▲ 閉じる' : '▼ もっと見る（ほか' + (list.length - NOTICE_SHOW) + '件）') + '</button></li>' : '') : '<li><div class="nrow"><span class="nd">現在お知らせはありません</span></div></li>';
+}
+/* お知らせの中身（本文・画像）を開く */
+const openNotice = function (n) {
+  const box = document.createElement('div');
+  box.className = 'nv';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.innerHTML = '<article><div class="nvh"><span class="ntag">' + esc(n.tag) + '</span><span class="nd">' + esc(n.date) + '</span></div>' +
+    '<h3>' + esc(n.title) + '</h3>' +
+    (n.body ? '<p class="nvb">' + esc(n.body) + '</p>' : '') +
+    (n.imgs && n.imgs.length ? '<div class="nvi">' + n.imgs.map(function (u, k) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="画像' + (k + 1) + '" loading="lazy"></a>'; }).join('') + '</div>' : '') +
+    (n.url ? '<a class="nvl" href="' + esc(n.url) + '" target="_blank" rel="noopener">資料をひらく</a>' : '') +
+    ackHtml(n) +
+    '<button type="button" class="nvc">閉じる</button></article>';
+  document.body.appendChild(box);
+  const prevOv = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  const close = function () { box.remove(); document.body.style.overflow = prevOv; document.removeEventListener('keydown', onKey); };
+  const onKey = function (e) { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  box.querySelector('.nvc').onclick = close;
+  box.addEventListener('click', function (e) {
+    if (e.target === box) { close(); return; }
+    const g = e.target.closest('.ackgo');
+    if (!g) return;
+    const area = box.querySelector('.acka').value, name = box.querySelector('.ackn').value.trim(), msg = box.querySelector('.ackmsg');
+    if (!area || !name) { msg.textContent = '拠点と名前を入れてください'; msg.className = 'ackmsg err'; return; }
+    try { localStorage.setItem('ackme', JSON.stringify({ area: area, name: name })); } catch (x) {}
+    g.disabled = true; g.textContent = '送信中…'; msg.textContent = ''; msg.className = 'ackmsg';
+    window.onAck = function (r) {
+      g.disabled = false; g.textContent = '確認しました';
+      if (!r || !r.ok) { msg.textContent = (r && r.error) || '送れませんでした。もう一度押してください'; msg.className = 'ackmsg err'; return; }
+      n.ack = r.ack || {};
+      const sec = box.querySelector('.ackbox'); if (sec) sec.outerHTML = ackHtml(n);
+      const m2 = box.querySelector('.ackmsg'); if (m2) { m2.textContent = area + '：' + name + 'さんの確認を受け付けました。ありがとうございます。'; m2.className = 'ackmsg ok'; }
+      renderNotices(CUR_NOTICES);
+    };
+    jsonp(ADMIN_SITE + '?ack=1&id=' + encodeURIComponent(g.getAttribute('data-id')) + '&area=' + encodeURIComponent(area) + '&name=' + encodeURIComponent(name) + '&callback=onAck');
+  });
+  /* 開いたときは本文の一番上から（閉じるボタンへのフォーカスで下へ飛ばないように） */
+  try { box.querySelector('.nvc').focus({ preventScroll: true }); } catch (x) {}
+  box.querySelector('article').scrollTop = 0;
+};
+document.getElementById('notices').addEventListener('click', function (e) {
+  if (e.target.closest('.nmore')) { NOTICE_OPEN = !NOTICE_OPEN; renderNotices(CUR_NOTICES); return; }
+  const b = e.target.closest('[data-n]');
+  if (b) openNotice(CUR_NOTICES[Number(b.getAttribute('data-n'))]);
+});
+renderNotices(NOTICES);
+/* 管理者サイトで「反映」したお知らせを読み込む（読めないときは上の NOTICES のまま） */
+window.onNotices = function (list) { if (Array.isArray(list)) renderNotices(list); };
+const jsonp = function (url) { const s = document.createElement('script'); s.src = url + '&t=' + Date.now(); document.body.appendChild(s); };
+/* 次の車両整備（3件まで表示、ほかは「もっと見る」）：管理者サイト → お知らせシートの「整備日程」 */
+const SEIBI_SHOW = 3;
+let SEIBI_OPEN = false, CUR_SEIBI = [];
+document.getElementById('seibiMore').addEventListener('click', function () { SEIBI_OPEN = !SEIBI_OPEN; window.onSeibi(CUR_SEIBI); });
+window.onSeibi = function (all) {
+  if (!Array.isArray(all) || !all.length) return;
+  CUR_SEIBI = all;
+  const list = SEIBI_OPEN ? all : all.slice(0, SEIBI_SHOW);
+  const more = document.getElementById('seibiMore');
+  more.hidden = all.length <= SEIBI_SHOW;
+  more.textContent = SEIBI_OPEN ? '▲ 閉じる' : '▼ もっと見る（ほか' + (all.length - SEIBI_SHOW) + '件）';
+  const W = '日月火水木金土';
+  const f = function (s) { const p = s.split('-'); const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); return Number(p[1]) + '/' + Number(p[2]) + '(' + W.charAt(d.getDay()) + ')'; };
+  const n = new Date(); const today = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
+  document.getElementById('seibi').innerHTML = list.map(function (e) {
+    return '<li><span class="sdate">' + esc(f(e.start)) + (e.end && e.end !== e.start ? '〜' + esc(f(e.end)) : '') + '</span>' +
+      '<span class="sloc">' + esc(e.loc) + (e.tent ? '（仮）' : '') + (e.note ? '<br><span class="snote">' + esc(e.note) + '</span>' : '') +
+      (Array.isArray(e.low) ? '<br><span class="sst ' + (e.low.length ? 'bad' : 'ok') + '">' + (e.low.length ? '整備品 要発注：' + esc(e.low.join('・')) : '整備品の在庫 問題なし') + '</span>' : '') + '</span>' +
+      (e.start <= today ? '<span class="now">実施中</span>' : '') + '</li>';
+  }).join('');
+  document.getElementById('seibiBox').hidden = false;
+};
+/* お知らせと整備日程はまとめて1回で読む（管理者サイト側で5分間覚えておく） */
+window.onPortal = function (d) { if (!d) return; if (Array.isArray(d.notices)) window.onNotices(d.notices); window.onSeibi(d.seibi); };
+jsonp(ADMIN_SITE + '?portal=1&callback=onPortal');
+/* タイヤ溝報告：今週の報告がまだの号車があれば札を黄色にする */
+const TIRE_APP = 'https://script.google.com/macros/s/AKfycbynyvd1gpKTo7ShPZQsdlyIBiQ1VbbZSyumRCmfw8R5QwsffMCSoCab7K9Ab8RvEhZ0/exec';
+window.onTire = function (s) {
+  if (!s || !s.missing) return;
+  const cards = document.querySelectorAll('#board a.tag');
+  for (let i = 0; i < cards.length; i++) {
+    if (cards[i].getAttribute('href') !== TIRE_APP) continue;
+    cards[i].classList.add('need');
+    const sp = cards[i].querySelector('.s');
+    if (sp) sp.insertAdjacentHTML('beforebegin', '<span class="due">今週の報告がまだ ' + s.missing + '台</span>');
+  }
+};
+
+/* 事故手順 */
+const telA = function (t) { return '<a class="tel" href="tel:' + esc(t.replace(/-/g, '').replace(String.fromCharCode(35), '%23')) + '">' + esc(t) + ' に電話</a>'; };
+document.getElementById('steps').innerHTML = STEPS.map(function (s) {
+  return '<li><b>' + esc(s.title) + '</b><span>' + esc(s.body) + '</span>' +
+    (s.tel ? '<br>' + telA(s.tel) : '') + (s.tel2 ? '　' + telA(s.tel2) : '') +
+    (s.pdf ? '<br><a class="pdf" href="' + esc(STEPS_SRC) + '" target="_blank" rel="noopener">操作手順（PDF）をひらく</a>' : '') + '</li>';
+}).join('');
+
+/* アプリ（グループごとの名札。スマホで並べ替えに使う） */
+const GROUP_CLS = { 'ドライバー用': 'grp-drv', 'マニュアル・資料': 'grp-doc', '整備': 'grp-seibi', '管理者用': 'grp-adm' };
+const groups = [...new Set(APPS.map(function (a) { return a.group; }))];
+document.getElementById('board').innerHTML = groups.map(function (g) {
+  const items = APPS.filter(function (a) { return a.group === g; });
+  const cards = items.map(function (a) {
+    const body = '<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[a.icon] || ICONS.doc) + '</svg></span>' +
+      '<span><span class="t">' + esc(a.title) + '</span><span class="s">' + esc(a.note) + '</span></span>';
+    if (a.lock) return '<button class="tag" type="button" data-lock="' + esc(a.lock) + '" data-title="' + esc(a.title) + '">' + body + LOCK + '</button>';
+    return a.url
+      ? '<a class="tag" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + body + go + '</a>'
+      : '<div class="tag">' + body + '<span class="soon">準備中</span></div>';
+  }).join('');
+  return '<section class="' + (GROUP_CLS[g] || '') + '"><h2>' + esc(g) + ' <span class="n">' + items.length + '</span></h2>' +
+    '<p class="desc">' + esc(GROUP_DESC[g]) + '</p><div class="list">' + cards + '</div></section>';
+}).join('');
+
+jsonp(TIRE_APP + '?status=1&callback=onTire');
+
+/* パスワードで開くアプリ（URLはサーバー側にあり、正しいパスワードのときだけ開く） */
+const PORTAL_URL = 'https://script.google.com/macros/s/AKfycby7hHcFOXprRGcUlCSr93VFfMyAmm0-36gNcKRJNw5Bn0Ea9_wLwflHGyLiQqdvLvz1bQ/exec';
+const openLock = function (key, title) {
+  const box = document.createElement('div');
+  box.className = 'pw';
+  box.innerHTML = '<form><h3>' + esc(title) + '</h3><p>パスワードを入力してください</p>' +
+    '<input type="password" name="pw" inputmode="numeric" autocomplete="off" aria-label="パスワード" required>' +
+    '<div class="err" aria-live="polite"></div>' +
+    '<div class="row"><button class="cancel" type="button">やめる</button><button class="ok" type="submit">開く</button></div></form>';
+  document.body.appendChild(box);
+  const form = box.querySelector('form'), input = box.querySelector('input[name=pw]'), err = box.querySelector('.err');
+  const close = function () { box.remove(); };
+  box.querySelector('.cancel').onclick = close;
+  box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  input.focus();
+  form.onsubmit = function (ev) {
+    ev.preventDefault();
+    err.textContent = '確認中…';
+    window.onUnlock = function (r) {
+      if (r && r.ok && r.url) { err.textContent = '開いています…'; location.href = r.url; }
+      else { err.textContent = 'パスワードが違います'; input.value = ''; input.focus(); }
+    };
+    jsonp(PORTAL_URL + '?unlock=' + encodeURIComponent(key) + '&pw=' + encodeURIComponent(input.value.trim()) + '&callback=onUnlock');
+  };
+};
+document.getElementById('board').addEventListener('click', function (e) {
+  const b = e.target.closest('[data-lock]');
+  if (b) openLock(b.dataset.lock, b.dataset.title);
+});
+}
+</script>
+</body>
+</html>
