@@ -238,17 +238,17 @@ const STEPS_SRC = D('1TCXlUO6ooXqksXCtWtiq6xd31GBfSjlf');
    icon: ssd, car, doc, book, list, tool, tire, key, chart */
 const APPS = [
   {group:'ドライバー用', title:'ルート展開', note:'この端末の号車のルートを確認。SBRの取得回数・ルートの訂正依頼もここから', icon:'list',
-   url:'https://script.google.com/macros/s/AKfycbytHFNg8rCdxk-gSJiKplvhJGFHV4TYowDt1Xt3NXfBi3yAuo-DISEqDBXCBCGmHPdQ/exec'},
+   url:'https://nissyohawatanabe-arch.github.io/Nissyo/route/'},
   {group:'ドライバー用', title:'車両傷情報・報告', note:'車両の傷を確認・報告する', icon:'car',
-   url:'https://script.google.com/macros/s/AKfycbzKlSaCzBkrcNqHnR5Dpp7owit7uCZXqA8_ZSMj9v1eaH3OXO0zdDRHotsMyiRD3GJaHw/exec'},
+   url:'https://nissyohawatanabe-arch.github.io/Nissyo/kizu/'},
   {group:'ドライバー用', title:'タイヤ溝報告', note:'毎週月曜日に号車ごとのタイヤ残り溝（mm）を入力する', icon:'tire',
-   url:'https://script.google.com/macros/s/AKfycbynyvd1gpKTo7ShPZQsdlyIBiQ1VbbZSyumRCmfw8R5QwsffMCSoCab7K9Ab8RvEhZ0/exec'},
+   url:'https://nissyohawatanabe-arch.github.io/Nissyo/tire/'},
   {group:'ドライバー用', title:'体温・PVT結果報告', note:'業務開始時の体温とPVT、60分休憩後・10分休憩のPVT結果を報告する', icon:'thermo',
-   url:'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec'},
-  {group:'マニュアル・資料', title:'マニュアル・資料', note:'業務ルール・FDR・SSD・キャリブレーション・傷報告・事故対応。更新はお知らせで確認', icon:'book', url:'https://script.google.com/macros/s/AKfycbwr4Lv8XIeNJpu6C8wc5cLviBPQQjOkI22voVL9xakikiqyOIToajYGXfpEsXBcIxNR0w/exec'},
+   url:'https://nissyohawatanabe-arch.github.io/Nissyo/pvt/'},
+  {group:'マニュアル・資料', title:'マニュアル・資料', note:'業務ルール・FDR・SSD・キャリブレーション・傷報告・事故対応。更新はお知らせで確認', icon:'book', url:'https://nissyohawatanabe-arch.github.io/Nissyo/manual/'},
   {group:'管理者用', title:'SSD管理', note:'SSDの所在・受け渡しを管理（パスワードが必要）', icon:'ssd', lock:'ssd'},
   {group:'管理者用', title:'整備品在庫', note:'整備品の入庫・出庫・棚卸、発注メール（パスワードが必要）', icon:'tool', lock:'seibi'},
-  {group:'管理者用', title:'タイヤ溝 一覧', note:'号車ごとの残り溝と判定（危険・要交換・注意・異常なし）', icon:'tire', url:'https://script.google.com/macros/s/AKfycbynyvd1gpKTo7ShPZQsdlyIBiQ1VbbZSyumRCmfw8R5QwsffMCSoCab7K9Ab8RvEhZ0/exec?list=1'},
+  {group:'管理者用', title:'タイヤ溝 一覧', note:'号車ごとの残り溝と判定（危険・要交換・注意・異常なし）', icon:'tire', url:'https://nissyohawatanabe-arch.github.io/Nissyo/tire/?list=1'},
 ];
 const GROUP_DESC = {
   'ドライバー用':'ドライバーが日々の報告に使うツール',
@@ -387,7 +387,7 @@ window.onTire = function (s) {
   if (!s || !s.missing) return;
   const cards = document.querySelectorAll('#board a.tag');
   for (let i = 0; i < cards.length; i++) {
-    if (cards[i].getAttribute('href') !== TIRE_APP) continue;
+    if (cards[i].getAttribute('href') !== 'https://nissyohawatanabe-arch.github.io/Nissyo/tire/') continue;
     cards[i].classList.add('need');
     const sp = cards[i].querySelector('.s');
     if (sp) sp.insertAdjacentHTML('beforebegin', '<span class="due">今週の報告がまだ ' + s.missing + '台</span>');
