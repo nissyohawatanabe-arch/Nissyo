@@ -866,7 +866,7 @@ var TJCORE = (function () {
   var WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var S = { tpl: null, names: [], pdfBytes: null, pages: 0, busy: false };
-  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12px;color:#8a6d00;margin-left:8px}.tjocr.bad{color:#999}.f-date.auto,.f-st.auto,.f-en.auto,.f-nh.auto,.f-nm.auto,.f-th.auto,.f-tm.auto{background:#fff7d6}'; document.head.appendChild(st); })();
+  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12.5px;color:#8a6d00;margin-left:8px;font-weight:700}.tjocr.ok{color:#1d7a46}.tjocr.bad{color:#c8102e}.tjai{margin-left:8px;border:1px solid #d9dfea;background:#fff;color:#002c83;border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700}.tjf .auto{background:#fff7d6!important}.tjf .unsure{background:#ffe1bd!important;border-color:#e08a2c!important}.tjitems tr.aiun td{background:#ffe1bd}.tjaiset{margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#e8ecf5;font-size:13px}.tjaiset input{font:inherit;padding:6px 8px;border:1px solid #d9dfea;border-radius:6px;width:min(100%,360px)}.tjaiset button{margin-left:6px;font:inherit;font-weight:700;padding:6px 12px;border-radius:6px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjaiset .ok{color:#1d7a46;font-weight:700}'; document.head.appendChild(st); })();
 
   var sec = document.querySelector('.tjlinks');
   if (!sec) return;
@@ -896,11 +896,13 @@ var TJCORE = (function () {
   function openTool() {
     box.innerHTML = '<div class="tjpanel"><div class="tjphead"><b>スキャンしたPDFから添乗記録を追加</b><button type="button" class="tjx" id="tjclose">閉じる</button></div>' +
       '<p class="tjhelp">① PDFを選ぶ → ② 1枚ずつ、画像を見ながら名前・日付・評価を入力 → ③「保存」で、Excelの記録・原本PDF（同じ人は1つにまとめる）・確認リストの行を自動で作ります。</p>' +
+      '<div class="tjaiset" id="tjaiset">AI読み取りの設定を確認中…</div>' +
       '<input type="file" id="tjfile" accept="application/pdf"> <span id="tjst" class="tjst">準備中…</span><div id="tjpages"></div><div id="tjfoot"></div></div>';
     document.getElementById('tjclose').onclick = function () { if (!S.busy) closed(); };
     document.getElementById('tjfile').disabled = true;
     Promise.all([window.PDFLib ? 0 : Promise.all(LIBS.map(loadScript)), run('tenjoApiInit')]).then(function (r) {
       S.tpl = unb64(r[1].tpl); S.names = r[1].names;
+      aiSetup();
       document.getElementById('tjfile').disabled = false;
       status('PDFを選んでください');
     }).catch(function (err) { status(err.message, true); });
@@ -934,7 +936,7 @@ var TJCORE = (function () {
           return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
             var durl = cv.toDataURL('image/jpeg', 0.85);
             var img = document.querySelector('#tjp' + (p - 1) + ' img'); img.src = durl;
-            ocrPage(p - 1, durl);
+            queueAi(p - 1, durl);
           });
         });
       })(p);
@@ -951,7 +953,7 @@ var TJCORE = (function () {
         }).join('') + '</td><td><input type="text" class="cm" data-k="' + k + '" placeholder="コメント"></td></tr>';
     }).join('');
     return '<div class="tjpg" id="tjp' + i + '"><div class="tjimg"><div class="pno">' + (i + 1) + '枚目</div><img alt="' + (i + 1) + '枚目"><div class="zm">画像をクリックで拡大／縮小</div></div>' +
-      '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label><span class="tjocr" aria-live="polite"></span>' +
+      '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label><button type="button" class="tjai">🤖 AIで読み取る</button><span class="tjocr" aria-live="polite"></span>' +
       (i > 0 ? '<button type="button" class="tjcopy">前のページの名前・日付・車種をコピー</button>' : '') +
       '<div class="g2"><label>運転者氏名<input type="text" class="f-name" list="tjnames" placeholder="一覧から選ぶか入力"></label>' +
       '<label>使用車種<input type="text" class="f-car"></label>' +
@@ -969,6 +971,7 @@ var TJCORE = (function () {
 
   document.addEventListener('click', function (ev) {
     var t = ev.target;
+    if (t.classList && t.classList.contains('tjai')) { var pgx = t.closest('.tjpg'); queueAi(Number(pgx.id.slice(3))); return; }
     if (t.matches && t.matches('.tjimg img')) { t.closest('.tjpg').classList.toggle('big'); return; }
     if (t.classList && t.classList.contains('tjall')) { t.closest('.tjf').querySelectorAll('.mk').forEach(function (td) { td.querySelector('input[value="○"]').checked = true; }); markCount(t.closest('.tjpg')); return; }
     if (t.classList && t.classList.contains('tjcopy')) {
@@ -983,6 +986,7 @@ var TJCORE = (function () {
   document.addEventListener('change', function (ev) {
     var t = ev.target, pg = t.closest && t.closest('.tjpg');
     if (!pg) return;
+    if (ev.isTrusted && t.classList) { t.classList.remove('unsure'); }
     if (t.classList.contains('f-skip')) pg.classList.toggle('skipped', t.checked);
     if (t.classList.contains('f-nodate')) { pg.querySelector('.f-date').disabled = t.checked; if (t.checked) pg.querySelector('.f-fxd').checked = true; }
     if (t.classList.contains('f-st') || t.classList.contains('f-en')) {
@@ -995,41 +999,75 @@ var TJCORE = (function () {
     var n = 0, x = 0; pg.querySelectorAll('.mk').forEach(function (td) { var v = td.querySelector('input:checked').value; if (v !== '○') n++; if (v === '×') x++; });
     pg.querySelector('.chg').textContent = n ? '○以外：' + n + '件' + (x ? '（×：' + x + '件）' : '') : '';
   }
-  // ===== 自動下書き（Googleドライブ OCR）=====
-  function setOcr(pg, t, bad) { var el = pg.querySelector('.tjocr'); if (el) { el.textContent = t; el.className = 'tjocr' + (bad ? ' bad' : ''); } }
-  function ocrPage(i, durl) {
+  // ===== AI（Claude）で用紙を読み取って下書きする =====
+  // 画像は管理者サイトのApps Script経由でClaude APIへ送る（APIキーはApps Scriptの設定に保存。画面には出さない）
+  S.ai = { ok: false, q: [], running: 0 };
+  function aiSetup() {
+    var box = document.getElementById('tjaiset');
+    run('tenjoApiAiStatus').then(function (r) {
+      S.ai.ok = !!(r && r.hasKey);
+      if (S.ai.ok) { box.innerHTML = '<span class="ok">🤖 AI読み取り：有効</span>　PDFを選ぶと、1枚ずつ自動で下書きします（黄色＝AIが入れた欄、オレンジ＝AIの自信が低い欄）。'; return; }
+      box.innerHTML = '🤖 AI読み取りの設定：Claude の APIキー（sk-ant- で始まる文字）を入れて保存してください。<br><input type="password" id="tjaikey" autocomplete="off" placeholder="sk-ant-…"><button type="button" id="tjaisave">保存</button> <span id="tjaimsg"></span>';
+      document.getElementById('tjaisave').onclick = function () {
+        var k = document.getElementById('tjaikey').value.trim(), m = document.getElementById('tjaimsg');
+        m.textContent = '保存中…';
+        run('tenjoApiSetKey', k).then(function () { document.getElementById('tjaikey').value = ''; aiSetup(); }, function (err) { m.textContent = err.message; });
+      };
+    }, function (err) { box.textContent = 'AI読み取りの状態を確認できませんでした：' + err.message; });
+  }
+  function setAi(pg, t, cls) { var el = pg.querySelector('.tjocr'); if (el) { el.textContent = t; el.className = 'tjocr' + (cls ? ' ' + cls : ''); } }
+  function queueAi(i, durl) {
     var pg = document.getElementById('tjp' + i); if (!pg) return;
-    setOcr(pg, '読み取り中…', true);
-    run('tenjoApiOcr', durl).then(function (text) {
-      var v = parseOcr(String(text || ''));
-      var filled = applyOcr(pg, v);
-      setOcr(pg, filled.length ? '自動下書き：' + filled.join('・') + '（必ずご確認ください）' : '自動読み取りできませんでした。手入力してください', !filled.length);
-    }).catch(function () { setOcr(pg, '自動読み取りは今回利用できません。手入力してください', true); });
+    if (durl) pg.dataset.img = durl;
+    if (!S.ai.ok) { setAi(pg, 'AI読み取りは未設定です（上の「AI読み取りの設定」から）', 'bad'); return; }
+    if (S.ai.q.indexOf(i) < 0) S.ai.q.push(i);
+    setAi(pg, '🤖 AI読み取りの順番待ち…'); pumpAi();
   }
-  function parseOcr(t) {
-    t = t.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[：]/g, ':');
-    var v = {};
-    var md = t.match(/(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/);
-    if (md) { var y = +md[1], mo = +md[2], da = +md[3]; if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) v.date = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + da).slice(-2); }
-    var mt = t.match(/([0-2]?\d)\s*:\s*([0-5]\d)\s*[~～〜\-－ー−]\s*([0-2]?\d)\s*:\s*([0-5]\d)/);
-    if (mt) { var h1 = +mt[1], h2 = +mt[3]; if (h1 < 24 && h2 < 24) { v.st = ('0' + h1).slice(-2) + ':' + mt[2]; v.en = ('0' + h2).slice(-2) + ':' + mt[4]; } }
-    var mn = t.match(/正味[\s\S]{0,8}?(?:(\d{1,2})\s*時間)?\s*(\d{1,3})\s*分/);
-    if (mn) { var H = mn[1] ? +mn[1] : 0, M = +mn[2]; if (!mn[1] && M > 59) { H = Math.floor(M / 60); M = M % 60; } if (H) v.nh = H; v.nm = M; }
-    var mc = t.match(/累計[\s\S]{0,8}?(?:(\d{1,2})\s*時間)?\s*(\d{1,2})\s*分/);
-    if (mc) { if (mc[1]) v.th = +mc[1]; v.tm = +mc[2]; }
-    return v;
+  function pumpAi() {
+    var done = function () { S.ai.running--; pumpAi(); };
+    while (S.ai.running < 2 && S.ai.q.length) { var i = S.ai.q.shift(); S.ai.running++; aiPage(i).then(done, done); }
   }
-  function applyOcr(pg, v) {
-    var out = [], q = function (s) { return pg.querySelector(s); };
-    if (v.date && !q('.f-date').value && !q('.f-nodate').checked) { q('.f-date').value = v.date; q('.f-date').classList.add('auto'); out.push('日付'); }
-    if (v.st && v.en && !q('.f-st').value && !q('.f-en').value) {
-      q('.f-st').value = v.st; q('.f-en').value = v.en; q('.f-st').classList.add('auto'); q('.f-en').classList.add('auto');
-      q('.f-en').dispatchEvent(new Event('change', { bubbles: true }));
-      out.push('時間');
-    }
-    if ((v.nh || v.nm != null) && !q('.f-nh').value && !q('.f-nm').value) { if (v.nh) q('.f-nh').value = v.nh; if (v.nm != null) q('.f-nm').value = v.nm; q('.f-nh').classList.add('auto'); q('.f-nm').classList.add('auto'); out.push('正味時間'); }
-    if ((v.th || v.tm != null) && !q('.f-th').value && !q('.f-tm').value) { if (v.th) q('.f-th').value = v.th; if (v.tm != null) q('.f-tm').value = v.tm; q('.f-th').classList.add('auto'); q('.f-tm').classList.add('auto'); out.push('累計'); }
-    return out;
+  function aiPage(i) {
+    var pg = document.getElementById('tjp' + i);
+    if (!pg || !pg.dataset.img) return Promise.resolve();
+    setAi(pg, '🤖 AIが読み取り中…（10〜40秒かかります）');
+    return run('tenjoApiRead', pg.dataset.img, S.names, ITEMS).then(function (r) {
+      r = r || {};
+      if (r.is_record === false) { var sk = pg.querySelector('.f-skip'); if (!sk.checked) sk.click(); setAi(pg, '🤖 添乗記録の用紙ではないようなので「登録しない」にしました（違う場合はチェックを外してください）', 'ok'); return; }
+      var n = applyAi(pg, r);
+      setAi(pg, '🤖 AIが ' + n + ' か所を下書きしました。黄色・オレンジの欄は必ず画像と見比べてください', 'ok');
+    }, function (err) { setAi(pg, 'AI読み取りに失敗しました：' + err.message + '（手入力してください）', 'bad'); });
+  }
+  function applyAi(pg, r) {
+    var q = function (s) { return pg.querySelector(s); }, n = 0, uns = (r.unsure || []).map(String);
+    var low = function (key) { return uns.indexOf(key) >= 0 || (key === 'name' && r.name_sure === false) || (key === 'date' && r.date_sure === false); };
+    var put = function (sel, v, key) {
+      var el = q(sel);
+      if (!el || v == null || String(v).trim() === '' || el.value) return;
+      el.value = String(v).trim(); el.classList.add('auto'); if (low(key)) el.classList.add('unsure');
+      el.dispatchEvent(new Event('change', { bubbles: true })); n++;
+    };
+    var tm = function (v) { var m = String(v || '').match(/^(\d{1,2}):(\d{2})$/); return m && +m[1] < 24 ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; };
+    put('.f-name', r.name, 'name'); put('.f-car', r.car, 'car'); put('.f-sup', r.instructor, 'instructor');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(r.date || ''))) put('.f-date', r.date, 'date');
+    else if (!q('.f-date').value) q('.f-date').classList.add('unsure');
+    put('.f-st', tm(r.start), 'start'); put('.f-en', tm(r.end), 'end');
+    put('.f-nh', r.net_h, 'net'); put('.f-nm', r.net_m, 'net'); put('.f-th', r.total_h, 'total'); put('.f-tm', r.total_m, 'total');
+    var mus = (r.marks_unsure || []).map(Number);
+    (Array.isArray(r.marks) ? r.marks : []).slice(0, ITEMS.length).forEach(function (m, k) {
+      m = String(m == null ? '' : m).trim();
+      if (['○', '△', '×', ''].indexOf(m) < 0) m = /×|x|X/.test(m) ? '×' : /△/.test(m) ? '△' : /○|〇|o|O/.test(m) ? '○' : '';
+      var td = pg.querySelector('.mk[data-k="' + k + '"]'); if (!td) return;
+      var rb = td.querySelector('input[value="' + m + '"]'); if (rb) rb.checked = true;
+      td.parentNode.classList.toggle('aiun', mus.indexOf(k + 1) >= 0);
+    });
+    if (Array.isArray(r.marks) && r.marks.length) n++;
+    var ic = r.item_comments || {};
+    Object.keys(ic).forEach(function (no) { var el = pg.querySelector('.cm[data-k="' + (Number(no) - 1) + '"]'); if (el && !el.value && ic[no]) { el.value = String(ic[no]); el.classList.add('auto'); n++; } });
+    put('.f-dc', r.driver_comment, 'driver_comment'); put('.f-ic', r.instructor_comment, 'instructor_comment');
+    put('.f-boss', r.boss, 'boss'); put('.f-sign', r.sign, 'sign');
+    markCount(pg);
+    return n;
   }
   function hm(t) { if (!t) return ''; var p = t.split(':'); return Number(p[0]) + ':' + p[1]; }
   function readPage(pg, i) {
