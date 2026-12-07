@@ -97,13 +97,16 @@
   /* ===== 見た目をタイヤ溝報告と同じ形にそろえる（上の紺色の帯・ポータルへ戻る・会社名・題名） ===== */
   var THEMES = {
     kizu: { w: 1000, pad: '12px', title: '#title', hide: ['header.app', 'a.portal'], move: ['#backBtn'],
-      css: ':root{--bg:#f2f4f8;--accent:#002c83;--line:#d9dfea}' },
+      css: ':root{--bg:#f2f4f8;--accent:#002c83;--line:#d9dfea;--ink:#333}' +
+        '.card{border-radius:16px!important}.card h2{font-size:18px!important;color:#002c83!important;font-weight:900!important}.vbtn{border-radius:14px!important;border-width:2px!important}.vbtn b{color:#002c83}' },
     pvt: { w: 560, pad: '14px', title: 'header h1', hide: ['body > header:not(.nsh-hero)'],
-      css: ':root{--main:#002c83;--bg:#f2f4f8;--line:#d9dfea}' },
+      css: ':root{--main:#002c83;--bg:#f2f4f8;--line:#d9dfea}' +
+        '.card{border-radius:16px!important}.step{font-size:18px!important;font-weight:900!important;color:#002c83!important;margin-bottom:10px!important}' },
     route: { w: 880, pad: 'max(16px,env(safe-area-inset-left,0px))', title: '.wrap > header h1', lead: '.wrap > header .sub', hide: ['.wrap > header .back', '.wrap > header h1', '.wrap > header .sub', 'a.back'],
       skip: function () { return /(^|&)page=admin/.test(location.search.slice(1)); },
       css: ':root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#f2f4f8!important;--card:#fff!important;--fg:#333!important;--mute:#5f6878!important;--line:#d9dfea!important;--acc:#002c83!important;--accsoft:#e8ecf5!important;--accfg:#fff!important;--has:#eef1f8!important;--link:#002c83!important;color-scheme:light!important}' +
-        'body{padding:0 0 48px!important}.wrap{padding:16px max(16px,env(safe-area-inset-left,0px)) 0}.wrap > header:empty{display:none}' }
+        'body{padding:0 0 48px!important}.wrap{padding:16px max(16px,env(safe-area-inset-left,0px)) 0}.wrap > header:empty{display:none}' +
+        'section{border-radius:16px!important}h2{font-size:18px!important;letter-spacing:0!important;text-transform:none!important;color:#002c83!important;font-weight:900!important}' }
   };
   var THEME_CSS = 'body{background:#f2f4f8!important;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif!important}' +
     '.nsh-hero{background:#002c83;color:#fff}' +
