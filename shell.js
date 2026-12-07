@@ -96,11 +96,11 @@
 
   /* ===== 見た目をタイヤ溝報告と同じ形にそろえる（上の紺色の帯・ポータルへ戻る・会社名・題名） ===== */
   var THEMES = {
-    kizu: { w: 1000, title: '#title', hide: ['header.app', 'a.portal'], move: ['#backBtn'],
+    kizu: { w: 1000, pad: '12px', title: '#title', hide: ['header.app', 'a.portal'], move: ['#backBtn'],
       css: ':root{--bg:#f2f4f8;--accent:#002c83;--line:#d9dfea}' },
-    pvt: { w: 560, title: 'header h1', hide: ['body > header'],
+    pvt: { w: 560, pad: '14px', title: 'header h1', hide: ['body > header'],
       css: ':root{--main:#002c83;--bg:#f2f4f8;--line:#d9dfea}' },
-    route: { w: 880, title: '.wrap > header h1', lead: '.wrap > header .sub', hide: ['.wrap > header .back', '.wrap > header h1', '.wrap > header .sub', 'a.back'],
+    route: { w: 880, pad: 'max(16px,env(safe-area-inset-left,0px))', title: '.wrap > header h1', lead: '.wrap > header .sub', hide: ['.wrap > header .back', '.wrap > header h1', '.wrap > header .sub', 'a.back'],
       skip: function () { return /(^|&)page=admin/.test(location.search.slice(1)); },
       css: ':root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#f2f4f8!important;--card:#fff!important;--fg:#333!important;--mute:#5f6878!important;--line:#d9dfea!important;--acc:#002c83!important;--accsoft:#e8ecf5!important;--accfg:#fff!important;--has:#eef1f8!important;--link:#002c83!important;color-scheme:light!important}' +
         'body{padding:0 0 48px!important}.wrap{padding:16px max(16px,env(safe-area-inset-left,0px)) 0}.wrap > header:empty{display:none}' }
@@ -127,9 +127,9 @@
     document.head.appendChild(st);
     var hero = document.createElement('header');
     hero.className = 'nsh-hero';
-    hero.innerHTML = '<div class="nsh-in" style="max-width:' + (t.w || 760) + 'px">' +
+    hero.innerHTML = '<div class="nsh-in" style="max-width:' + (t.w || 760) + 'px' + (t.pad ? ';padding-left:' + t.pad + ';padding-right:' + t.pad : '') + '">' +
       '<a class="nsh-back" target="_top" href="' + SITE + '"><b>‹</b>ポータルへ戻る</a>' +
-      '<button type="button" class="nsh-rl" onclick="location.reload()">↻ 再読み込み</button>' +
+      '<button type="button" class="nsh-rl" onclick="location.reload()"' + (t.pad ? ' style="right:' + t.pad + '"' : '') + '>↻ 再読み込み</button>' +
       '<p class="nsh-brand">株式会社日商　ウーブン走行業務</p><h1 class="nsh-h1"></h1><p class="nsh-lead" hidden></p><div class="nsh-acts"></div></div>';
     var tEl = t.title && q(t.title);
     var h1 = hero.querySelector('.nsh-h1');
