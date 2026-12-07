@@ -567,9 +567,6 @@ if (D.login) {
         '<td>' + (r.fix ? String(r.fix).split('／').map(function (x) { return '<span class="ftag">' + esc(x) + '</span>'; }).join('') : '') + '</td>' +
         '<td class="docs">' + (r.file ? '<a href="' + esc(r.file) + '" target="_blank" rel="noopener">記録を開く</a>' : '') +
         (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank" rel="noopener">' + (r.pdfLabel && r.pdfLabel !== '原本' ? esc(r.pdfLabel) : '原本') + '</a>' : '') + '</td>' +
-        '<td class="act"><select class="pers" title="対応した人"><option value="">（対応した人）</option>' + tl.map(function (t) { return '<option' + (t === r.tanto ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
-        '<select class="stat" title="確認状況">' + T.status.map(function (s) { return '<option' + (s === r.status ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></td>' +
-        '<td><textarea class="note" maxlength="500" rows="2" placeholder="例：正しい氏名など">' + esc(r.note) + '</textarea></td>' +
         '<td class="c">' + (r.file && r.pdf ? '<button type="button" class="tjedit" data-name="' + esc(r.name) + '">✏️ 編集</button>' : '') + '</td></tr>';
     };
     h += '<section style="margin-top:14px"><h2 class="tjh2">添乗記録</h2>' +
@@ -578,7 +575,7 @@ if (D.login) {
       '<div class="tjbar"><label><input type="checkbox" id="tjfix"' + (F.fix ? ' checked' : '') + '> 訂正が必要なものだけ表示</label>' +
       '<label><input type="checkbox" id="tjhide"' + (F.hide ? ' checked' : '') + '> 確認済を隠す</label>' +
       '<input type="text" id="tjq" value="' + esc(F.q) + '" placeholder="メンバー名で絞り込み"><span class="tjcnt" id="tjcnt"></span></div>' +
-      '<div class="tjscroll"><table class="tjt"><thead><tr><th>メンバー名</th><th>添乗日・添乗指導者</th><th>種別</th><th>訂正箇所</th><th>資料</th><th>対応した人／確認状況</th><th>訂正内容</th><th></th></tr></thead><tbody>' +
+      '<div class="tjscroll"><table class="tjt"><thead><tr><th>メンバー名</th><th>添乗日・添乗指導者</th><th>種別</th><th>訂正箇所</th><th>資料</th><th>編集</th></tr></thead><tbody>' +
       T.rows.filter(function (r) { return r.fix && r.status !== '確認済'; }).concat(T.rows.filter(function (r) { return !(r.fix && r.status !== '確認済'); }).sort(function (a, b) { const last = function (s) { return (String(s).match(/\d{4}-\d{2}-\d{2}/g) || ['']).sort().pop(); }; const da = last(a.date), db = last(b.date); if (da !== db) return da < db ? 1 : -1; if (a.name !== b.name) return a.name < b.name ? -1 : 1; return Number(a.kai) - Number(b.kai); })).map(tjRow).join('') + '</tbody></table></div>' +
       form(hid('action', 'tenjo_save') + hid('tab', 'tenjo') + ['row', 'name', 'tanto', 'status', 'note', 'f_q', 'f_fix', 'f_hide', 'f_y'].map(function (n) { return '<input type="hidden" name="' + n + '">'; }).join(''), ' id="tjform"') +
       '</section>';
