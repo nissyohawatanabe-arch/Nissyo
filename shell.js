@@ -98,7 +98,7 @@
   var THEMES = {
     kizu: { w: 1000, pad: '12px', title: '#title', hide: ['header.app', 'a.portal'], move: ['#backBtn'],
       css: ':root{--bg:#f2f4f8;--accent:#002c83;--line:#d9dfea}' },
-    pvt: { w: 560, pad: '14px', title: 'header h1', hide: ['body > header'],
+    pvt: { w: 560, pad: '14px', title: 'header h1', hide: ['body > header:not(.nsh-hero)'],
       css: ':root{--main:#002c83;--bg:#f2f4f8;--line:#d9dfea}' },
     route: { w: 880, pad: 'max(16px,env(safe-area-inset-left,0px))', title: '.wrap > header h1', lead: '.wrap > header .sub', hide: ['.wrap > header .back', '.wrap > header h1', '.wrap > header .sub', 'a.back'],
       skip: function () { return /(^|&)page=admin/.test(location.search.slice(1)); },
