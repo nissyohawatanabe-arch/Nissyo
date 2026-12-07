@@ -1012,10 +1012,18 @@ var TJCORE = (function () {
       q.innerHTML = '<b>📥 読み取り待ちフォルダ</b>（読み取り済み・未登録：' + ready + '件' + (list.length - ready ? '／読み取り待ち：' + (list.length - ready) + '件' : '') + '）<button type="button" class="tjqr" id="tjqr">更新</button>' +
         (list.length ? '<ul>' + list.map(function (x) {
           return '<li><span class="nm">' + e(x.name) + '</span><span class="sub">' + e(x.added) + ' 追加' + (x.ready ? '・' + x.pages + '枚読み取り済み' : '') + '</span>' +
-            (x.ready ? (x.reason ? '<span class="ng">自動登録できませんでした：' + e(x.reason) + '</span>' : '<span class="auto">17時30分ごろ自動で登録されます</span>') + ' <button type="button" class="tjqo" data-id="' + e(x.id) + '">' + (x.reason ? '開いて確認する' : '今すぐ確認して登録する') + '</button>' : '<span class="wait">読み取り待ち（毎日17時ごろ）</span> <button type="button" class="tjqo tjqr" data-id="' + e(x.id) + '">今すぐ手入力で開く</button>') + '</li>';
+            (x.ready ? (x.reason ? '<span class="ng">自動登録できませんでした：' + e(x.reason) + '</span> <button type="button" class="tjqo" data-id="' + e(x.id) + '">開いて確認する</button>' : '<span class="auto">読み取り済み（17時30分ごろ自動で登録）</span> <button type="button" class="tjqa">⚡ 今すぐ自動登録する</button> <button type="button" class="tjqo tjqr" data-id="' + e(x.id) + '">確認してから登録する</button>') : '<span class="wait">読み取り待ち（毎日16時45分ごろに読み取り）</span> <button type="button" class="tjqo tjqr" data-id="' + e(x.id) + '">今すぐ手入力で開く</button>') + '</li>';
         }).join('') + '</ul>' : '<div class="sub" style="margin-top:6px">今はありません。スキャンしたPDFは、ドライブの「添乗記録 ＞ ①読み取り待ち」に入れてください。</div>');
       document.getElementById('tjqr').onclick = loadQueue;
       q.querySelectorAll('.tjqo').forEach(function (b) { b.onclick = function () { openQ(b.getAttribute('data-id')); }; });
+      q.querySelectorAll('.tjqa').forEach(function (b) { b.onclick = function () {
+        q.querySelectorAll('.tjqa').forEach(function (x) { x.disabled = true; }); b.textContent = '登録を開始しています…';
+        run('tenjoApiAutoNow').then(function () {
+          b.textContent = '登録中です（1〜2分）…';
+          var n = 0, poll = function () { n++; run('tenjoApiQueue').then(function (l) { var left = (l || []).filter(function (x) { return x.ready && !x.reason; }).length; if (left && n < 12) setTimeout(poll, 15000); else { loadQueue(); if (!left) { status('自動登録が終わりました。下の一覧を更新します…'); setTimeout(function () { var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self; r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">'; r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit(); }, 1500); } } }); };
+          setTimeout(poll, 30000);
+        }, function (err) { b.textContent = '開始できませんでした：' + err.message; });
+      }; });
     }, function (err) { q.textContent = '読み取り待ちフォルダを確認できませんでした：' + err.message; });
   }
   function openQ(id) {
