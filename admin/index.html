@@ -866,6 +866,7 @@ var TJCORE = (function () {
   var WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var S = { tpl: null, names: [], pdfBytes: null, pages: 0, busy: false };
+  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12px;color:#8a6d00;margin-left:8px}.tjocr.bad{color:#999}.f-date.auto,.f-st.auto,.f-en.auto,.f-nh.auto,.f-nm.auto,.f-th.auto,.f-tm.auto{background:#fff7d6}'; document.head.appendChild(st); })();
 
   var sec = document.querySelector('.tjlinks');
   if (!sec) return;
@@ -931,7 +932,9 @@ var TJCORE = (function () {
           var vp = pg.getViewport({ scale: 1.8 }), cv = document.createElement('canvas');
           cv.width = vp.width; cv.height = vp.height;
           return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
-            var img = document.querySelector('#tjp' + (p - 1) + ' img'); img.src = cv.toDataURL('image/jpeg', 0.85);
+            var durl = cv.toDataURL('image/jpeg', 0.85);
+            var img = document.querySelector('#tjp' + (p - 1) + ' img'); img.src = durl;
+            ocrPage(p - 1, durl);
           });
         });
       })(p);
@@ -948,7 +951,7 @@ var TJCORE = (function () {
         }).join('') + '</td><td><input type="text" class="cm" data-k="' + k + '" placeholder="コメント"></td></tr>';
     }).join('');
     return '<div class="tjpg" id="tjp' + i + '"><div class="tjimg"><div class="pno">' + (i + 1) + '枚目</div><img alt="' + (i + 1) + '枚目"><div class="zm">画像をクリックで拡大／縮小</div></div>' +
-      '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label>' +
+      '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label><span class="tjocr" aria-live="polite"></span>' +
       (i > 0 ? '<button type="button" class="tjcopy">前のページの名前・日付・車種をコピー</button>' : '') +
       '<div class="g2"><label>運転者氏名<input type="text" class="f-name" list="tjnames" placeholder="一覧から選ぶか入力"></label>' +
       '<label>使用車種<input type="text" class="f-car"></label>' +
@@ -991,6 +994,42 @@ var TJCORE = (function () {
   function markCount(pg) {
     var n = 0, x = 0; pg.querySelectorAll('.mk').forEach(function (td) { var v = td.querySelector('input:checked').value; if (v !== '○') n++; if (v === '×') x++; });
     pg.querySelector('.chg').textContent = n ? '○以外：' + n + '件' + (x ? '（×：' + x + '件）' : '') : '';
+  }
+  // ===== 自動下書き（Googleドライブ OCR）=====
+  function setOcr(pg, t, bad) { var el = pg.querySelector('.tjocr'); if (el) { el.textContent = t; el.className = 'tjocr' + (bad ? ' bad' : ''); } }
+  function ocrPage(i, durl) {
+    var pg = document.getElementById('tjp' + i); if (!pg) return;
+    setOcr(pg, '読み取り中…', true);
+    run('tenjoApiOcr', durl).then(function (text) {
+      var v = parseOcr(String(text || ''));
+      var filled = applyOcr(pg, v);
+      setOcr(pg, filled.length ? '自動下書き：' + filled.join('・') + '（必ずご確認ください）' : '自動読み取りできませんでした。手入力してください', !filled.length);
+    }).catch(function () { setOcr(pg, '自動読み取りは今回利用できません。手入力してください', true); });
+  }
+  function parseOcr(t) {
+    t = t.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[：]/g, ':');
+    var v = {};
+    var md = t.match(/(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/);
+    if (md) { var y = +md[1], mo = +md[2], da = +md[3]; if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) v.date = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + da).slice(-2); }
+    var mt = t.match(/([0-2]?\d)\s*:\s*([0-5]\d)\s*[~～〜\-－ー−]\s*([0-2]?\d)\s*:\s*([0-5]\d)/);
+    if (mt) { var h1 = +mt[1], h2 = +mt[3]; if (h1 < 24 && h2 < 24) { v.st = ('0' + h1).slice(-2) + ':' + mt[2]; v.en = ('0' + h2).slice(-2) + ':' + mt[4]; } }
+    var mn = t.match(/正味[\s\S]{0,8}?(?:(\d{1,2})\s*時間)?\s*(\d{1,3})\s*分/);
+    if (mn) { var H = mn[1] ? +mn[1] : 0, M = +mn[2]; if (!mn[1] && M > 59) { H = Math.floor(M / 60); M = M % 60; } if (H) v.nh = H; v.nm = M; }
+    var mc = t.match(/累計[\s\S]{0,8}?(?:(\d{1,2})\s*時間)?\s*(\d{1,2})\s*分/);
+    if (mc) { if (mc[1]) v.th = +mc[1]; v.tm = +mc[2]; }
+    return v;
+  }
+  function applyOcr(pg, v) {
+    var out = [], q = function (s) { return pg.querySelector(s); };
+    if (v.date && !q('.f-date').value && !q('.f-nodate').checked) { q('.f-date').value = v.date; q('.f-date').classList.add('auto'); out.push('日付'); }
+    if (v.st && v.en && !q('.f-st').value && !q('.f-en').value) {
+      q('.f-st').value = v.st; q('.f-en').value = v.en; q('.f-st').classList.add('auto'); q('.f-en').classList.add('auto');
+      q('.f-en').dispatchEvent(new Event('change', { bubbles: true }));
+      out.push('時間');
+    }
+    if ((v.nh || v.nm != null) && !q('.f-nh').value && !q('.f-nm').value) { if (v.nh) q('.f-nh').value = v.nh; if (v.nm != null) q('.f-nm').value = v.nm; q('.f-nh').classList.add('auto'); q('.f-nm').classList.add('auto'); out.push('正味時間'); }
+    if ((v.th || v.tm != null) && !q('.f-th').value && !q('.f-tm').value) { if (v.th) q('.f-th').value = v.th; if (v.tm != null) q('.f-tm').value = v.tm; q('.f-th').classList.add('auto'); q('.f-tm').classList.add('auto'); out.push('累計'); }
+    return out;
   }
   function hm(t) { if (!t) return ''; var p = t.split(':'); return Number(p[0]) + ':' + p[1]; }
   function readPage(pg, i) {
