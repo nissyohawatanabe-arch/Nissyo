@@ -866,7 +866,7 @@ var TJCORE = (function () {
   var WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var S = { tpl: null, names: [], pdfBytes: null, pages: 0, busy: false };
-  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12.5px;color:#8a6d00;margin-left:8px;font-weight:700}.tjocr.ok{color:#1d7a46}.tjocr.bad{color:#c8102e}.tjai{margin-left:8px;border:1px solid #d9dfea;background:#fff;color:#002c83;border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700}.tjf .auto{background:#fff7d6!important}.tjf .unsure{background:#ffe1bd!important;border-color:#e08a2c!important}.tjitems tr.aiun td{background:#ffe1bd}.tjaiset{margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#e8ecf5;font-size:13px}.tjaiset input{font:inherit;padding:6px 8px;border:1px solid #d9dfea;border-radius:6px;width:min(100%,360px)}.tjaiset button{margin-left:6px;font:inherit;font-weight:700;padding:6px 12px;border-radius:6px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjaiset .ok{color:#1d7a46;font-weight:700}'; document.head.appendChild(st); })();
+  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12.5px;color:#8a6d00;margin-left:8px;font-weight:700}.tjocr.ok{color:#1d7a46}.tjocr.bad{color:#c8102e}.tjf .auto{background:#fff7d6!important}.tjf .unsure{background:#ffe1bd!important;border-color:#e08a2c!important}.tjitems tr.aiun td{background:#ffe1bd}.tjq{margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#e8ecf5;font-size:13px}.tjq b{color:#002c83}.tjq ul{list-style:none;margin:8px 0 0;padding:0}.tjq li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 0;border-top:1px solid #d9dfea}.tjq li .nm{font-weight:700;word-break:break-all}.tjq li .sub{color:#5b6475;font-size:12px}.tjq li .wait{color:#8a6d00;font-weight:700;font-size:12px}.tjq button{font:inherit;font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjq .tjqr{background:#fff;color:#002c83;border:1px solid #d9dfea;margin-left:6px}.tjor{font-size:12.5px;color:#5b6475;margin:6px 0}'; document.head.appendChild(st); })();
 
   var sec = document.querySelector('.tjlinks');
   if (!sec) return;
@@ -896,23 +896,24 @@ var TJCORE = (function () {
   function openTool() {
     box.innerHTML = '<div class="tjpanel"><div class="tjphead"><b>スキャンしたPDFから添乗記録を追加</b><button type="button" class="tjx" id="tjclose">閉じる</button></div>' +
       '<p class="tjhelp">① PDFを選ぶ → ② 1枚ずつ、画像を見ながら名前・日付・評価を入力 → ③「保存」で、Excelの記録・原本PDF（同じ人は1つにまとめる）・確認リストの行を自動で作ります。</p>' +
-      '<div class="tjaiset" id="tjaiset">AI読み取りの設定を確認中…</div>' +
-      '<input type="file" id="tjfile" accept="application/pdf"> <span id="tjst" class="tjst">準備中…</span><div id="tjpages"></div><div id="tjfoot"></div></div>';
+      '<div class="tjq" id="tjq">読み取り済みのスキャンを確認中…</div>' +
+      '<div class="tjor">一覧にないPDFは、ここから選んで手入力もできます：</div><input type="file" id="tjfile" accept="application/pdf"> <span id="tjst" class="tjst">準備中…</span><div id="tjpages"></div><div id="tjfoot"></div></div>';
     document.getElementById('tjclose').onclick = function () { if (!S.busy) closed(); };
     document.getElementById('tjfile').disabled = true;
     Promise.all([window.PDFLib ? 0 : Promise.all(LIBS.map(loadScript)), run('tenjoApiInit')]).then(function (r) {
       S.tpl = unb64(r[1].tpl); S.names = r[1].names;
-      aiSetup();
+      loadQueue();
       document.getElementById('tjfile').disabled = false;
-      status('PDFを選んでください');
+      status('上の一覧から選ぶか、PDFを選んでください');
     }).catch(function (err) { status(err.message, true); });
-    document.getElementById('tjfile').addEventListener('change', function (ev) { var f = ev.target.files[0]; if (f) openPdf(f); });
+    document.getElementById('tjfile').addEventListener('change', function (ev) { var f = ev.target.files[0]; if (f) openPdf(f, null, ''); });
   }
 
   function workerSrc() {
     return fetch(WORKER).then(function (r) { return r.text(); }).then(function (t) { return URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); }).catch(function () { return WORKER; });
   }
-  function openPdf(file) {
+  function openPdf(file, res, qid) {
+    S.res = res || null; S.qid = qid || '';
     status('PDFを読み込み中…');
     var pages = document.getElementById('tjpages'); pages.innerHTML = '';
     var buf;
@@ -936,11 +937,11 @@ var TJCORE = (function () {
           return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
             var durl = cv.toDataURL('image/jpeg', 0.85);
             var img = document.querySelector('#tjp' + (p - 1) + ' img'); img.src = durl;
-            queueAi(p - 1, durl);
+            applyRes(p - 1);
           });
         });
       })(p);
-      status(pdf.numPages + '枚あります。1枚ずつ入力してください（記録でないページは「このページは登録しない」にチェック）');
+      status(pdf.numPages + '枚あります。' + (S.res ? '読み取った内容を入れました。黄色＝読み取った欄、オレンジ＝自信が低い欄です。画像と見比べて直してください' : '1枚ずつ入力してください') + '（記録でないページは「このページは登録しない」にチェック）');
       return seq;
     }).catch(function (err) { status('PDFを開けませんでした：' + err.message, true); });
   }
@@ -953,7 +954,7 @@ var TJCORE = (function () {
         }).join('') + '</td><td><input type="text" class="cm" data-k="' + k + '" placeholder="コメント"></td></tr>';
     }).join('');
     return '<div class="tjpg" id="tjp' + i + '"><div class="tjimg"><div class="pno">' + (i + 1) + '枚目</div><img alt="' + (i + 1) + '枚目"><div class="zm">画像をクリックで拡大／縮小</div></div>' +
-      '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label><button type="button" class="tjai">🤖 AIで読み取る</button><span class="tjocr" aria-live="polite"></span>' +
+      '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label><span class="tjocr" aria-live="polite"></span>' +
       (i > 0 ? '<button type="button" class="tjcopy">前のページの名前・日付・車種をコピー</button>' : '') +
       '<div class="g2"><label>運転者氏名<input type="text" class="f-name" list="tjnames" placeholder="一覧から選ぶか入力"></label>' +
       '<label>使用車種<input type="text" class="f-car"></label>' +
@@ -971,7 +972,6 @@ var TJCORE = (function () {
 
   document.addEventListener('click', function (ev) {
     var t = ev.target;
-    if (t.classList && t.classList.contains('tjai')) { var pgx = t.closest('.tjpg'); queueAi(Number(pgx.id.slice(3))); return; }
     if (t.matches && t.matches('.tjimg img')) { t.closest('.tjpg').classList.toggle('big'); return; }
     if (t.classList && t.classList.contains('tjall')) { t.closest('.tjf').querySelectorAll('.mk').forEach(function (td) { td.querySelector('input[value="○"]').checked = true; }); markCount(t.closest('.tjpg')); return; }
     if (t.classList && t.classList.contains('tjcopy')) {
@@ -999,44 +999,38 @@ var TJCORE = (function () {
     var n = 0, x = 0; pg.querySelectorAll('.mk').forEach(function (td) { var v = td.querySelector('input:checked').value; if (v !== '○') n++; if (v === '×') x++; });
     pg.querySelector('.chg').textContent = n ? '○以外：' + n + '件' + (x ? '（×：' + x + '件）' : '') : '';
   }
-  // ===== AI（Claude）で用紙を読み取って下書きする =====
-  // 画像は管理者サイトのApps Script経由でClaude APIへ送る（APIキーはApps Scriptの設定に保存。画面には出さない）
-  S.ai = { ok: false, q: [], running: 0 };
-  function aiSetup() {
-    var box = document.getElementById('tjaiset');
-    run('tenjoApiAiStatus').then(function (r) {
-      S.ai.ok = !!(r && r.hasKey);
-      if (S.ai.ok) { box.innerHTML = '<span class="ok">🤖 AI読み取り：有効</span>　PDFを選ぶと、1枚ずつ自動で下書きします（黄色＝AIが入れた欄、オレンジ＝AIの自信が低い欄）。'; return; }
-      box.innerHTML = '🤖 AI読み取りの設定：Claude の APIキー（sk-ant- で始まる文字）を入れて保存してください。<br><input type="password" id="tjaikey" autocomplete="off" placeholder="sk-ant-…"><button type="button" id="tjaisave">保存</button> <span id="tjaimsg"></span>';
-      document.getElementById('tjaisave').onclick = function () {
-        var k = document.getElementById('tjaikey').value.trim(), m = document.getElementById('tjaimsg');
-        m.textContent = '保存中…';
-        run('tenjoApiSetKey', k).then(function () { document.getElementById('tjaikey').value = ''; aiSetup(); }, function (err) { m.textContent = err.message; });
-      };
-    }, function (err) { box.textContent = 'AI読み取りの状態を確認できませんでした：' + err.message; });
+  // ===== 読み取り待ちフォルダ（毎日17時に Claude が読み取った結果）から開く =====
+  function loadQueue() {
+    var q = document.getElementById('tjq'); if (!q) return;
+    q.textContent = '読み取り済みのスキャンを確認中…';
+    run('tenjoApiQueue').then(function (list) {
+      list = list || [];
+      var ready = list.filter(function (x) { return x.ready; }).length;
+      q.innerHTML = '<b>📥 読み取り待ちフォルダ</b>（読み取り済み・未登録：' + ready + '件' + (list.length - ready ? '／読み取り待ち：' + (list.length - ready) + '件' : '') + '）<button type="button" class="tjqr" id="tjqr">更新</button>' +
+        (list.length ? '<ul>' + list.map(function (x) {
+          return '<li><span class="nm">' + e(x.name) + '</span><span class="sub">' + e(x.added) + ' 追加' + (x.ready ? '・' + x.pages + '枚読み取り済み' : '') + '</span>' +
+            (x.ready ? '<button type="button" class="tjqo" data-id="' + e(x.id) + '">開いて確認する</button>' : '<span class="wait">読み取り待ち（毎日17時ごろ）</span> <button type="button" class="tjqo tjqr" data-id="' + e(x.id) + '">今すぐ手入力で開く</button>') + '</li>';
+        }).join('') + '</ul>' : '<div class="sub" style="margin-top:6px">今はありません。スキャンしたPDFは、ドライブの「添乗記録 ＞ ①読み取り待ち」に入れてください。</div>');
+      document.getElementById('tjqr').onclick = loadQueue;
+      q.querySelectorAll('.tjqo').forEach(function (b) { b.onclick = function () { openQ(b.getAttribute('data-id')); }; });
+    }, function (err) { q.textContent = '読み取り待ちフォルダを確認できませんでした：' + err.message; });
+  }
+  function openQ(id) {
+    if (S.busy) return;
+    status('ドライブからPDFを読み込み中…');
+    run('tenjoApiQueueGet', id).then(function (r) {
+      var f = new Blob([unb64(r.pdf)], { type: 'application/pdf' });
+      openPdf(f, r.result, id);
+    }, function (err) { status('開けませんでした：' + err.message, true); });
   }
   function setAi(pg, t, cls) { var el = pg.querySelector('.tjocr'); if (el) { el.textContent = t; el.className = 'tjocr' + (cls ? ' ' + cls : ''); } }
-  function queueAi(i, durl) {
-    var pg = document.getElementById('tjp' + i); if (!pg) return;
-    if (durl) pg.dataset.img = durl;
-    if (!S.ai.ok) { setAi(pg, 'AI読み取りは未設定です（上の「AI読み取りの設定」から）', 'bad'); return; }
-    if (S.ai.q.indexOf(i) < 0) S.ai.q.push(i);
-    setAi(pg, '🤖 AI読み取りの順番待ち…'); pumpAi();
-  }
-  function pumpAi() {
-    var done = function () { S.ai.running--; pumpAi(); };
-    while (S.ai.running < 2 && S.ai.q.length) { var i = S.ai.q.shift(); S.ai.running++; aiPage(i).then(done, done); }
-  }
-  function aiPage(i) {
-    var pg = document.getElementById('tjp' + i);
-    if (!pg || !pg.dataset.img) return Promise.resolve();
-    setAi(pg, '🤖 AIが読み取り中…（10〜40秒かかります）');
-    return run('tenjoApiRead', pg.dataset.img, S.names, ITEMS).then(function (r) {
-      r = r || {};
-      if (r.is_record === false) { var sk = pg.querySelector('.f-skip'); if (!sk.checked) sk.click(); setAi(pg, '🤖 添乗記録の用紙ではないようなので「登録しない」にしました（違う場合はチェックを外してください）', 'ok'); return; }
-      var n = applyAi(pg, r);
-      setAi(pg, '🤖 AIが ' + n + ' か所を下書きしました。黄色・オレンジの欄は必ず画像と見比べてください', 'ok');
-    }, function (err) { setAi(pg, 'AI読み取りに失敗しました：' + err.message + '（手入力してください）', 'bad'); });
+  function applyRes(i) {
+    var pg = document.getElementById('tjp' + i); if (!pg || !S.res) return;
+    var r = (S.res.pages || [])[i];
+    if (!r) { setAi(pg, 'このページの読み取り結果がありません（手入力してください）', 'bad'); return; }
+    if (r.is_record === false) { var sk = pg.querySelector('.f-skip'); if (!sk.checked) sk.click(); setAi(pg, '添乗記録の用紙ではないようなので「登録しない」にしました（違う場合はチェックを外してください）', 'ok'); return; }
+    var n = applyAi(pg, r);
+    setAi(pg, n + ' か所を読み取って入れました。黄色・オレンジの欄は必ず画像と見比べてください', 'ok');
   }
   function applyAi(pg, r) {
     var q = function (s) { return pg.querySelector(s); }, n = 0, uns = (r.unsure || []).map(String);
@@ -1125,9 +1119,12 @@ var TJCORE = (function () {
       var msg = (done.length ? done.length + '人分を保存しました（' + done.join('、') + '）。' : '') + (fail.length ? ' 保存できなかった人：' + fail.join(' ／ ') : '');
       if (fail.length) { st(msg, true); go.disabled = false; PLAN = PLAN.filter(function (p) { return done.indexOf(p.name) < 0; }); return; }
       st(msg + ' 一覧を更新します…');
+      var fin = S.qid ? run('tenjoApiQueueDone', S.qid).catch(function () {}) : Promise.resolve();
+      fin.then(function () {
       var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self;
       r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">';
       r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit();
+      });
     });
   }
 
