@@ -93,6 +93,55 @@
     HTMLFormElement.prototype.submit = function () { if (mine(this)) post(this); else nat.call(this); };
   }
 
+
+  /* ===== 見た目をタイヤ溝報告と同じ形にそろえる（上の紺色の帯・ポータルへ戻る・会社名・題名） ===== */
+  var THEMES = {
+    kizu: { w: 1000, title: '#title', hide: ['header.app', 'a.portal'], move: ['#backBtn'],
+      css: ':root{--bg:#f2f4f8;--accent:#002c83;--line:#d9dfea}' },
+    pvt: { w: 560, title: 'header h1', hide: ['body > header'],
+      css: ':root{--main:#002c83;--bg:#f2f4f8;--line:#d9dfea}' },
+    route: { w: 880, title: '.wrap > header h1', lead: '.wrap > header .sub', hide: ['.wrap > header .back', '.wrap > header h1', '.wrap > header .sub', 'a.back'],
+      skip: function () { return /(^|&)page=admin/.test(location.search.slice(1)); },
+      css: ':root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#f2f4f8!important;--card:#fff!important;--fg:#333!important;--mute:#5f6878!important;--line:#d9dfea!important;--acc:#002c83!important;--accsoft:#e8ecf5!important;--accfg:#fff!important;--has:#eef1f8!important;--link:#002c83!important;color-scheme:light!important}' +
+        'body{padding:0 0 48px!important}.wrap{padding:16px max(16px,env(safe-area-inset-left,0px)) 0}.wrap > header:empty{display:none}' }
+  };
+  var THEME_CSS = 'body{background:#f2f4f8!important;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif!important}' +
+    '.nsh-hero{background:#002c83;color:#fff}' +
+    '.nsh-hero .nsh-in{margin:0 auto;padding:14px max(4vw,14px) 18px;position:relative}' +
+    '.nsh-back{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 18px 0 12px;border-radius:12px;background:#fff;color:#002c83!important;font-weight:900;font-size:16px;text-decoration:none!important}' +
+    '.nsh-back b{font-size:24px;line-height:1;color:#b48044}' +
+    '.nsh-rl{position:absolute;right:max(4vw,14px);top:22px;display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff!important;font-size:13px;font-weight:700;text-decoration:none!important;cursor:pointer;font-family:inherit}' +
+    '.nsh-brand{margin:12px 0 2px;font-size:13px;color:#c9d3ea;font-weight:700}' +
+    '.nsh-hero h1,.nsh-hero .nsh-h1{display:block;margin:0;padding:0;font-size:clamp(26px,6vw,34px);line-height:1.25;font-weight:900;letter-spacing:.02em;color:#fff;flex:none;background:none}' +
+    '.nsh-lead{margin:4px 0 0;color:#dfe6f5;font-size:14px}' +
+    '.nsh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.nsh-acts:empty{display:none}' +
+    '.nsh-acts>*{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.55)!important;background:rgba(255,255,255,.12)!important;color:#fff!important;font:inherit;font-size:15px;font-weight:900;text-decoration:none;cursor:pointer}' +
+    'a[href][target="_top"][style*="z-index:9999"],#gasReload{display:none!important}';
+  function theme() {
+    var name = (location.pathname.match(/\/Nissyo\/([^\/]+)\//) || [])[1];
+    var t = THEMES[name];
+    if (!t || (t.skip && t.skip())) return;
+    var q = function (s) { return document.querySelector(s); };
+    var st = document.createElement('style');
+    st.textContent = THEME_CSS + (t.css || '') + (t.hide || []).map(function (s) { return s + '{display:none!important}'; }).join('');
+    document.head.appendChild(st);
+    var hero = document.createElement('header');
+    hero.className = 'nsh-hero';
+    hero.innerHTML = '<div class="nsh-in" style="max-width:' + (t.w || 760) + 'px">' +
+      '<a class="nsh-back" target="_top" href="' + SITE + '"><b>‹</b>ポータルへ戻る</a>' +
+      '<button type="button" class="nsh-rl" onclick="location.reload()">↻ 再読み込み</button>' +
+      '<p class="nsh-brand">株式会社日商　ウーブン走行業務</p><h1 class="nsh-h1"></h1><p class="nsh-lead" hidden></p><div class="nsh-acts"></div></div>';
+    var tEl = t.title && q(t.title);
+    var h1 = hero.querySelector('.nsh-h1');
+    if (tEl && t.title.charAt(0) === '#') { tEl.classList.add('nsh-h1'); h1.replaceWith(tEl); }
+    else h1.textContent = tEl ? tEl.textContent.trim() : (document.title || '').split('｜')[0];
+    var lEl = t.lead && q(t.lead), lead = hero.querySelector('.nsh-lead');
+    if (lEl && lEl.textContent.trim()) { lead.textContent = lEl.textContent.trim(); lead.hidden = false; }
+    var acts = hero.querySelector('.nsh-acts');
+    (t.move || []).forEach(function (s) { var el = q(s); if (el) acts.appendChild(el); });
+    document.body.insertBefore(hero, document.body.firstChild);
+  }
+
   function fix(html) {
     MAP.forEach(function (m) { html = html.split(m[0]).join(m[1]); });
     return html;
@@ -102,10 +151,11 @@
     var c = { exec: EXEC, base: BASE, key: KEY };
     var inj = '<meta name="viewport" content="width=device-width,initial-scale=1"><script>(' + SHIM.toString() + ')(' + JSON.stringify(c) + ');<\/script>';
     var html = fix(res.html);
-    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + inj; });
+    if (/<head(\s[^>]*)?>/i.test(html)) html = html.replace(/<head(\s[^>]*)?>/i, function (m) { return m + inj; });
     else html = inj + html;
     document.open(); document.write(html); document.close();
     if (res.title) document.title = res.title;
+    try { theme(); } catch (e) { console.error(e); }
   }
   function fail(msg) {
     document.body.innerHTML = '<div style="font:16px/1.7 system-ui,sans-serif;padding:24px;max-width:520px;margin:auto">' +
