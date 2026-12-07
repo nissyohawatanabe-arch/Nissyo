@@ -90,13 +90,13 @@ textarea.body{min-height:150px}
 .miss details{border:1px solid var(--line);border-radius:10px;margin-top:8px;padding:6px 12px}
 .miss summary{margin:0;padding:6px 0}
 .miss summary .st{margin-left:8px}
-.mrow{display:grid;grid-template-columns:3.2em 6.5em minmax(11em,1fr) auto auto auto;gap:8px 10px;align-items:center;margin:0;padding:6px 0;border-top:1px solid var(--line)}
+.mrow{display:grid;grid-template-columns:5.6em 6.5em minmax(11em,1fr) auto auto auto;gap:8px 10px;align-items:center;margin:0;padding:6px 0;border-top:1px solid var(--line)}
 .mshift,.mbtn,.shifts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .mshift .chk{margin:0;font-size:13px;gap:3px}
 .shifts{margin-top:10px;font-size:14px;font-weight:700;color:var(--sub)}.shifts .chk{margin:0 8px 0 0}
-.mrow .rowarea{width:100%;min-height:42px;padding:0 6px}.mrow .mbtn{flex-wrap:nowrap}.mrow .mbtn .btn{white-space:nowrap}.mrow .msp{white-space:nowrap}.mrow .r2box{grid-column:3 / -1}
-@media(max-width:900px){.mrow{grid-template-columns:3.2em 6.5em minmax(0,1fr) auto}.mrow .sbox{grid-column:3 / -1}.mrow .r2box{grid-column:3 / -1}.mrow .mbtn{grid-column:2 / -1}}
-@media(max-width:560px){.mrow{grid-template-columns:3.2em minmax(0,1fr) auto}.mrow .rowarea{grid-column:2 / -1}.mrow .sbox,.mrow .r2box,.mrow .mbtn{grid-column:1 / -1}.mrow .msp{grid-column:auto}}
+.mrow .mno{display:flex;flex-direction:column;gap:2px}.mrow .mno .vm{font-size:12px}.mrow .rowarea{width:100%;min-height:42px;padding:0 6px}.mrow .mbtn{flex-wrap:nowrap}.mrow .mbtn .btn{white-space:nowrap}.mrow .msp{white-space:nowrap}.mrow .r2box{grid-column:3 / -1}
+@media(max-width:900px){.mrow{grid-template-columns:5.6em 6.5em minmax(0,1fr) auto}.mrow .sbox{grid-column:3 / -1}.mrow .r2box{grid-column:3 / -1}.mrow .mbtn{grid-column:2 / -1}}
+@media(max-width:560px){.mrow{grid-template-columns:5.6em minmax(0,1fr) auto}.mrow .rowarea{grid-column:2 / -1}.mrow .sbox,.mrow .r2box,.mrow .mbtn{grid-column:1 / -1}.mrow .msp{grid-column:auto}}
 .mrow .msp{margin:0;font-size:13px;gap:3px}
 [hidden]{display:none !important}
 .sbox{display:flex;gap:4px;align-items:center;min-width:0}.sbox input{min-width:6em}
@@ -376,7 +376,7 @@ if (D.login) {
       window.ownRouteOptions = options;
       h += '<section class="card"><h2>② ' + esc(carObj.no) + '号車（' + esc(carObj.area) + '）の日付を選ぶ</h2>' +
         '<p class="meta">ルートを入れたい日を押して選びます（もう一度押すと外れます）。月をまたいで、いくつでも選べます。日付の下はいま一時保存されているルート、●はまだドライバーへ反映していない日です。</p>' +
-        form(hid('action', 'car_area') + hid('tab', 'route') + hid('car', carObj.no) + '<label>所属拠点 <select name="area">' + ['東京', '神奈川', '静岡', '北海道', '大阪', '福岡', '愛知', 'FTT'].map(function (a) { return '<option' + (a === carObj.area ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label> <button class="btn sub small" type="submit">所属拠点を変更</button>', ' class="areaform" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"') +
+        form(hid('action', 'car_area') + hid('tab', 'route') + hid('car', carObj.no) + '<label>所属拠点 <select name="area">' + ['東京', '神奈川', '静岡', '北海道', '大阪', '福岡', '愛知', '車両移動', 'FTT'].map(function (a) { return '<option' + (a === carObj.area ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label> <button class="btn sub small" type="submit">所属拠点を変更</button>', ' class="areaform" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"') +
         '<p class="meta">所属拠点を変えると、この号車は選んだ拠点のグループに移ります（日報管理表のシート名も変わります）。</p>' +
         cal + '<p class="meta" id="selInfo">選んだ日：なし</p></section>';
       h += '<section class="card"><h2>③ ルートを選んで一時保存</h2>' +
@@ -411,7 +411,7 @@ if (D.login) {
         return '<details' + (open ? ' open' : '') + '><summary>' + p[1] + '/' + p[2] + '（' + wd + '）' + (list.length ? '<span class="st 未対応">未入力 ' + list.length + '台</span>' : '<span class="st 訂正完了">全車入力済み</span>') + '</summary>' +
           list.map(function (no) {
             return form(hid('action', 'plan_save') + hid('tab', 'route') + hid('car', no) + hid('keep', D.car || '') + hid('d', iso) +
-              '<b>' + esc(no) + '</b><select name="area" class="rowarea" title="所属拠点（変えると号車の所属が移ります）">' + ['東京', '神奈川', '静岡', '北海道', '大阪', '福岡', '愛知', 'FTT'].map(function (a) { return '<option' + (a === carArea[no] ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select><span class="sbox"><input type="text" name="r1" list="dl_' + esc(carArea[no] || '') + '" placeholder="' + esc(carArea[no] || '') + 'のルートID／移動先" data-ph="' + esc(carArea[no] || '') + 'のルートID／移動先" autocomplete="off" class="l1in"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
+              '<span class="mno"><b>' + esc(no) + '</b><label class="chk msp vm"><input type="checkbox" name="vmove" value="1" class="rowvm">車両移動</label></span><select name="area" class="rowarea" title="所属拠点（変えると号車の所属が移ります）">' + ['東京', '神奈川', '静岡', '北海道', '大阪', '福岡', '愛知', '車両移動', 'FTT'].map(function (a) { return '<option' + (a === carArea[no] ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select><span class="sbox"><input type="text" name="r1" list="dl_' + esc(carArea[no] || '') + '" placeholder="' + esc(carArea[no] || '') + 'のルートID／移動先" data-ph="' + esc(carArea[no] || '') + 'のルートID／移動先" autocomplete="off" class="l1in"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
               '<label class="chk msp"><input type="checkbox" name="same" value="1" class="rowsame">昨日と同じ</label>' +
               '<label class="chk msp"><input type="checkbox" name="split" value="1" class="splitchk">分ける</label>' +
               '<span class="r2box sbox" hidden><input type="text" name="r2" list="dl_' + esc(carArea[no] || '') + '" placeholder="2直のルートID／移動先" autocomplete="off"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
@@ -726,6 +726,11 @@ if (D.login) {
       f.classList.toggle('split', on);
       const l = f.querySelector('.l1'); if (l) l.textContent = on ? '1直' : 'ルート（1直・2直）';
       const i = f.querySelector('.l1in'); if (i) i.placeholder = on ? '1直のルートID' : i.getAttribute('data-ph') || i.placeholder;
+    }
+    if (e.target.classList && e.target.classList.contains('rowvm')) {
+      const f = e.target.closest('form'), on = e.target.checked, ar = f.querySelector('select[name=area]');
+      f.querySelectorAll('input[name=r1],input[name=r2],.splitchk,.rowsame').forEach(function (x) { x.disabled = on; });
+      if (ar) { if (on) { ar.setAttribute('data-prev', ar.value); ar.value = '車両移動'; } else if (ar.getAttribute('data-prev')) { ar.value = ar.getAttribute('data-prev'); } }
     }
     if (e.target.classList && e.target.classList.contains('rowsame')) {
       const f = e.target.closest('form'), on = e.target.checked;
