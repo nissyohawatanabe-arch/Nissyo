@@ -374,9 +374,12 @@ if (D.login) {
       window.ownRouteOptions = options;
       h += '<section class="card"><h2>② ' + esc(carObj.no) + '号車（' + esc(carObj.area) + '）の日付を選ぶ</h2>' +
         '<p class="meta">ルートを入れたい日を押して選びます（もう一度押すと外れます）。月をまたいで、いくつでも選べます。日付の下はいま一時保存されているルート、●はまだドライバーへ反映していない日です。</p>' +
+        form(hid('action', 'car_area') + hid('tab', 'route') + hid('car', carObj.no) + '<label>所属拠点 <select name="area">' + ['東京', '神奈川', '静岡', '北海道', '大阪', '福岡', '愛知', 'FTT'].map(function (a) { return '<option' + (a === carObj.area ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label> <button class="btn sub small" type="submit">所属拠点を変更</button>', ' class="areaform" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"') +
+        '<p class="meta">所属拠点を変えると、この号車は選んだ拠点のグループに移ります（日報管理表のシート名も変わります）。</p>' +
         cal + '<p class="meta" id="selInfo">選んだ日：なし</p></section>';
       h += '<section class="card"><h2>③ ルートを選んで一時保存</h2>' +
         form(hid('action', 'plan_save') + hid('tab', 'route') + hid('car', carObj.no) + '<span class="dsel"></span>' +
+          '<label class="chk"><input type="checkbox" name="same" value="1" class="samechk"> 昨日と同じルート（選んだ日それぞれの前日の内容を、そのまま写します）</label>' +
           '<label>ルートを探す（ID・名前の一部）<input type="text" class="rfind" placeholder="例：AI_372、SBR"></label>' +
           '<label class="chk"><input type="checkbox" class="allchk"> 他の拠点のルートも出す</label>' +
           '<label class="chk"><input type="checkbox" name="split" value="1" class="splitchk"> 1直と2直を分けて入れる</label>' +
@@ -406,7 +409,8 @@ if (D.login) {
         return '<details' + (open ? ' open' : '') + '><summary>' + p[1] + '/' + p[2] + '（' + wd + '）' + (list.length ? '<span class="st 未対応">未入力 ' + list.length + '台</span>' : '<span class="st 訂正完了">全車入力済み</span>') + '</summary>' +
           list.map(function (no) {
             return form(hid('action', 'plan_save') + hid('tab', 'route') + hid('car', no) + hid('keep', D.car || '') + hid('d', iso) +
-              '<b>' + esc(no) + '</b><span class="sbox"><input type="text" name="r1" list="dl_' + esc(carArea[no] || '') + '" placeholder="' + esc(carArea[no] || '') + 'のルートID／移動先" data-ph="' + esc(carArea[no] || '') + 'のルートID／移動先" autocomplete="off" class="l1in"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
+              '<b>' + esc(no) + '</b><select name="area" class="rowarea" title="所属拠点（変えると号車の所属が移ります）">' + ['東京', '神奈川', '静岡', '北海道', '大阪', '福岡', '愛知', 'FTT'].map(function (a) { return '<option' + (a === carArea[no] ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select><span class="sbox"><input type="text" name="r1" list="dl_' + esc(carArea[no] || '') + '" placeholder="' + esc(carArea[no] || '') + 'のルートID／移動先" data-ph="' + esc(carArea[no] || '') + 'のルートID／移動先" autocomplete="off" class="l1in"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
+              '<label class="chk msp"><input type="checkbox" name="same" value="1" class="rowsame">昨日と同じ</label>' +
               '<label class="chk msp"><input type="checkbox" name="split" value="1" class="splitchk">分ける</label>' +
               '<span class="r2box sbox" hidden><input type="text" name="r2" list="dl_' + esc(carArea[no] || '') + '" placeholder="2直のルートID／移動先" autocomplete="off"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
               '<span class="mbtn"><button class="btn small" type="submit" name="mode" value="save">保存</button><button class="btn navy small whole" type="submit" name="mode" value="move">移動</button><button class="btn sub small whole" type="submit" name="mode" value="ok">走行無し</button></span>', ' class="mrow"');
@@ -721,6 +725,14 @@ if (D.login) {
       const l = f.querySelector('.l1'); if (l) l.textContent = on ? '1直' : 'ルート（1直・2直）';
       const i = f.querySelector('.l1in'); if (i) i.placeholder = on ? '1直のルートID' : i.getAttribute('data-ph') || i.placeholder;
     }
+    if (e.target.classList && e.target.classList.contains('rowsame')) {
+      const f = e.target.closest('form'), on = e.target.checked;
+      f.querySelectorAll('input[name=r1],input[name=r2],.splitchk').forEach(function (x) { x.disabled = on; });
+    }
+    if (e.target.classList && e.target.classList.contains('samechk')) {
+      const f = e.target.closest('form'), on = e.target.checked;
+      f.querySelectorAll('.rsel,.rfind,.splitchk,.allchk,input[name=memo]').forEach(function (x) { x.disabled = on; });
+    }
     if (e.target.classList && e.target.classList.contains('allchk')) {
       const html = e.target.checked ? window.allRouteOptions() : window.ownRouteOptions;
       e.target.closest('form').querySelectorAll('.rsel').forEach(function (s) { const v = s.value; s.innerHTML = html; s.value = v; });
@@ -734,6 +746,7 @@ if (D.login) {
   });
   document.addEventListener('submit', function (e) {
     if (e.target.classList.contains('delform') && !window.confirm('このお知らせを削除します。元に戻せません。よろしいですか？')) { e.preventDefault(); return; }
+    if (e.target.classList.contains('areaform') && !window.confirm('この号車の所属拠点を変更します（日報管理表のシート名も変わります）。よろしいですか？')) { e.preventDefault(); return; }
     const b = e.submitter || e.target.querySelector('button[type=submit]');
     if (!b || b.closest('.tabs')) return;
     if (b.name) { const x = document.createElement('input'); x.type = 'hidden'; x.name = b.name; x.value = b.value; e.target.appendChild(x); }
