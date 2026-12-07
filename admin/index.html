@@ -570,7 +570,7 @@ if (D.login) {
         '<td>' + (r.fix ? String(r.fix).split('／').map(function (x) { return '<span class="ftag">' + esc(x) + '</span>'; }).join('') : '') + '</td>' +
         '<td class="docs">' + (r.file ? '<a href="' + esc(r.file) + '" target="_blank" rel="noopener">記録を開く</a>' : '') +
         (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank" rel="noopener">' + (r.pdfLabel && r.pdfLabel !== '原本' ? esc(r.pdfLabel) : '原本') + '</a>' : '') + '</td>' +
-        '<td class="c">' + (r.file && r.pdf ? '<button type="button" class="tjedit" data-name="' + esc(r.name) + '">✏️ 編集</button>' : '') + '</td></tr>';
+        '<td class="c">' + (r.fix ? '<button type="button" class="tjok" data-row="' + r.row + '">問題なし</button>' : '') + (r.file && r.pdf ? '<button type="button" class="tjedit" data-name="' + esc(r.name) + '">✏️ 編集</button>' : '') + '</td></tr>';
     };
     h += '<section style="margin-top:14px"><h2 class="tjh2">添乗記録</h2>' +
       '<div class="tjlinks">格納先：<a href="' + esc(T.folder) + '" target="_blank" rel="noopener">添乗記録フォルダ</a>' +
@@ -887,7 +887,7 @@ var TJCORE = (function () {
   var WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var S = { tpl: null, names: [], pdfBytes: null, pages: 0, busy: false };
-  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12.5px;color:#8a6d00;margin-left:8px;font-weight:700}.tjocr.ok{color:#1d7a46}.tjocr.bad{color:#c8102e}.tjf .auto{background:#fff7d6!important}.tjf .unsure{background:#ffe1bd!important;border-color:#e08a2c!important}.tjitems tr.aiun td{background:#ffe1bd}.tjq{margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#e8ecf5;font-size:13px}.tjq b{color:#002c83}.tjq ul{list-style:none;margin:8px 0 0;padding:0}.tjq li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 0;border-top:1px solid #d9dfea}.tjq li .nm{font-weight:700;word-break:break-all}.tjq li .sub{color:#5b6475;font-size:12px}.tjq li .wait{color:#8a6d00;font-weight:700;font-size:12px}.tjq button{font:inherit;font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjq .tjqr{background:#fff;color:#002c83;border:1px solid #d9dfea;margin-left:6px}.tjor{font-size:12.5px;color:#5b6475;margin:6px 0}.tjq .ng{color:#c8102e;font-weight:700;font-size:12px}.tjq .auto{color:#1d7a46;font-weight:700;font-size:12px}.tjedit{display:block;margin:6px auto 0;border:1px solid #d9dfea;background:#fff;color:#002c83;border-radius:6px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.tjeditbar{margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#fff7d6;font-size:13px}'; document.head.appendChild(st); })();
+  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12.5px;color:#8a6d00;margin-left:8px;font-weight:700}.tjocr.ok{color:#1d7a46}.tjocr.bad{color:#c8102e}.tjf .auto{background:#fff7d6!important}.tjf .unsure{background:#ffe1bd!important;border-color:#e08a2c!important}.tjitems tr.aiun td{background:#ffe1bd}.tjq{margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#e8ecf5;font-size:13px}.tjq b{color:#002c83}.tjq ul{list-style:none;margin:8px 0 0;padding:0}.tjq li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 0;border-top:1px solid #d9dfea}.tjq li .nm{font-weight:700;word-break:break-all}.tjq li .sub{color:#5b6475;font-size:12px}.tjq li .wait{color:#8a6d00;font-weight:700;font-size:12px}.tjq button{font:inherit;font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjq .tjqr{background:#fff;color:#002c83;border:1px solid #d9dfea;margin-left:6px}.tjor{font-size:12.5px;color:#5b6475;margin:6px 0}.tjq .ng{color:#c8102e;font-weight:700;font-size:12px}.tjq .auto{color:#1d7a46;font-weight:700;font-size:12px}.tjok{display:block;margin:0 auto 6px;border:1px solid #1d7a46;background:#1d7a46;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.tjedit{display:block;margin:6px auto 0;border:1px solid #d9dfea;background:#fff;color:#002c83;border-radius:6px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.tjeditbar{margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#fff7d6;font-size:13px}'; document.head.appendChild(st); })();
 
   var sec = document.querySelector('.tjlinks');
   if (!sec) return;
@@ -996,6 +996,17 @@ var TJCORE = (function () {
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (t.classList && t.classList.contains('tjedit')) { if (!S.busy) openEdit(t.getAttribute('data-name')); return; }
+    if (t.classList && t.classList.contains('tjok')) {
+      if (S.busy) return;
+      var okrow = t.getAttribute('data-row');
+      t.disabled = true; t.textContent = '処理中…';
+      run('tenjoApiOkFix', okrow).then(function () {
+        var f = document.createElement('form'); f.method = 'post'; f.target = '_top'; f.action = D.self;
+        f.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">';
+        f.querySelector('[name=token]').value = D.token; document.body.appendChild(f); f.submit();
+      }).catch(function (err) { t.disabled = false; t.textContent = '問題なし'; alert('保存できませんでした：' + (err && err.message || err) + '\n（サーバー側に tenjoApiOkFix 関数の追加が必要です）'); });
+      return;
+    }
     if (t.matches && t.matches('.tjimg img')) { t.closest('.tjpg').classList.toggle('big'); return; }
     if (t.classList && t.classList.contains('tjall')) { t.closest('.tjf').querySelectorAll('.mk').forEach(function (td) { td.querySelector('input[value="○"]').checked = true; }); markCount(t.closest('.tjpg')); return; }
     if (t.classList && t.classList.contains('tjcopy')) {
