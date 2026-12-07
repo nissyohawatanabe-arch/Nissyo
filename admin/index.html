@@ -402,20 +402,23 @@ if (D.login) {
     const dls = Object.keys(D.choices || {}).map(function (a) {
       return '<datalist id="dl_' + esc(a) + '"><option value="走行無し">走行無し</option><option value="移動">移動</option>' + D.choices[a].map(function (r) { return '<option value="' + esc(r[0]) + '">' + esc((r[2] ? 'SBR' + r[2] + '　' : '') + r[1]) + '</option>'; }).join('') + '</datalist>';
     }).join('');
+    const allCh = []; Object.keys(D.choices || {}).forEach(function (a) { (D.choices[a] || []).forEach(function (r) { allCh.push(r); }); });
+    const dlF = D.choices && D.choices['FTT'] ? '' : '<datalist id="dl_FTT"><option value="走行無し">走行無し</option><option value="移動">移動</option>' + allCh.map(function (r) { return '<option value="' + esc(r[0]) + '">' + esc((r[2] ? 'SBR' + r[2] + '　' : '') + r[1]) + '</option>'; }).join('') + '</datalist>';
     let firstOpen = true;
-    h += '<section class="card miss"><h2>ルート未入力の一覧（今日から2週間）</h2>' +
+    h += '<section class="card miss"><h2>ルート未入力の一覧（今日から2週間）</h2>' + dlF + '<label class="chk" style="margin:4px 0 6px"><input type="checkbox" id="fttshow"> FTTの車両も表示する（FTTの車両にルートを入れるとき）</label>' +
       '<p class="meta">ルートも「走行無し」も入っていない号車です。ルートIDを入れて（候補から選べます）「保存」。車両の移動の日は行き先などを入れて「移動」。FTT保管など走らない号車は「走行無し」。1直と2直で違うときは「分ける」にチェックすると、1直・2直それぞれに「移動」「走行無し」ボタンが出ます（移動はボタンのあとに行き先を続けて入力できます）。ルート・移動は一時保存なので④で反映してください（「走行無し」は反映不要）。</p>' + dls +
       mkeys.map(function (iso) {
         const list = D.missing[iso], p = iso.split('-').map(Number), wd = W[new Date(p[0], p[1] - 1, p[2]).getDay()];
         const open = list.length && firstOpen; if (open) firstOpen = false;
         return '<details' + (open ? ' open' : '') + '><summary>' + p[1] + '/' + p[2] + '（' + wd + '）' + (list.length ? '<span class="st 未対応">未入力 ' + list.length + '台</span>' : '<span class="st 訂正完了">全車入力済み</span>') + '</summary>' +
-          list.map(function (no) {
+          list.concat((D.missingFtt || {})[iso] || []).map(function (no) {
+            const isF = list.indexOf(no) < 0;
             return form(hid('action', 'plan_save') + hid('tab', 'route') + hid('car', no) + hid('keep', D.car || '') + hid('d', iso) +
               '<span class="mno"><b>' + esc(no) + '</b><label class="chk msp vm"><input type="checkbox" name="vmove" value="1" class="rowvm">車両移動</label></span><select name="area" class="rowarea" title="所属拠点（変えると号車の所属が移ります）">' + ['東京', '神奈川', '静岡', '北海道', '大阪', '福岡', '愛知', '車両移動', 'FTT'].map(function (a) { return '<option' + (a === carArea[no] ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select><span class="sbox"><input type="text" name="r1" list="dl_' + esc(carArea[no] || '') + '" placeholder="' + esc(carArea[no] || '') + 'のルートID／移動先" data-ph="' + esc(carArea[no] || '') + 'のルートID／移動先" autocomplete="off" class="l1in"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
               '<label class="chk msp"><input type="checkbox" name="same" value="1" class="rowsame">昨日と同じ</label>' +
               '<label class="chk msp"><input type="checkbox" name="split" value="1" class="splitchk">分ける</label>' +
               '<span class="r2box sbox" hidden><input type="text" name="r2" list="dl_' + esc(carArea[no] || '') + '" placeholder="2直のルートID／移動先" autocomplete="off"><span class="chips"><button type="button" class="chip" data-v="移動 ">移動</button><button type="button" class="chip" data-v="走行無し">走行無し</button></span></span>' +
-              '<span class="mbtn"><button class="btn small" type="submit" name="mode" value="save">保存</button><button class="btn navy small whole" type="submit" name="mode" value="move">移動</button><button class="btn sub small whole" type="submit" name="mode" value="ok">走行無し</button></span>', ' class="mrow"');
+              '<span class="mbtn"><button class="btn small" type="submit" name="mode" value="save">保存</button><button class="btn navy small whole" type="submit" name="mode" value="move">移動</button><button class="btn sub small whole" type="submit" name="mode" value="ok">走行無し</button></span>', isF ? ' class="mrow fttrow" hidden' : ' class="mrow"');
           }).join('') + (list.length > 1 ? form(hid('action', 'plan_save') + hid('tab', 'route') + hid('mode', 'ok') + hid('keep', D.car || '') + hid('d', iso) + list.map(function (no) { return hid('c', no); }).join('') +
             '<button class="btn sub small" type="submit" style="margin:8px 0 4px">残り' + list.length + '台をまとめて「走行無し」にする</button>') : '') + '</details>';
       }).join('') + '</section>';
@@ -724,6 +727,7 @@ if (D.login) {
       const l = f.querySelector('.l1'); if (l) l.textContent = on ? '1直' : 'ルート（1直・2直）';
       const i = f.querySelector('.l1in'); if (i) i.placeholder = on ? '1直のルートID' : i.getAttribute('data-ph') || i.placeholder;
     }
+    if (e.target.id === 'fttshow') { const on = e.target.checked; document.querySelectorAll('.fttrow').forEach(function (x) { x.hidden = !on; }); }
     if (e.target.classList && e.target.classList.contains('rowvm')) {
       const f = e.target.closest('form'), on = e.target.checked, ar = f.querySelector('select[name=area]');
       f.querySelectorAll('input[name=r1],input[name=r2],.splitchk,.rowsame').forEach(function (x) { x.disabled = on; });
