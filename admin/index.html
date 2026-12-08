@@ -828,7 +828,21 @@ var TJX = (function () {
     }
     return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   }
-  return { FILL: FILL, readVisits: readVisits, build: build };
+  // 5段階（旧様式）：①〜⑤や書式は保持し、固定セルだけ読み書き
+  var FIVE = { name: 'B2', car: 'H2', sup: 'K2', date: 'B3', time: 'H3', dc: 'A57', ic: 'G57', boss: 'M58', sign: 'N58' };
+  function readFive(XLSX, buf) {
+    var wb = XLSX.read(buf, { type: 'array' }), ws = wb.Sheets[wb.SheetNames[0]] || {};
+    function g(a) { var c = ws[a]; return (c && c.v !== undefined && c.v !== null) ? String(c.w !== undefined && typeof c.v !== 'string' ? c.w : c.v) : ''; }
+    var o = { sheetName: wb.SheetNames[0] }; Object.keys(FIVE).forEach(function (k) { o[k] = g(FIVE[k]); }); return o;
+  }
+  async function buildFive(JSZip, buf, cells) {
+    var z = await JSZip.loadAsync(buf);
+    var path = 'xl/worksheets/sheet1.xml', xml = await z.file(path).async('string');
+    Object.keys(FIVE).forEach(function (k) { if (cells[k] !== undefined) xml = setCell(xml, FIVE[k], cells[k]); });
+    z.file(path, xml);
+    return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+  return { FILL: FILL, readVisits: readVisits, build: build, readFive: readFive, buildFive: buildFive };
 })();
 
 
@@ -887,7 +901,7 @@ var TJCORE = (function () {
   var WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var S = { tpl: null, names: [], pdfBytes: null, pages: 0, busy: false };
-  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12.5px;color:#8a6d00;margin-left:8px;font-weight:700}.tjocr.ok{color:#1d7a46}.tjocr.bad{color:#c8102e}.tjf .auto{background:#fff7d6!important}.tjf .unsure{background:#ffe1bd!important;border-color:#e08a2c!important}.tjitems tr.aiun td{background:#ffe1bd}.tjq{margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#e8ecf5;font-size:13px}.tjq b{color:#002c83}.tjq ul{list-style:none;margin:8px 0 0;padding:0}.tjq li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 0;border-top:1px solid #d9dfea}.tjq li .nm{font-weight:700;word-break:break-all}.tjq li .sub{color:#5b6475;font-size:12px}.tjq li .wait{color:#8a6d00;font-weight:700;font-size:12px}.tjq button{font:inherit;font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjq .tjqr{background:#fff;color:#002c83;border:1px solid #d9dfea;margin-left:6px}.tjor{font-size:12.5px;color:#5b6475;margin:6px 0}.tjq .ng{color:#c8102e;font-weight:700;font-size:12px}.tjq .auto{color:#1d7a46;font-weight:700;font-size:12px}.tjok{display:block;margin:0 auto 6px;border:1px solid #1d7a46;background:#1d7a46;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.tjedit{display:block;margin:6px auto 0;border:1px solid #d9dfea;background:#fff;color:#002c83;border-radius:6px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.tjeditbar{margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#fff7d6;font-size:13px}'; document.head.appendChild(st); })();
+  (function () { if (document.getElementById('tjocrcss')) return; var st = document.createElement('style'); st.id = 'tjocrcss'; st.textContent = '.tjocr{font-size:12.5px;color:#8a6d00;margin-left:8px;font-weight:700}.tjocr.ok{color:#1d7a46}.tjocr.bad{color:#c8102e}.tjf .auto{background:#fff7d6!important}.tjf .unsure{background:#ffe1bd!important;border-color:#e08a2c!important}.tjitems tr.aiun td{background:#ffe1bd}.tjq{margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#e8ecf5;font-size:13px}.tjq b{color:#002c83}.tjq ul{list-style:none;margin:8px 0 0;padding:0}.tjq li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 0;border-top:1px solid #d9dfea}.tjq li .nm{font-weight:700;word-break:break-all}.tjq li .sub{color:#5b6475;font-size:12px}.tjq li .wait{color:#8a6d00;font-weight:700;font-size:12px}.tjq button{font:inherit;font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjq .tjqr{background:#fff;color:#002c83;border:1px solid #d9dfea;margin-left:6px}.tjor{font-size:12.5px;color:#5b6475;margin:6px 0}.tjq .ng{color:#c8102e;font-weight:700;font-size:12px}.tjq .auto{color:#1d7a46;font-weight:700;font-size:12px}.tjok{display:block;margin:0 auto 6px;border:1px solid #1d7a46;background:#1d7a46;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.tjedit{display:block;margin:6px auto 0;border:1px solid #d9dfea;background:#fff;color:#002c83;border-radius:6px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.tjeditbar{margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#fff7d6;font-size:13px}.tjfive{margin:10px 0;padding:14px;border:1px solid #d9dfea;border-radius:10px;background:#fff}.tjfive .t5{font-weight:700;color:#002c83;font-size:14px;margin-bottom:4px}.tjfive .note5{font-size:12px;color:#8a6d00;margin-bottom:10px}.tjfive .ff{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.tjfive label{display:flex;flex-direction:column;font-size:12px;color:#5b6475;font-weight:700;flex:1;min-width:140px}.tjfive label.w{flex-basis:100%}.tjfive input,.tjfive textarea{font:inherit;font-size:13px;color:#1a2233;margin-top:3px;padding:6px 8px;border:1px solid #c6cde0;border-radius:6px;font-weight:400}.tjfive .fx5{font-size:13px;color:#c0392b;font-weight:700;margin:4px 0 12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}.tjfive .fx5 label{flex-direction:row;align-items:center;gap:4px;color:#c0392b;flex:0 0 auto;min-width:0}.tjfive .fsave{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.tjfive .vpdf{color:#002c83;font-weight:700;font-size:13px}.tjfive .v-save{font:inherit;font-weight:700;font-size:14px;padding:8px 22px;border-radius:8px;border:0;background:#002c83;color:#fff;cursor:pointer}.tjfive .vmsg{font-size:12.5px;font-weight:700}'; document.head.appendChild(st); })();
 
   var sec = document.querySelector('.tjlinks');
   if (!sec) return;
@@ -996,6 +1010,8 @@ var TJCORE = (function () {
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (t.classList && t.classList.contains('tjedit')) { if (!S.busy) openEdit(t.getAttribute('data-name')); return; }
+    if (t.classList && t.classList.contains('vpdf')) { ev.preventDefault(); openOrig(); return; }
+    if (t.classList && t.classList.contains('v-save')) { saveFive(t); return; }
     if (t.classList && t.classList.contains('tjok')) {
       if (S.busy) return;
       var okrow = t.getAttribute('data-row');
@@ -1076,13 +1092,63 @@ var TJCORE = (function () {
         if (!ex) throw new Error('確認リストで見つかりませんでした');
         if (!ex.xlsx || !ex.pdf) throw new Error('記録（Excel）か原本PDFを開けませんでした');
         var rd = TJX.readVisits(XLSX, unb64(ex.xlsx));
-        if (rd.other) throw new Error('旧様式（5段階）のシートがあるため、ここでは編集できません。Excelを直接直してください');
+        if (rd.other && !rd.visits.length) { showFiveEdit(name, ex); return; }
+        if (rd.other) throw new Error('旧様式（5段階）と×△○が混在しているため、ここでは編集できません。Excelを直接直してください');
         if (!rd.visits.length) throw new Error('記録（Excel）から内容を読み取れませんでした');
         S.edit = { name: name, ex: ex, visits: rd.visits };
         openPdf(new Blob([unb64(ex.pdf)], { type: 'application/pdf' }), null, '');
       }).catch(function (err) { status(err.message, true); });
     });
     setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  }
+  function msg5(t, bad) { var el = document.querySelector('.tjfive .vmsg'); if (el) { el.textContent = t; el.style.color = bad ? '#c0392b' : '#1d7a46'; } }
+  function openOrig() { try { var b = new Blob([unb64(S.five.ex.pdf)], { type: 'application/pdf' }); window.open(URL.createObjectURL(b), '_blank'); } catch (x) {} }
+  function showFiveEdit(name, ex) {
+    status('');
+    var v = TJX.readFive(XLSX, unb64(ex.xlsx)), fx = String(ex.fix || '');
+    S.five = { name: name, ex: ex };
+    var h = '<div class="tjfive">' +
+      '<div class="t5">✏️ ' + e(name) + ' さんの記録を編集（5段階）</div>' +
+      '<div class="note5">①〜⑤の評価点はそのまま保持し、下記の項目のみ修正します。評価点の修正が必要な場合はExcelを直接直してください。</div>' +
+      '<div class="ff"><label>運転者氏名<input class="v-name" value="' + e(v.name) + '"></label>' +
+      '<label>使用車種<input class="v-car" value="' + e(v.car) + '"></label>' +
+      '<label>添乗指導者<input class="v-sup" value="' + e(v.sup) + '"></label></div>' +
+      '<div class="ff"><label>添乗指導日<input class="v-date" value="' + e(v.date) + '"></label>' +
+      '<label>時間<input class="v-time" value="' + e(v.time) + '"></label></div>' +
+      '<div class="ff"><label class="w">運転者コメント<textarea class="v-dc" rows="2">' + e(v.dc) + '</textarea></label></div>' +
+      '<div class="ff"><label class="w">添乗指導者コメント<textarea class="v-ic" rows="2">' + e(v.ic) + '</textarea></label></div>' +
+      '<div class="ff"><label>合否判定（部門長）<input class="v-boss" value="' + e(v.boss) + '"></label>' +
+      '<label>合否判定（添乗指導者）<input class="v-sign" value="' + e(v.sign) + '"></label></div>' +
+      '<div class="fx5">訂正が必要：<label><input type="checkbox" class="v-fxn"' + (fx.indexOf('運転者氏名') >= 0 ? ' checked' : '') + '> 運転者氏名</label>' +
+      '<label><input type="checkbox" class="v-fxd"' + (fx.indexOf('添乗指導日') >= 0 ? ' checked' : '') + '> 添乗指導日</label></div>' +
+      '<div class="fsave"><a href="#" class="vpdf">🖼️ 原本を見る</a><button type="button" class="v-save">保存する</button><span class="vmsg"></span></div>' +
+      '</div>';
+    var bar = document.getElementById('tjeditbar') || box;
+    var hold = document.createElement('div'); hold.innerHTML = h;
+    if (bar.parentNode) bar.parentNode.insertBefore(hold.firstChild, bar.nextSibling); else box.appendChild(hold.firstChild);
+    setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  }
+  function saveFive(btn) {
+    if (S.busy) return;
+    var w = document.querySelector('.tjfive'); if (!w || !S.five) return;
+    var g = function (s) { return w.querySelector(s); };
+    var ex = S.five.ex;
+    var vals = { name: g('.v-name').value.trim(), car: g('.v-car').value.trim(), sup: g('.v-sup').value.trim(), date: g('.v-date').value.trim(), time: g('.v-time').value.trim(), dc: g('.v-dc').value, ic: g('.v-ic').value, boss: g('.v-boss').value.trim(), sign: g('.v-sign').value.trim() };
+    if (!vals.name) { msg5('運転者氏名を入力してください', true); return; }
+    var fx = []; if (g('.v-fxn').checked) fx.push('運転者氏名'); if (g('.v-fxd').checked) fx.push('添乗指導日');
+    var fix = fx.join('・');
+    var iso = ex.date, m = vals.date.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); if (m) iso = m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+    S.busy = true; btn.disabled = true; msg5('保存中…');
+    TJX.buildFive(JSZip, unb64(ex.xlsx), vals).then(function (bytes) {
+      var base = (iso && iso !== '日付不明' ? iso + ' ' : '') + '添乗記録 ' + vals.name;
+      return run('tenjoApiSave', { name: vals.name, origName: S.five.name, row: ex.row, kai: ex.kai, date: iso, form: ex.form || '5段階', sup: vals.sup, fix: fix,
+        xlsx: b64(bytes), xlsxName: base + '.xlsx', pdf: ex.pdf, pdfName: '原本 ' + (iso && iso !== '日付不明' ? iso + ' ' : '') + vals.name + '.pdf', pdfLabel: '原本を開く', oldG: ex.gid, oldH: ex.hid });
+    }).then(function () {
+      msg5('保存しました。一覧を更新します…');
+      var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self;
+      r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">';
+      r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit();
+    }).catch(function (err) { S.busy = false; btn.disabled = false; msg5('保存できませんでした：' + (err && err.message || err), true); });
   }
   function fillCells(i) {
     var pg = document.getElementById('tjp' + i), v = S.edit.visits[i];
