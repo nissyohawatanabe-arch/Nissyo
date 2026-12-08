@@ -97,6 +97,8 @@
   /* ===== 見た目をタイヤ溝報告と同じ形にそろえる（上の紺色の帯・ポータルへ戻る・会社名・題名） ===== */
   var THEMES = {
     kizu: { w: 1000, pad: '12px', title: '#title', hide: ['header.app', 'a.portal'], move: ['#backBtn'],
+      /* 未対応一覧(?list=)・判定ページ(?id=)は管理者用なので、管理者サイトへ戻す */
+      back: function () { return /(^|&)(list|id)=/.test(location.search.slice(1)) ? { href: SITE + 'admin/', label: '管理者サイトへ戻る' } : null; },
       css: ':root{--bg:#f2f4f8;--accent:#002c83;--line:#d9dfea;--ink:#333}' +
         '.card{border-radius:16px!important}.card h2{font-size:18px!important;color:#002c83!important;font-weight:900!important}.vbtn{border-radius:14px!important;border-width:2px!important}.vbtn b{color:#002c83}' },
     pvt: { w: 560, pad: '14px', title: 'header h1', hide: ['body > header:not(.nsh-hero)'],
@@ -128,10 +130,11 @@
     var st = document.createElement('style');
     st.textContent = THEME_CSS + (t.css || '') + (t.hide || []).map(function (s) { return s + '{display:none!important}'; }).join('');
     document.head.appendChild(st);
+    var bk = (t.back && t.back()) || { href: SITE, label: 'ポータルへ戻る' };
     var hero = document.createElement('header');
     hero.className = 'nsh-hero';
     hero.innerHTML = '<div class="nsh-in" style="max-width:' + (t.w || 760) + 'px' + (t.pad ? ';padding-left:' + t.pad + ';padding-right:' + t.pad : '') + '">' +
-      '<a class="nsh-back" target="_top" href="' + SITE + '"><b>‹</b>ポータルへ戻る</a>' +
+      '<a class="nsh-back" target="_top" href="' + bk.href + '"><b>‹</b>' + bk.label + '</a>' +
       '<button type="button" class="nsh-rl" onclick="location.reload()"' + (t.pad ? ' style="right:' + t.pad + '"' : '') + '>↻ 再読み込み</button>' +
       '<p class="nsh-brand">株式会社日商　ウーブン走行業務</p><h1 class="nsh-h1"></h1><p class="nsh-lead" hidden></p><div class="nsh-acts"></div></div>';
     var tEl = t.title && q(t.title);
