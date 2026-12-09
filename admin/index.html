@@ -257,7 +257,7 @@ if (D.login) {
     '<button class="btn navy" type="submit">ログイン</button></form>' +
     (D.error ? '<div class="err">' + esc(D.error) + '</div>' : '') + '</section>';
 } else {
-  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['tenjo', '添乗記録'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
+  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['tenjo', '添乗記録'], ['runlog', '走行記録'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
   document.getElementById('tabs').innerHTML = TABS.map(function (t) {
     return form(hid('tab', t[0]) + '<button type="submit" class="' + (D.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>');
   }).join('') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
@@ -544,6 +544,23 @@ if (D.login) {
       '<a class="btn sub small" href="' + esc(D.pvtSheet || '') + '" target="_blank" rel="noopener">記録のスプレッドシートを開く</a></div></section>';
   }
 
+  if (D.tab === 'runlog') {
+    const R = (D.runlog && D.runlog.rows) || [];
+    const uniq = function (k) { return R.map(function (x) { return x[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); };
+    const opt = function (arr) { return '<option value="">すべて</option>' + arr.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); };
+    h += '<section class="card"><h2>走行記録（SBR・KPIルート・指定ルート）</h2>' +
+      '<p class="meta">ドライバーが、ルート展開の画面で「走行開始／走行終了」を押した記録です（新しい順）。取得回数は、ドライバーが走行ごとに入れた数です。</p>' +
+      '<div class="rlfil" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0">' +
+      '<label>日付<br><input type="date" id="rl-d"></label>' +
+      '<label>号車<br><select id="rl-c">' + opt(uniq('car')) + '</select></label>' +
+      '<label>対象シナリオ<br><select id="rl-s">' + opt(uniq('sc')) + '</select></label>' +
+      '<label>直<br><select id="rl-h">' + opt(['1直', '2直']) + '</select></label>' +
+      '<button type="button" class="btn sub small" id="rl-clr">条件をクリア</button></div>' +
+      '<div id="rl-sum" class="meta" style="font-weight:700"></div>' +
+      '<div class="tblw"><table class="btab"><thead><tr><th>日付</th><th>号車</th><th>直</th><th>ルート</th><th>走行開始</th><th>走行終了</th><th>対象シナリオ</th><th>走行回数</th><th>取得回数</th></tr></thead><tbody id="rl-b"></tbody></table></div>' +
+      '<div class="links"><a class="btn sub small" href="' + esc((D.runlog && D.runlog.sheet) || '') + '" target="_blank" rel="noopener">記録のスプレッドシートを開く</a></div></section>';
+  }
+
   if (D.tab === 'kyujin') {
     h += '<section class="card"><h2>求人応募対応</h2>' +
       '<div class="links"><a class="btn navy" href="https://docs.google.com/spreadsheets/d/1ROkmWM-OVlbxGNFu7pW4XNZHDDA4KkjsigxoiRIxYCk/edit?gid=1#gid=1" target="_blank" rel="noopener">求人応募の対応リストを開く</a></div></section>';
@@ -586,6 +603,23 @@ if (D.login) {
 
   if (!D.fk) h += '<p class="meta" style="margin:18px 0 28px">ドライバー側ポータル：<a href="' + esc(D.links.portal) + '" target="_blank" rel="noopener">開く</a>　／　日付が変わると自動でログアウトします。</p>';
   app.innerHTML = h;
+
+  if (D.tab === 'runlog') {
+    const R = (D.runlog && D.runlog.rows) || [];
+    const q = function (id) { return document.getElementById(id); };
+    const draw = function () {
+      const d = q('rl-d').value.replace(/-/g, '/'), c = q('rl-c').value, sc = q('rl-s').value, sh = q('rl-h').value;
+      const L = R.filter(function (x) { return (!d || x.date === d) && (!c || x.car === c) && (!sc || x.sc === sc) && (!sh || x.shift === sh); });
+      let g = 0; L.forEach(function (x) { g += Number(x.g) || 0; });
+      q('rl-sum').textContent = '表示 ' + L.length + ' 件（全 ' + R.length + ' 件）／ 取得回数の合計 ' + g + ' 回';
+      q('rl-b').innerHTML = L.length ? L.map(function (x) {
+        return '<tr><td>' + esc(x.date.slice(5)) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '—') + '</td><td>' + esc(x.sc) + '</td><td>' + esc(x.n) + '</td><td><b>' + esc(x.g) + '</b></td></tr>';
+      }).join('') : '<tr><td colspan="9" class="meta">該当する記録はありません。</td></tr>';
+    };
+    ['rl-d', 'rl-c', 'rl-s', 'rl-h'].forEach(function (id) { q(id).addEventListener('change', draw); });
+    q('rl-clr').addEventListener('click', function () { q('rl-d').value = ''; q('rl-c').value = ''; q('rl-s').value = ''; q('rl-h').value = ''; draw(); });
+    draw();
+  }
 
   if (D.tab === 'fix') {
     document.querySelectorAll('.fxtabs button').forEach(function (b) {
