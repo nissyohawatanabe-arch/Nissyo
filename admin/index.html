@@ -553,6 +553,7 @@ if (D.login) {
       '<div class="rlfil" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0">' +
       '<label>日付<br><input type="date" id="rl-d"></label>' +
       '<label>号車<br><select id="rl-c">' + opt(uniq('car')) + '</select></label>' +
+      '<label>ルート<br><select id="rl-r">' + opt(uniq('route')) + '</select></label>' +
       '<label>対象シナリオ<br><select id="rl-s">' + opt(uniq('sc')) + '</select></label>' +
       '<label>直<br><select id="rl-h">' + opt(['1直', '2直']) + '</select></label>' +
       '<button type="button" class="btn sub small" id="rl-clr">条件をクリア</button></div>' +
@@ -608,16 +609,16 @@ if (D.login) {
     const R = (D.runlog && D.runlog.rows) || [];
     const q = function (id) { return document.getElementById(id); };
     const draw = function () {
-      const d = q('rl-d').value.replace(/-/g, '/'), c = q('rl-c').value, sc = q('rl-s').value, sh = q('rl-h').value;
-      const L = R.filter(function (x) { return (!d || x.date === d) && (!c || x.car === c) && (!sc || x.sc === sc) && (!sh || x.shift === sh); });
+      const d = q('rl-d').value.replace(/-/g, '/'), c = q('rl-c').value, rt = q('rl-r').value, sc = q('rl-s').value, sh = q('rl-h').value;
+      const L = R.filter(function (x) { return (!d || x.date === d) && (!c || x.car === c) && (!rt || x.route === rt) && (!sc || x.sc === sc) && (!sh || x.shift === sh); });
       let g = 0; L.forEach(function (x) { g += Number(x.g) || 0; });
       q('rl-sum').textContent = '表示 ' + L.length + ' 件（全 ' + R.length + ' 件）／ 取得回数の合計 ' + g + ' 回';
       q('rl-b').innerHTML = L.length ? L.map(function (x) {
         return '<tr><td>' + esc(x.date.slice(5)) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '—') + '</td><td>' + esc(x.sc) + '</td><td>' + esc(x.n) + '</td><td><b>' + esc(x.g) + '</b></td></tr>';
       }).join('') : '<tr><td colspan="9" class="meta">該当する記録はありません。</td></tr>';
     };
-    ['rl-d', 'rl-c', 'rl-s', 'rl-h'].forEach(function (id) { q(id).addEventListener('change', draw); });
-    q('rl-clr').addEventListener('click', function () { q('rl-d').value = ''; q('rl-c').value = ''; q('rl-s').value = ''; q('rl-h').value = ''; draw(); });
+    ['rl-d', 'rl-c', 'rl-r', 'rl-s', 'rl-h'].forEach(function (id) { q(id).addEventListener('change', draw); });
+    q('rl-clr').addEventListener('click', function () { q('rl-d').value = ''; q('rl-c').value = ''; q('rl-r').value = ''; q('rl-s').value = ''; q('rl-h').value = ''; draw(); });
     draw();
   }
 
