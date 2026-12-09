@@ -148,6 +148,95 @@
     document.body.insertBefore(hero, document.body.firstChild);
   }
 
+
+  /* ===== ルート展開：SBR／KPI／指定ルートの「走行開始・走行終了」記録欄（ルート訂正欄の上） =====
+     画面側の変数（st・D・RAW）を使うため、画面の中で動く <script> として差し込む */
+  function RUNBOX() {
+    var Q = function (id) { return document.getElementById(id); };
+    var fx = Array.prototype.filter.call(document.querySelectorAll('h2'), function (h) { return h.textContent.indexOf('訂正を依頼') >= 0; })[0];
+    var anchor = fx && fx.closest('section');
+    if (!anchor || Q('runsec')) return;
+    var css = document.createElement('style');
+    css.textContent = '#runsec .runinfo{margin:0 0 10px;font-size:14px;line-height:1.7;color:#333}#runsec .runinfo b{color:#002c83}' +
+      '#runsec .runrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}#runsec select{font:inherit;font-size:16px;padding:10px;border:1px solid #d9dfea;border-radius:10px;background:#fff;max-width:100%}' +
+      '#runsec .runbtns{display:flex;gap:10px}#runsec .runbtns button{flex:1;min-height:52px;border-radius:14px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:17px;font-weight:900;cursor:pointer}' +
+      '#runsec .runbtns button.go{background:#002c83;color:#fff}#runsec .runbtns button:disabled{opacity:.35;cursor:default}' +
+      '#runsec ul{list-style:none;margin:12px 0 0;padding:0;font-size:15px}#runsec li{padding:8px 0;border-top:1px solid #eef1f8}' +
+      '#runsec .runmsg{margin:10px 0 0;font-size:13px;color:#5f6878;min-height:1.2em}#runsec .runmsg.err{color:#c8102e;font-weight:700}#runsec .runmsg.ok{color:#0a7a3d;font-weight:700}';
+    document.head.appendChild(css);
+    var sec = document.createElement('section');
+    sec.id = 'runsec'; sec.hidden = true;
+    sec.innerHTML = '<h2>走行の開始・終了を記録する</h2><p class="runinfo" id="runinfo"></p><div class="runrow" id="runrow"></div>' +
+      '<div class="runbtns"><button type="button" class="go" id="runs">走行開始</button><button type="button" id="rune">走行終了</button></div>' +
+      '<ul id="runlist"></ul><p class="runmsg" id="runmsg"></p>';
+    anchor.parentNode.insertBefore(sec, anchor);
+
+    var QK = 'woven_run_q';
+    function jget(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+    function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function msg(t, c) { var m = Q('runmsg'); m.textContent = t || ''; m.className = 'runmsg' + (c ? ' ' + c : ''); }
+    function hm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+    function esc(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    function scenarios() {
+      var segs = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [], out = [];
+      segs.forEach(function (s) {
+        var t = String(s.t || '');
+        (t.match(/SBR\s?\d+-\d+/gi) || []).forEach(function (x) { x = x.replace(/\s/g, '').toUpperCase(); if (out.indexOf(x) < 0) out.push(x); });
+        (t.match(/KPI[_\s-]?\d+/gi) || []).forEach(function (x) { x = 'KPI_' + x.replace(/\D/g, ''); if (out.indexOf(x) < 0) out.push(x); });
+        if (/指定ルート|wu_request/.test(t) && out.indexOf('指定ルート') < 0) out.push('指定ルート');
+      });
+      return out;
+    }
+    function routes() {
+      var day = ((RAW.plan || {})[st.v] || {})[st.d] || {}, r = [];
+      ['am', 'pm'].forEach(function (k) { ((day[k] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); }); });
+      return r;
+    }
+    function skey() { return 'woven_run:' + st.v + '|' + st.d + '|' + (Q('runsel') ? Q('runsel').value : ''); }
+
+    function flush() {
+      var q = jget(QK, []);
+      if (!q.length || typeof google === 'undefined' || !google.script) return;
+      var p = q[0];
+      google.script.run.withSuccessHandler(function () {
+        var cur = jget(QK, []).filter(function (x) { return x.id !== p.id; });
+        jset(QK, cur); if (cur.length) flush(); else msg('記録しました。', 'ok');
+      }).withFailureHandler(function (e) {
+        msg('記録は端末に保存しました。通信できたら自動で送信します。' + ((e && e.message) ? '（' + e.message + '）' : ''), 'err');
+      }).recordRun(p);
+    }
+    function send(act, run) {
+      var q = jget(QK, []);
+      q.push({ id: Date.now() + '-' + Math.floor(Math.random() * 1e6), act: act, car: st.v, date: st.d, route: Q('runsel').value, scenario: scenarios().join('・'), time: hm(), now: new Date().toISOString() });
+      jset(QK, q); flush();
+    }
+    function draw() {
+      var rs = routes(), sc = scenarios(), segsExist = !!(st.v && st.d);
+      sec.hidden = !(segsExist && sc.length && rs.length);
+      if (sec.hidden) return;
+      var row = Q('runrow'), cur = Q('runsel') ? Q('runsel').value : '';
+      row.innerHTML = rs.length > 1 ? '<select id="runsel">' + rs.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select>' : '<input type="hidden" id="runsel" value="' + esc(rs[0]) + '">';
+      if (rs.length > 1 && rs.indexOf(cur) >= 0) Q('runsel').value = cur;
+      if (Q('runsel').tagName === 'SELECT') Q('runsel').onchange = draw;
+      Q('runinfo').innerHTML = st.v + '号車　対象：<b>' + esc(sc.join('・')) + '</b>　ルート：<b>' + esc(Q('runsel').value) + '</b><br>走行を始めるとき・終えるときにボタンを押してください（時刻が記録されます）。';
+      var runs = jget(skey(), []), open = runs.length && !runs[runs.length - 1].e;
+      Q('runs').disabled = !!open; Q('rune').disabled = !open;
+      Q('runlist').innerHTML = runs.map(function (r, i) { return '<li>' + (i + 1) + '回目　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></li>'; }).join('');
+    }
+    Q('runs').onclick = function () {
+      var runs = jget(skey(), []); if (runs.length && !runs[runs.length - 1].e) return;
+      runs.push({ s: hm(), e: '' }); jset(skey(), runs); send('start'); draw();
+    };
+    Q('rune').onclick = function () {
+      var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) return;
+      runs[runs.length - 1].e = hm(); jset(skey(), runs); send('end'); draw();
+    };
+    var prev = window.fxRefresh;
+    window.fxRefresh = function () { if (prev) prev.apply(this, arguments); draw(); };
+    draw(); flush();
+  }
+
   function fix(html) {
     MAP.forEach(function (m) { html = html.split(m[0]).join(m[1]); });
     return html;
@@ -162,6 +251,13 @@
     document.open(); document.write(html); document.close();
     if (res.title) document.title = res.title;
     try { theme(); } catch (e) { console.error(e); }
+    try {
+      if (/\/Nissyo\/route\/$/.test(location.pathname) && !/(^|&)page=admin/.test(location.search.slice(1))) {
+        var sc = document.createElement('script');
+        sc.textContent = '(' + RUNBOX.toString() + ')();';
+        document.body.appendChild(sc);
+      }
+    } catch (e) { console.error(e); }
   }
   function fail(msg) {
     document.body.innerHTML = '<div style="font:16px/1.7 system-ui,sans-serif;padding:24px;max-width:520px;margin:auto">' +
