@@ -176,7 +176,7 @@
     document.head.appendChild(css);
     var sec = document.createElement('section');
     sec.id = 'runsec'; sec.hidden = true;
-    sec.innerHTML = '<h2>走行の開始・終了を記録する</h2><p class="runinfo" id="runinfo"></p>' +
+    sec.innerHTML = '<h2>走行の開始・終了を記録する<br><span style="font-size:14px;font-weight:700">（SBR・KPIルート・指定ルート）</span></h2><p class="runinfo" style="background:#fff6ea;border-radius:10px;padding:8px 12px"><b>記録の対象は、SBRルート・KPIルート・指定ルートを走行するときだけです。</b>それ以外のルートでは記録不要です。</p><p class="runinfo" id="runinfo"></p>' +
       '<div class="shrow"><button type="button" class="shb" data-sh="1直">1直<small>5:00〜15:00</small></button><button type="button" class="shb" data-sh="2直">2直<small>15:00〜25:00</small></button></div>' +
       '<div id="runbody"><div class="runf"><label>ルート<select id="runsel"></select></label><label>対象シナリオ<select id="runsc"></select></label></div>' +
       '<div class="runcnt" id="runcnt"></div>' +
