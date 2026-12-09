@@ -158,13 +158,17 @@
     if (!anchor || Q('runsec')) return;
     var css = document.createElement('style');
     css.textContent = '#runsec .runinfo{margin:0 0 10px;font-size:14px;line-height:1.7;color:#333}#runsec .runinfo b{color:#002c83}' +
-      '#runsec .runf{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}#runsec .runf label{font-weight:900;color:#002c83;min-width:7em}' +
-      '#runsec select{font:inherit;font-size:16px;padding:10px;border:1px solid #d9dfea;border-radius:10px;background:#fff;max-width:100%}' +
-      '#runsec .runcnt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#eef1f8;font-size:15px;color:#002c83}#runsec .runcnt b{font-size:22px}' +
+      '#runsec .shrow{display:flex;gap:8px;margin:0 0 10px}#runsec .shb{flex:1;min-height:48px;border-radius:12px;border:2px solid #c9d1e3;background:#fff;color:#5f6878;font:inherit;font-size:15px;font-weight:900;cursor:pointer;line-height:1.25}' +
+      '#runsec .shb small{display:block;font-size:12px;font-weight:400}#runsec .shb.on{border-color:#002c83;background:#e8ecf5;color:#002c83}' +
+      '#runsec .runf{display:flex;align-items:center;gap:6px 14px;margin:0 0 10px;flex-wrap:wrap;font-size:13px}#runsec .runf label{font-weight:700;color:#002c83;display:inline-flex;align-items:center;gap:6px}' +
+      '#runsec select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #d9dfea;border-radius:8px;background:#fff;max-width:100%}' +
+      '#runsec .runcnt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#eef1f8;font-size:14px;color:#002c83;display:flex;gap:18px;flex-wrap:wrap}#runsec .runcnt b{font-size:20px}' +
       '#runsec .runbtns{display:flex;gap:10px}#runsec .runbtns button{flex:1;min-height:56px;border-radius:14px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:17px;font-weight:900;cursor:pointer;line-height:1.3}' +
       '#runsec .runbtns button.go{background:#002c83;color:#fff}#runsec .runbtns button:disabled{opacity:.35;cursor:default}' +
       '#runsec ul{list-style:none;margin:12px 0 0;padding:0;font-size:15px}#runsec li{padding:10px 0;border-top:1px solid #eef1f8}' +
       '#runsec .lirow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#runsec .lirow .tx{flex:1;min-width:10em}' +
+      '#runsec .gt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#333}#runsec .gt .n{min-width:2em;text-align:center;font-size:20px;font-weight:900;color:#002c83}' +
+      '#runsec .gt button{width:44px;height:40px;border-radius:10px;border:1px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:22px;font-weight:900;cursor:pointer;line-height:1}' +
       '#runsec .cx{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #c8102e;background:#fff;color:#c8102e;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
       '#runsec .cx.yes{background:#c8102e;color:#fff}#runsec .cx.no{border-color:#9aa3b5;color:#5f6878}' +
       '#runsec .ask{margin-top:8px;padding:10px 12px;border-radius:10px;background:#fdecee;color:#8a0d20;font-weight:700}#runsec .ask .cx{margin:8px 8px 0 0}' +
@@ -173,23 +177,30 @@
     var sec = document.createElement('section');
     sec.id = 'runsec'; sec.hidden = true;
     sec.innerHTML = '<h2>走行の開始・終了を記録する</h2><p class="runinfo" id="runinfo"></p>' +
-      '<div class="runf" id="runfr" hidden><label for="runsel">ルート</label><select id="runsel"></select></div>' +
-      '<div class="runf"><label for="runsc">対象シナリオ</label><select id="runsc"></select></div>' +
+      '<div class="shrow"><button type="button" class="shb" data-sh="1直">1直<small>5:00〜15:00</small></button><button type="button" class="shb" data-sh="2直">2直<small>15:00〜25:00</small></button></div>' +
+      '<div id="runbody"><div class="runf"><label>ルート<select id="runsel"></select></label><label>対象シナリオ<select id="runsc"></select></label></div>' +
       '<div class="runcnt" id="runcnt"></div>' +
       '<div class="runbtns"><button type="button" class="go" id="runs">走行開始</button><button type="button" id="rune">走行終了</button></div>' +
-      '<ul id="runlist"></ul><p class="runmsg" id="runmsg"></p>';
+      '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
     anchor.parentNode.insertBefore(sec, anchor);
 
-    var QK = 'woven_run_q', askId = null;
+    var QK = 'woven_run_q', askId = null, manual = null;
     function jget(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
     function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     function msg(t, c) { var m = Q('runmsg'); m.textContent = t || ''; m.className = 'runmsg' + (c ? ' ' + c : ''); }
     function hm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
     function esc(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function uid() { return Date.now() + '-' + Math.floor(Math.random() * 1e6); }
+    /* 1直：5:00〜15:00　2直：15:00〜25:00（翌1:00まで。0:00〜4:59 も2直） */
+    function autoShift() { var h = new Date().getHours(); return (h >= 5 && h < 15) ? '1直' : '2直'; }
+    function shift() { return manual || autoShift(); }
 
-    function scenarios() {
-      var segs = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [], out = [];
+    function segsFor(sh) {
+      var segs = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [];
+      return segs.filter(function (s) { var l = String(s.l || ''); return /1・2直/.test(l) || l.indexOf(sh) >= 0 || !/[12]直/.test(l); });
+    }
+    function scenariosOf(segs) {
+      var out = [];
       segs.forEach(function (s) {
         var t = String(s.t || '');
         (t.match(/SBR\s?\d+-\d+/gi) || []).forEach(function (x) { x = x.replace(/\s/g, '').toUpperCase(); if (out.indexOf(x) < 0) out.push(x); });
@@ -198,12 +209,12 @@
       });
       return out;
     }
-    function routes() {
+    function routesFor(sh) {
       var day = ((RAW.plan || {})[st.v] || {})[st.d] || {}, r = [];
-      ['am', 'pm'].forEach(function (k) { ((day[k] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); }); });
+      ((day[sh === '1直' ? 'am' : 'pm'] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); });
       return r;
     }
-    function skey() { return 'woven_run:' + st.v + '|' + st.d + '|' + Q('runsel').value; }
+    function skey() { return 'woven_run:' + st.v + '|' + st.d + '|' + shift() + '|' + Q('runsel').value; }
 
     function flush() {
       var q = jget(QK, []);
@@ -211,58 +222,75 @@
       var p = q[0];
       google.script.run.withSuccessHandler(function () {
         var cur = jget(QK, []).filter(function (x) { return x.id !== p.id; });
-        jset(QK, cur); if (cur.length) flush(); else if (!Q('runmsg').classList.contains('err') || true) msg('記録しました。', 'ok');
+        jset(QK, cur); if (cur.length) flush(); else msg('記録しました。', 'ok');
       }).withFailureHandler(function (e) {
         msg('記録は端末に保存しました。通信できたら自動で送信します。' + ((e && e.message) ? '（' + e.message + '）' : ''), 'err');
       }).recordRun(p);
     }
-    function push(o) {
-      var q = jget(QK, []); q.push(o); jset(QK, q); flush();
-    }
+    function push(o) { var q = jget(QK, []); q.push(o); jset(QK, q); flush(); }
     function base(act, rid) {
-      return { id: uid(), act: act, rid: rid, car: st.v, date: st.d, route: Q('runsel').value, scenario: Q('runsc').value, time: hm(), now: new Date().toISOString() };
+      return { id: uid(), act: act, rid: rid, car: st.v, date: st.d, shift: shift(), route: Q('runsel').value, scenario: Q('runsc').value, time: hm(), now: new Date().toISOString() };
     }
 
     function draw() {
-      var rs = routes(), sc = scenarios();
-      sec.hidden = !(st.v && st.d && sc.length && rs.length);
+      var sh = shift(), segsAll = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [];
+      var any = scenariosOf(segsAll).length && (routesFor('1直').length || routesFor('2直').length);
+      sec.hidden = !(st.v && st.d && any);
       if (sec.hidden) return;
+      Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.classList.toggle('on', b.getAttribute('data-sh') === sh); });
+      var rs = routesFor(sh), sc = scenariosOf(segsFor(sh)), has = rs.length && sc.length;
+      Q('runbody').hidden = !has;
+      Q('runinfo').innerHTML = st.v + '号車　' + sh + '（時刻で自動選択。違うときはボタンで切り替え）' + (has ? '' : '<br><b>この直には、SBR／KPI／指定ルートの展開がありません。</b>');
+      if (!has) return;
       var curR = Q('runsel').value, curS = Q('runsc').value;
       Q('runsel').innerHTML = rs.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('');
       if (rs.indexOf(curR) >= 0) Q('runsel').value = curR;
-      Q('runfr').hidden = rs.length < 2;
       Q('runsc').innerHTML = sc.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('');
       if (sc.indexOf(curS) >= 0) Q('runsc').value = curS;
-      Q('runinfo').innerHTML = st.v + '号車　ルート：<b>' + esc(Q('runsel').value) + '</b><br>走行を始めるとき・終えるときにボタンを押してください（時刻が記録されます）。';
-      var runs = jget(skey(), []), n = runs.length, open = n && !runs[n - 1].e, done = runs.filter(function (r) { return r.e; }).length;
-      Q('runcnt').innerHTML = '取得回数：<b>' + n + '</b> 回' + (n ? '　（終了まで記録済み ' + done + ' 回）' : '　（まだ記録がありません）');
+      var runs = jget(skey(), []), n = runs.length, open = n && !runs[n - 1].e, tot = 0;
+      runs.forEach(function (r) { tot += r.n || 0; });
+      Q('runcnt').innerHTML = '<span>走行回数：<b>' + n + '</b> 回</span><span>取得回数（合計）：<b>' + tot + '</b> 回</span>';
       Q('runs').disabled = !!open; Q('rune').disabled = !open;
       Q('runs').textContent = open ? n + '回目 走行中' : (n ? (n + 1) + '回目を開始' : '走行開始');
       Q('rune').textContent = open ? n + '回目を終了' : '走行終了';
       Q('runsc').disabled = !!open;
       Q('runlist').innerHTML = runs.map(function (r, i) {
         var ask = askId === r.sid;
-        return '<li><div class="lirow"><span class="tx">' + (i + 1) + '回目　' + esc(r.sc || '') + '　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></span>' +
+        return '<li><div class="lirow"><span class="tx">' + (i + 1) + '回目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></span>' +
           (ask ? '' : '<button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
+          '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>' +
           (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + '回目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
       }).join('');
-      Q('runlist').querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { askId = b.getAttribute('data-c'); draw(); }; });
-      Q('runlist').querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { askId = null; draw(); }; });
-      Q('runlist').querySelectorAll('[data-y]').forEach(function (b) { b.onclick = function () { cancelRun(b.getAttribute('data-y')); }; });
+      var L = Q('runlist');
+      L.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { askId = b.getAttribute('data-c'); draw(); }; });
+      L.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { askId = null; draw(); }; });
+      L.querySelectorAll('[data-y]').forEach(function (b) { b.onclick = function () { cancelRun(b.getAttribute('data-y')); }; });
+      L.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-m'), -1); }; });
+      L.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-p'), 1); }; });
+    }
+    function bump(sid, d) {
+      var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
+      if (!r) return;
+      var n = Math.max(0, (r.n || 0) + d); if (n === (r.n || 0)) return;
+      r.n = n; jset(skey(), runs);
+      var o = base('count', sid); o.n = n; o.scenario = r.sc;
+      var q = jget(QK, []).filter(function (x) { return !(x.act === 'count' && x.rid === sid); }); /* 未送信の古い値は置き換える */
+      q.push(o); jset(QK, q); flush(); draw();
     }
     function cancelRun(sid) {
       var runs = jget(skey(), []).filter(function (r) { return r.sid !== sid; });
       jset(skey(), runs); askId = null;
       var q = jget(QK, []), pending = q.some(function (x) { return x.act === 'start' && x.id === sid; });
       if (pending) { jset(QK, q.filter(function (x) { return !(x.id === sid || x.rid === sid); })); msg('取り消しました。', 'ok'); }
-      else { push(base('cancel', sid)); }
+      else { jset(QK, q.filter(function (x) { return x.rid !== sid; })); push(base('cancel', sid)); }
       draw();
     }
+    Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.onclick = function () { manual = b.getAttribute('data-sh'); askId = null; draw(); }; });
     Q('runsel').onchange = function () { askId = null; draw(); };
     Q('runs').onclick = function () {
       var runs = jget(skey(), []); if (runs.length && !runs[runs.length - 1].e) return;
       var o = base('start'); o.rid = o.id;
-      runs.push({ sid: o.id, s: o.time, e: '', sc: o.scenario }); jset(skey(), runs); push(o); draw();
+      runs.push({ sid: o.id, s: o.time, e: '', sc: o.scenario, n: 0 }); jset(skey(), runs); push(o); draw();
     };
     Q('rune').onclick = function () {
       var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) return;
