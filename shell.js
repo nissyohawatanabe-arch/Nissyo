@@ -216,8 +216,16 @@
       ((day[sh === '1直' ? 'am' : 'pm'] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); });
       /* 雨天ルートなど、案内文に書かれている他のルートも選べるようにする */
       segsFor(sh).forEach(function (sg) { (String(sg.t || '').match(/\b(?:AI|TO|KA|OS|FU|SH|HO)_\d{3}\b/g) || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); }); });
+      /* 往復で1周のルート（2つのルートを走って戻ったら1周）は、1つにまとめて数える */
+      PAIRS.forEach(function (pr) {
+        if (r.indexOf(pr[0]) >= 0 && r.indexOf(pr[1]) >= 0) {
+          r = r.filter(function (x) { return x !== pr[0] && x !== pr[1]; });
+          r.unshift(pr[0] + '+' + pr[1]);
+        }
+      });
       return r;
     }
+    var PAIRS = [['KA_114', 'KA_113']];
     var OTHER = '__other';
     function curR() { return Q('runsel').value === OTHER ? String(Q('runoid').value || '').replace(/\s/g, '').toUpperCase() : Q('runsel').value; }
     function curS() { return Q('runsc').value === OTHER ? String(Q('runosc').value || '').replace(/\s/g, '').toUpperCase() : Q('runsc').value; }
@@ -248,7 +256,9 @@
       Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.classList.toggle('on', b.getAttribute('data-sh') === sh); });
       var rs = routesFor(sh), sc = scenariosOf(segsFor(sh)), has = rs.length && sc.length;
       Q('runbody').hidden = !has;
-      Q('runinfo').innerHTML = st.v + '号車　' + sh + '（時刻で自動選択。違うときはボタンで切り替え）' + (has ? '' : '<br><b>この直には、SBR／KPI／指定ルートの展開がありません。</b>');
+      var hasPair = rs.some(function (x) { return x.indexOf('+') > 0; });
+      Q('runinfo').innerHTML = st.v + '号車　' + sh + '（時刻で自動選択。違うときはボタンで切り替え）' + (has ? '' : '<br><b>この直には、SBR／KPI／指定ルートの展開がありません。</b>') +
+        (hasPair ? '<br><b>KA_114（1回目走行）とKA_113（2回目走行）を走って戻ったら「1周」です。2ルートまとめて、1周ごとに開始・終了を1回ずつ押してください（走行回数も2ルートで1周と数えます）。</b>' : '');
       if (!has) return;
       var oR = Q('runsel').value, oS = Q('runsc').value;
       Q('runsel').innerHTML = rs.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '<option value="' + OTHER + '">別のルートを走行（雨天など・入力）</option>';
