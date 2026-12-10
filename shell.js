@@ -176,7 +176,7 @@
     document.head.appendChild(css);
     var sec = document.createElement('section');
     sec.id = 'runsec'; sec.hidden = true;
-    sec.innerHTML = '<h2>走行の開始・終了を記録する<br><span style="font-size:14px;font-weight:700">（SBR・KPIルート・指定ルート）</span></h2><p class="runinfo" style="background:#fff6ea;border-radius:10px;padding:8px 12px"><b>記録の対象は、SBRルート・KPIルート・指定ルートを走行するときだけです。</b>それ以外のルートでは記録不要です。</p><p class="runinfo" id="runinfo"></p>' +
+    sec.innerHTML = '<h2>走行の開始・終了を記録する<br><span style="font-size:14px;font-weight:700">（SBR・KPIルート・指定ルート）</span></h2><p class="runinfo" style="background:#fff6ea;border-radius:10px;padding:8px 12px"><b>記録の対象は、SBRルート・KPIルート・指定ルートを走行するときだけです。</b>それ以外のルートでは記録不要です。<br>KPIルートは、1周ごとに開始と終了を押してください（「○周目」と数えます。取得回数の入力は不要です）。</p><p class="runinfo" id="runinfo"></p>' +
       '<div class="shrow"><button type="button" class="shb" data-sh="1直">1直<small>5:00〜15:00</small></button><button type="button" class="shb" data-sh="2直">2直<small>15:00〜25:00</small></button></div>' +
       '<div id="runbody"><div class="runf"><label>ルート<select id="runsel"></select></label><label>対象シナリオ<select id="runsc"></select></label></div>' +
       '<div class="runcnt" id="runcnt"></div>' +
@@ -249,17 +249,19 @@
       if (sc.indexOf(curS) >= 0) Q('runsc').value = curS;
       var runs = jget(skey(), []), n = runs.length, open = n && !runs[n - 1].e, tot = 0;
       runs.forEach(function (r) { tot += r.n || 0; });
-      Q('runcnt').innerHTML = '<span>走行回数：<b>' + n + '</b> 回</span><span>取得回数（合計）：<b>' + tot + '</b> 回</span>';
+      /* KPIルートは「何周したか」だけ（取得回数は入れない）。SBR・指定ルートは今まで通り */
+      var kpi = /^KPI_/.test(Q('runsc').value), U = kpi ? '周' : '回';
+      Q('runcnt').innerHTML = kpi ? '<span>周回数：<b>' + n + '</b> 周</span>' : '<span>走行回数：<b>' + n + '</b> 回</span><span>取得回数（合計）：<b>' + tot + '</b> 回</span>';
       Q('runs').disabled = !!open; Q('rune').disabled = !open;
-      Q('runs').textContent = open ? n + '回目 走行中' : (n ? (n + 1) + '回目を開始' : '走行開始');
-      Q('rune').textContent = open ? n + '回目を終了' : '走行終了';
+      Q('runs').textContent = open ? n + U + '目 走行中' : (n ? (n + 1) + U + '目を開始' : '走行開始');
+      Q('rune').textContent = open ? n + U + '目を終了' : '走行終了';
       Q('runsc').disabled = !!open;
       Q('runlist').innerHTML = runs.map(function (r, i) {
         var ask = askId === r.sid;
-        return '<li><div class="lirow"><span class="tx">' + (i + 1) + '回目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></span>' +
+        return '<li><div class="lirow"><span class="tx">' + (i + 1) + U + '目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></span>' +
           (ask ? '' : '<button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
-          '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>' +
-          (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + '回目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
+          (kpi || /^KPI_/.test(r.sc || '') ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
+          (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + U + '目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
       }).join('');
       var L = Q('runlist');
       L.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { askId = b.getAttribute('data-c'); draw(); }; });

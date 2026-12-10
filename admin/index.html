@@ -549,7 +549,7 @@ if (D.login) {
     const uniq = function (k) { return R.map(function (x) { return x[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); };
     const opt = function (arr) { return '<option value="">すべて</option>' + arr.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); };
     h += '<section class="card"><h2>走行記録（SBR・KPIルート・指定ルート）</h2>' +
-      '<p class="meta">ドライバーが、ルート展開の画面で「走行開始／走行終了」を押した記録です（新しい順）。取得回数は、ドライバーが走行ごとに入れた数です。</p>' +
+      '<p class="meta">ドライバーが、ルート展開の画面で「走行開始／走行終了」を押した記録です（新しい順）。取得回数は、ドライバーが走行ごとに入れた数です（KPIルートは取得回数なし。走行回数＝何周したか）。</p>' +
       '<div class="rlfil" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0">' +
       '<label>日付<br><input type="date" id="rl-d"></label>' +
       '<label>号車<br><select id="rl-c">' + opt(uniq('car')) + '</select></label>' +
@@ -614,7 +614,7 @@ if (D.login) {
       let g = 0; L.forEach(function (x) { g += Number(x.g) || 0; });
       q('rl-sum').textContent = '表示 ' + L.length + ' 件（全 ' + R.length + ' 件）／ 取得回数の合計 ' + g + ' 回';
       q('rl-b').innerHTML = L.length ? L.map(function (x) {
-        return '<tr><td>' + esc(x.date.slice(5)) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '—') + '</td><td>' + esc(x.sc) + '</td><td>' + esc(x.n) + '</td><td><b>' + esc(x.g) + '</b></td></tr>';
+        return '<tr><td>' + esc(x.date.slice(5)) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '—') + '</td><td>' + esc(x.sc) + '</td><td>' + esc(x.n) + '</td><td>' + (/^KPI_/.test(x.sc || '') ? '—' : '<b>' + esc(x.g) + '</b>') + '</td></tr>';
       }).join('') : '<tr><td colspan="9" class="meta">該当する記録はありません。</td></tr>';
     };
     ['rl-d', 'rl-c', 'rl-r', 'rl-s', 'rl-h'].forEach(function (id) { q(id).addEventListener('change', draw); });
