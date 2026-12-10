@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>走行記録 テスト画面</title>
+<style>body{margin:0;background:#f2f4f8;font:16px/1.6 system-ui,sans-serif;color:#222}main{max-width:560px;margin:0 auto;padding:12px}
+section{background:#fff;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}h2{font-size:18px;margin:0 0 10px;color:#002c83}
+.tb{background:#fff6ea;border:2px solid #e8a33c;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px}
+.sw{display:flex;gap:8px;margin:0 0 12px}.sw button{flex:1;min-height:46px;border-radius:12px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-weight:900;cursor:pointer}.sw button.on{background:#002c83;color:#fff}
+#log{font:12px/1.5 ui-monospace,monospace;background:#101828;color:#9fe8b0;border-radius:10px;padding:10px;white-space:pre-wrap;min-height:3em;word-break:break-all}</style></head>
+<body><main>
+<div class="tb">テスト画面です。ここで押した記録は、スプレッドシートには送られません（この端末の中だけ）。</div>
+<div class="sw"><button type="button" id="t-kpi" class="on">KPIルート（820号車）</button><button type="button" id="t-sbr">SBRルート（809号車）</button></div>
+<section><h2>ルート展開（ダミー）</h2><p style="margin:0;color:#5f6878;font-size:14px">下の「走行の開始・終了を記録する」が本物と同じ部品です。</p></section>
+<section><h2>ルートの訂正を依頼する</h2></section>
+<section><h2>送信内容（送られる予定の記録）</h2><div id="log">（まだありません）</div></section>
+</main>
+<script>
+var T='2026-12-10';
+var st={v:'820',ym:'2026-12',d:T};
+var D={'820':{},'809':{}};
+D['820'][T]=[{l:'1・2直',t:'AI_392\n※KPIルート（KPI_22）\n距離151km／時間2時間3分'}];
+D['809'][T]=[{l:'1・2直',t:'TO_335\nSBR 12-3 の対象ルートです。'}];
+var RAW={plan:{'820':{},'809':{}}};
+RAW.plan['820'][T]={am:{ids:['AI_392']},pm:{ids:['AI_392']}};
+RAW.plan['809'][T]={am:{ids:['TO_335']},pm:{ids:['TO_335']}};
+(function(){var n=0;
+ function run(){var self={};self.withSuccessHandler=function(f){self.ok=f;return self};self.withFailureHandler=function(f){self.ng=f;return self};
+  self.recordRun=function(p){n++;var L=document.getElementById('log');var t=JSON.stringify({act:p.act,car:p.car,shift:p.shift,route:p.route,scenario:p.scenario,time:p.time,n:p.n});
+   L.textContent=(n===1?'':L.textContent+'\n')+n+'. '+t;setTimeout(function(){self.ok&&self.ok()},300)};return self}
+ window.google={script:{get run(){return run()}}};})();
+  function RUNBOX() {
+    var Q = function (id) { return document.getElementById(id); };
+    var fx = Array.prototype.filter.call(document.querySelectorAll('h2'), function (h) { return h.textContent.indexOf('訂正を依頼') >= 0; })[0];
+    var anchor = fx && fx.closest('section');
+    if (!anchor || Q('runsec')) return;
+    var css = document.createElement('style');
+    css.textContent = '#runsec .runinfo{margin:0 0 10px;font-size:14px;line-height:1.7;color:#333}#runsec .runinfo b{color:#002c83}' +
+      '#runsec .shrow{display:flex;gap:8px;margin:0 0 10px}#runsec .shb{flex:1;min-height:48px;border-radius:12px;border:2px solid #c9d1e3;background:#fff;color:#5f6878;font:inherit;font-size:15px;font-weight:900;cursor:pointer;line-height:1.25}' +
+      '#runsec .shb small{display:block;font-size:12px;font-weight:400}#runsec .shb.on{border-color:#002c83;background:#e8ecf5;color:#002c83}' +
+      '#runsec .runf{display:flex;align-items:center;gap:6px 14px;margin:0 0 10px;flex-wrap:wrap;font-size:13px}#runsec .runf label{font-weight:700;color:#002c83;display:inline-flex;align-items:center;gap:6px}' +
+      '#runsec select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #d9dfea;border-radius:8px;background:#fff;max-width:100%}' +
+      '#runsec .runcnt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#eef1f8;font-size:14px;color:#002c83;display:flex;gap:18px;flex-wrap:wrap}#runsec .runcnt b{font-size:20px}' +
+      '#runsec .runbtns{display:flex;gap:10px}#runsec .runbtns button{flex:1;min-height:56px;border-radius:14px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:17px;font-weight:900;cursor:pointer;line-height:1.3}' +
+      '#runsec .runbtns button.go{background:#002c83;color:#fff}#runsec .runbtns button:disabled{opacity:.35;cursor:default}' +
+      '#runsec ul{list-style:none;margin:12px 0 0;padding:0;font-size:15px}#runsec li{padding:10px 0;border-top:1px solid #eef1f8}' +
+      '#runsec .lirow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#runsec .lirow .tx{flex:1;min-width:10em}' +
+      '#runsec .gt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#333}#runsec .gt .n{min-width:2em;text-align:center;font-size:20px;font-weight:900;color:#002c83}' +
+      '#runsec .gt button{width:44px;height:40px;border-radius:10px;border:1px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:22px;font-weight:900;cursor:pointer;line-height:1}' +
+      '#runsec .cx{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #c8102e;background:#fff;color:#c8102e;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
+      '#runsec .cx.yes{background:#c8102e;color:#fff}#runsec .cx.no{border-color:#9aa3b5;color:#5f6878}' +
+      '#runsec .ask{margin-top:8px;padding:10px 12px;border-radius:10px;background:#fdecee;color:#8a0d20;font-weight:700}#runsec .ask .cx{margin:8px 8px 0 0}' +
+      '#runsec .runmsg{margin:10px 0 0;font-size:13px;color:#5f6878;min-height:1.2em}#runsec .runmsg.err{color:#c8102e;font-weight:700}#runsec .runmsg.ok{color:#0a7a3d;font-weight:700}';
+    document.head.appendChild(css);
+    var sec = document.createElement('section');
+    sec.id = 'runsec'; sec.hidden = true;
+    sec.innerHTML = '<h2>走行の開始・終了を記録する<br><span style="font-size:14px;font-weight:700">（SBR・KPIルート・指定ルート）</span></h2><p class="runinfo" style="background:#fff6ea;border-radius:10px;padding:8px 12px"><b>記録の対象は、SBRルート・KPIルート・指定ルートを走行するときだけです。</b>それ以外のルートでは記録不要です。<br>KPIルートは、1周ごとに開始と終了を押してください（「○周目」と数えます。取得回数の入力は不要です）。</p><p class="runinfo" id="runinfo"></p>' +
+      '<div class="shrow"><button type="button" class="shb" data-sh="1直">1直<small>5:00〜15:00</small></button><button type="button" class="shb" data-sh="2直">2直<small>15:00〜25:00</small></button></div>' +
+      '<div id="runbody"><div class="runf"><label>ルート<select id="runsel"></select></label><label>対象シナリオ<select id="runsc"></select></label></div>' +
+      '<div class="runcnt" id="runcnt"></div>' +
+      '<div class="runbtns"><button type="button" class="go" id="runs">走行開始</button><button type="button" id="rune">走行終了</button></div>' +
+      '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
+    anchor.parentNode.insertBefore(sec, anchor);
+
+    var QK = 'woven_test_q', askId = null, manual = null;
+    function jget(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+    function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function msg(t, c) { var m = Q('runmsg'); m.textContent = t || ''; m.className = 'runmsg' + (c ? ' ' + c : ''); }
+    function hm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+    function esc(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function uid() { return Date.now() + '-' + Math.floor(Math.random() * 1e6); }
+    /* 1直：5:00〜15:00　2直：15:00〜25:00（翌1:00まで。0:00〜4:59 も2直） */
+    function autoShift() { var h = new Date().getHours(); return (h >= 5 && h < 15) ? '1直' : '2直'; }
+    function shift() { return manual || autoShift(); }
+
+    function segsFor(sh) {
+      var segs = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [];
+      return segs.filter(function (s) { var l = String(s.l || ''); return /1・2直/.test(l) || l.indexOf(sh) >= 0 || !/[12]直/.test(l); });
+    }
+    function scenariosOf(segs) {
+      var out = [];
+      segs.forEach(function (s) {
+        var t = String(s.t || '');
+        (t.match(/SBR\s?\d+-\d+/gi) || []).forEach(function (x) { x = x.replace(/\s/g, '').toUpperCase(); if (out.indexOf(x) < 0) out.push(x); });
+        (t.match(/KPI[_\s-]?\d+/gi) || []).forEach(function (x) { x = 'KPI_' + x.replace(/\D/g, ''); if (out.indexOf(x) < 0) out.push(x); });
+        if (/指定ルート|wu_request/.test(t) && out.indexOf('指定ルート') < 0) out.push('指定ルート');
+      });
+      return out;
+    }
+    function routesFor(sh) {
+      /* 全号車ページは plan[号車][日付]、号車別ページは plan[日付] の形で入っている */
+      var pl = RAW.plan || {}, day = (pl[st.v] || {})[st.d] || pl[st.d] || {}, r = [];
+      ((day[sh === '1直' ? 'am' : 'pm'] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); });
+      return r;
+    }
+    function skey() { return 'woven_test:' + st.v + '|' + st.d + '|' + shift() + '|' + Q('runsel').value; }
+
+    function flush() {
+      var q = jget(QK, []);
+      if (!q.length || typeof google === 'undefined' || !google.script) return;
+      var p = q[0];
+      google.script.run.withSuccessHandler(function () {
+        var cur = jget(QK, []).filter(function (x) { return x.id !== p.id; });
+        jset(QK, cur); if (cur.length) flush(); else msg('記録しました。', 'ok');
+      }).withFailureHandler(function (e) {
+        msg('記録は端末に保存しました。通信できたら自動で送信します。' + ((e && e.message) ? '（' + e.message + '）' : ''), 'err');
+      }).recordRun(p);
+    }
+    function push(o) { var q = jget(QK, []); q.push(o); jset(QK, q); flush(); }
+    function base(act, rid) {
+      return { id: uid(), act: act, rid: rid, car: st.v, date: st.d, shift: shift(), route: Q('runsel').value, scenario: Q('runsc').value, time: hm(), now: new Date().toISOString() };
+    }
+
+    function draw() {
+      var sh = shift(), segsAll = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [];
+      var any = scenariosOf(segsAll).length && (routesFor('1直').length || routesFor('2直').length);
+      sec.hidden = !(st.v && st.d && any);
+      if (sec.hidden) return;
+      Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.classList.toggle('on', b.getAttribute('data-sh') === sh); });
+      var rs = routesFor(sh), sc = scenariosOf(segsFor(sh)), has = rs.length && sc.length;
+      Q('runbody').hidden = !has;
+      Q('runinfo').innerHTML = st.v + '号車　' + sh + '（時刻で自動選択。違うときはボタンで切り替え）' + (has ? '' : '<br><b>この直には、SBR／KPI／指定ルートの展開がありません。</b>');
+      if (!has) return;
+      var curR = Q('runsel').value, curS = Q('runsc').value;
+      Q('runsel').innerHTML = rs.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('');
+      if (rs.indexOf(curR) >= 0) Q('runsel').value = curR;
+      Q('runsc').innerHTML = sc.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('');
+      if (sc.indexOf(curS) >= 0) Q('runsc').value = curS;
+      var runs = jget(skey(), []), n = runs.length, open = n && !runs[n - 1].e, tot = 0;
+      runs.forEach(function (r) { tot += r.n || 0; });
+      /* KPIルートは「何周したか」だけ（取得回数は入れない）。SBR・指定ルートは今まで通り */
+      var kpi = /^KPI_/.test(Q('runsc').value), U = kpi ? '周' : '回';
+      Q('runcnt').innerHTML = kpi ? '<span>周回数：<b>' + n + '</b> 周</span>' : '<span>走行回数：<b>' + n + '</b> 回</span><span>取得回数（合計）：<b>' + tot + '</b> 回</span>';
+      Q('runs').disabled = !!open; Q('rune').disabled = !open;
+      Q('runs').textContent = open ? n + U + '目 走行中' : (n ? (n + 1) + U + '目を開始' : '走行開始');
+      Q('rune').textContent = open ? n + U + '目を終了' : '走行終了';
+      Q('runsc').disabled = !!open;
+      Q('runlist').innerHTML = runs.map(function (r, i) {
+        var ask = askId === r.sid;
+        return '<li><div class="lirow"><span class="tx">' + (i + 1) + U + '目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></span>' +
+          (ask ? '' : '<button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
+          (kpi || /^KPI_/.test(r.sc || '') ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
+          (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + U + '目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
+      }).join('');
+      var L = Q('runlist');
+      L.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { askId = b.getAttribute('data-c'); draw(); }; });
+      L.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { askId = null; draw(); }; });
+      L.querySelectorAll('[data-y]').forEach(function (b) { b.onclick = function () { cancelRun(b.getAttribute('data-y')); }; });
+      L.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-m'), -1); }; });
+      L.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-p'), 1); }; });
+    }
+    function bump(sid, d) {
+      var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
+      if (!r) return;
+      var n = Math.max(0, (r.n || 0) + d); if (n === (r.n || 0)) return;
+      r.n = n; jset(skey(), runs);
+      var o = base('count', sid); o.n = n; o.scenario = r.sc;
+      var q = jget(QK, []).filter(function (x) { return !(x.act === 'count' && x.rid === sid); }); /* 未送信の古い値は置き換える */
+      q.push(o); jset(QK, q); flush(); draw();
+    }
+    function cancelRun(sid) {
+      var runs = jget(skey(), []).filter(function (r) { return r.sid !== sid; });
+      jset(skey(), runs); askId = null;
+      var q = jget(QK, []), pending = q.some(function (x) { return x.act === 'start' && x.id === sid; });
+      if (pending) { jset(QK, q.filter(function (x) { return !(x.id === sid || x.rid === sid); })); msg('取り消しました。', 'ok'); }
+      else { jset(QK, q.filter(function (x) { return x.rid !== sid; })); push(base('cancel', sid)); }
+      draw();
+    }
+    Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.onclick = function () { manual = b.getAttribute('data-sh'); askId = null; draw(); }; });
+    Q('runsel').onchange = function () { askId = null; draw(); };
+    Q('runs').onclick = function () {
+      var runs = jget(skey(), []); if (runs.length && !runs[runs.length - 1].e) return;
+      var o = base('start'); o.rid = o.id;
+      runs.push({ sid: o.id, s: o.time, e: '', sc: o.scenario, n: 0 }); jset(skey(), runs); push(o); draw();
+    };
+    Q('rune').onclick = function () {
+      var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) return;
+      var last = runs[runs.length - 1], o = base('end', last.sid); o.scenario = last.sc;
+      last.e = o.time; jset(skey(), runs); push(o); draw();
+    };
+    var prev = window.fxRefresh;
+    window.fxRefresh = function () { if (prev) prev.apply(this, arguments); askId = null; draw(); };
+    draw(); flush();
+  }
+RUNBOX();
+function pick(v){st.v=v;document.getElementById('t-kpi').classList.toggle('on',v==='820');document.getElementById('t-sbr').classList.toggle('on',v==='809');window.fxRefresh&&window.fxRefresh();}
+document.getElementById('t-kpi').onclick=function(){pick('820')};document.getElementById('t-sbr').onclick=function(){pick('809')};
+</script></body></html>
