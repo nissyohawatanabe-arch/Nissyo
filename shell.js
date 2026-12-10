@@ -210,7 +210,8 @@
       return out;
     }
     function routesFor(sh) {
-      var day = ((RAW.plan || {})[st.v] || {})[st.d] || {}, r = [];
+      /* 全号車ページは plan[号車][日付]、号車別ページは plan[日付] の形で入っている */
+      var pl = RAW.plan || {}, day = (pl[st.v] || {})[st.d] || pl[st.d] || {}, r = [];
       ((day[sh === '1直' ? 'am' : 'pm'] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); });
       return r;
     }
