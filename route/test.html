@@ -49,11 +49,15 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       '#runsec .cx{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #c8102e;background:#fff;color:#c8102e;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
       '#runsec .cx.yes{background:#c8102e;color:#fff}#runsec .cx.no{border-color:#9aa3b5;color:#5f6878}' +
       '#runsec .ask{margin-top:8px;padding:10px 12px;border-radius:10px;background:#fdecee;color:#8a0d20;font-weight:700}#runsec .ask .cx{margin:8px 8px 0 0}' +
+      '#runsec .ed{margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef1f8;font-size:14px}#runsec .ed label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 8px 0;font-weight:700;color:#002c83}' +
+      '#runsec .ed input[type=time]{font:inherit;font-size:17px;padding:6px 8px;border:1px solid #9aa3b5;border-radius:8px;background:#fff}#runsec .ed .bt{display:flex;gap:8px;flex-wrap:wrap}' +
+      '#runsec .ok2{min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#002c83;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}' +
+      '#runsec .fx2{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
       '#runsec .runmsg{margin:10px 0 0;font-size:13px;color:#5f6878;min-height:1.2em}#runsec .runmsg.err{color:#c8102e;font-weight:700}#runsec .runmsg.ok{color:#0a7a3d;font-weight:700}';
     document.head.appendChild(css);
     var sec = document.createElement('section');
     sec.id = 'runsec'; sec.hidden = true;
-    sec.innerHTML = '<h2>走行の開始・終了を記録する<br><span style="font-size:14px;font-weight:700">（SBR・KPIルート・指定ルート）</span></h2><p class="runinfo" style="background:#fff6ea;border-radius:10px;padding:8px 12px"><b>記録の対象は、SBRルート・KPIルート・指定ルートを走行するときだけです。</b>それ以外のルートでは記録不要です。<br>KPIルートは、1周ごとに開始と終了を押してください（「○周目」と数えます。取得回数の入力は不要です）。</p><p class="runinfo" id="runinfo"></p>' +
+    sec.innerHTML = '<h2>走行の開始・終了を記録する<br><span style="font-size:14px;font-weight:700">（SBR・KPIルート・指定ルート）</span></h2><p class="runinfo" style="background:#fff6ea;border-radius:10px;padding:8px 12px"><b>記録の対象は、SBRルート・KPIルート・指定ルートを走行するときだけです。</b>それ以外のルートでは記録不要です。<br>KPIルートは、1周ごとに開始と終了を押してください（「○周目」と数えます。取得回数の入力は不要です）。<br>押し忘れ・押し間違いで時刻がずれたときは、記録の「時刻を訂正」で直せます。</p><p class="runinfo" id="runinfo"></p>' +
       '<div class="shrow"><button type="button" class="shb" data-sh="1直">1直<small>5:00〜15:00</small></button><button type="button" class="shb" data-sh="2直">2直<small>15:00〜25:00</small></button></div>' +
       '<div id="runbody"><div class="runf"><label>ルート<select id="runsel"></select></label><label>対象シナリオ<select id="runsc"></select></label></div>' +
       '<div class="runf" id="runoth" hidden><label>走行するルートID<input id="runoid" type="text" placeholder="例：TO_335" autocapitalize="characters" autocomplete="off"></label><label>対象シナリオ<input id="runosc" type="text" placeholder="例：SBR4-1／KPI_22／指定ルート" autocomplete="off"></label></div>' +
@@ -62,7 +66,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
     anchor.parentNode.insertBefore(sec, anchor);
 
-    var QK = 'woven_test_q', askId = null, manual = null;
+    var QK = 'woven_test_q', askId = null, editId = null, manual = null;
     function jget(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
     function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     function msg(t, c) { var m = Q('runmsg'); m.textContent = t || ''; m.className = 'runmsg' + (c ? ' ' + c : ''); }
@@ -148,16 +152,32 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       Q('runlist').innerHTML = runs.map(function (r, i) {
         var ask = askId === r.sid;
         return '<li><div class="lirow"><span class="tx">' + (i + 1) + U + '目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></span>' +
-          (ask ? '' : '<button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
+          (ask || editId === r.sid ? '' : '<button type="button" class="fx2" data-f="' + esc(r.sid) + '">時刻を訂正</button><button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
+          (editId === r.sid ? '<div class="ed"><label>開始<input type="time" id="eds" value="' + esc(pad(r.s)) + '"></label>' + (r.e ? '<label>終了<input type="time" id="ede" value="' + esc(pad(r.e)) + '"></label>' : '<span style="color:#5f6878">（終了は、走行終了を押したあとに訂正できます）</span>') +
+            '<div class="bt"><button type="button" class="ok2" data-sv="' + esc(r.sid) + '">訂正する</button><button type="button" class="cx no" data-en="1">やめる</button></div></div>' : '') +
           (kpi || /^KPI_/.test(r.sc || '') ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
           (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + U + '目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
       }).join('');
       var L = Q('runlist');
-      L.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { askId = b.getAttribute('data-c'); draw(); }; });
+      L.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { askId = b.getAttribute('data-c'); editId = null; draw(); }; });
+      L.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { editId = b.getAttribute('data-f'); askId = null; draw(); }; });
+      L.querySelectorAll('[data-en]').forEach(function (b) { b.onclick = function () { editId = null; draw(); }; });
+      L.querySelectorAll('[data-sv]').forEach(function (b) { b.onclick = function () { saveEdit(b.getAttribute('data-sv')); }; });
       L.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { askId = null; draw(); }; });
       L.querySelectorAll('[data-y]').forEach(function (b) { b.onclick = function () { cancelRun(b.getAttribute('data-y')); }; });
       L.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-m'), -1); }; });
       L.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-p'), 1); }; });
+    }
+    function pad(t) { var m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
+    function saveEdit(sid) {
+      var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
+      if (!r) { editId = null; draw(); return; }
+      var s = pad(Q('eds') && Q('eds').value), e = r.e ? pad(Q('ede') && Q('ede').value) : '';
+      if (!s || (r.e && !e)) { msg('時刻を入れてください（例：09:30）。', 'err'); return; }
+      if (s === pad(r.s) && e === pad(r.e)) { editId = null; draw(); return; }
+      r.s = s; if (r.e) r.e = e; jset(skey(), runs);
+      editId = null; draw();
+      msg('時刻を訂正しました。（テスト画面のため送信はしていません）', 'ok');
     }
     function bump(sid, d) {
       var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
@@ -176,7 +196,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       else { jset(QK, q.filter(function (x) { return x.rid !== sid; })); push(base('cancel', sid)); }
       draw();
     }
-    Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.onclick = function () { manual = b.getAttribute('data-sh'); askId = null; draw(); }; });
+    Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.onclick = function () { manual = b.getAttribute('data-sh'); askId = null; editId = null; draw(); }; });
     /* ルートを切り替えたら、そのルートのSBR番号が分かる場合はシナリオも合わせる */
     Q('runsel').onchange = function () { askId = null; var sb = sbrOf(Q('runsel').value); Q('runsc').innerHTML = '<option>' + esc(sb || '') + '</option>'; if (sb) Q('runsc').value = sb; draw(); };
     Q('runsc').onchange = function () { askId = null; draw(); };
@@ -193,7 +213,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       last.e = o.time; jset(skey(), runs); push(o); draw();
     };
     var prev = window.fxRefresh;
-    window.fxRefresh = function () { if (prev) prev.apply(this, arguments); askId = null; draw(); };
+    window.fxRefresh = function () { if (prev) prev.apply(this, arguments); askId = null; editId = null; draw(); };
     draw(); flush();
   }
 RUNBOX();
