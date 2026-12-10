@@ -352,7 +352,36 @@
   try { saved = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {}
   if (saved) { try { show(JSON.parse(saved)); return; } catch (e) {} }
   var q = location.search.replace(/^\?/, '');
+  /* 12/10 軽量化（cfg.swr のページだけ）：前回の画面をすぐ出し、裏で最新を取ってから差し替える。
+     ただし、画面を触り始めていたら差し替えない（入力中の内容を消さないため） */
+  var LKEY = 'shellc:' + location.pathname + '?' + q, cached = null, touched = false;
+  function watch() {
+    ['pointerdown', 'keydown', 'input', 'touchstart'].forEach(function (t) {
+      document.addEventListener(t, function () { touched = true; }, { capture: true, passive: true });
+    });
+    var b = document.createElement('div');
+    b.id = '__shellBusy';
+    b.textContent = '最新の状態を確認中…';
+    b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:rgba(0,44,131,.85);color:#fff;font:700 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:99px;pointer-events:none';
+    document.body.appendChild(b);
+  }
+  if (cfg.swr) {
+    try { cached = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { cached = null; }
+    if (cached && cached.html && Date.now() - (cached.t || 0) < 7 * 86400000) {
+      try { show(cached); watch(); } catch (e) { cached = null; }
+    } else cached = null;
+  }
   fetch(EXEC + '?' + (q ? q + '&' : '') + '__shell=1' + (cfg.extra ? '&' + cfg.extra : ''))
     .then(function (r) { return r.json(); })
-    .then(show, function (e) { fail(e && e.message); });
+    .then(function (res) {
+      if (cfg.swr && res && typeof res.html === 'string') {
+        try { localStorage.setItem(LKEY, JSON.stringify({ html: res.html, title: res.title, t: Date.now() })); } catch (e) {}
+      }
+      if (!cached) { show(res); return; }
+      if (!touched && res && res.html !== cached.html) { show(res); return; }
+      var b = document.getElementById('__shellBusy'); if (b) b.remove();
+    }, function (e) {
+      if (!cached) { fail(e && e.message); return; }
+      var b = document.getElementById('__shellBusy'); if (b) b.textContent = '電波が弱いため、前回の内容を表示しています';
+    });
 })();
