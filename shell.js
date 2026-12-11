@@ -252,7 +252,24 @@
       return { id: uid(), act: act, rid: rid, car: st.v, date: st.d, shift: shift(), route: curR(), scenario: curS(), time: hm(), now: new Date().toISOString() };
     }
 
+    /* 12/11 追加：画面を開き直したとき、この端末に残っている走行中（なければ直近）の記録の「直・ルート・シナリオ」を選び直す
+       （昼休憩のあとなどに開き直すと、直やルートが初期値に戻って記録が消えたように見えるのを防ぐ） */
+    var restored = false, want = null;
+    function restore() {
+      try {
+        var pre = 'woven_run:' + st.v + '|' + st.d + '|', best = null;
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i); if (!k || k.indexOf(pre) !== 0) continue;
+          var runs = jget(k, []); if (!runs.length) continue;
+          var last = runs[runs.length - 1], open = !last.e, t = parseInt(String(last.sid || '0'), 10) || 0, rest = k.slice(pre.length), j = rest.indexOf('|');
+          var cand = { sh: rest.slice(0, j), r: rest.slice(j + 1), sc: last.sc || '', open: open, t: t };
+          if (!best || (cand.open && !best.open) || (cand.open === best.open && cand.t > best.t)) best = cand;
+        }
+        return best;
+      } catch (e) { return null; }
+    }
     function draw() {
+      if (!restored && st.v && st.d) { restored = true; want = restore(); if (want && !manual && want.sh && want.sh !== autoShift()) manual = want.sh; }
       var sh = shift(), segsAll = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [];
       var any = scenariosOf(segsAll).length && (routesFor('1直').length || routesFor('2直').length);
       sec.hidden = !(st.v && st.d && any);
@@ -265,11 +282,15 @@
         (hasPair ? '<br><b>KA_114（1回目走行）とKA_113（2回目走行）を走って戻ったら「1周」です。2ルートまとめて、1周ごとに開始・終了を1回ずつ押してください（走行回数も2ルートで1周と数えます）。</b>' : '');
       if (!has) return;
       var oR = Q('runsel').value, oS = Q('runsc').value;
+      if (want && want.sh === sh) { oR = want.r; oS = want.sc; }
       Q('runsel').innerHTML = rs.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '<option value="' + OTHER + '">別のルートを走行（雨天など・入力）</option>';
+      if (want && want.sh === sh && oR && rs.indexOf(oR) < 0) { oR = OTHER; Q('runoid').value = want.r; }
       if (rs.indexOf(oR) >= 0 || oR === OTHER) Q('runsel').value = oR;
       var sc2 = sc.slice(), sb = sbrOf(Q('runsel').value); if (sb && sc2.indexOf(sb) < 0) sc2.push(sb);
       Q('runsc').innerHTML = sc2.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '<option value="' + OTHER + '">その他（入力）</option>';
+      if (want && want.sh === sh && oS && sc2.indexOf(oS) < 0) { oS = OTHER; Q('runosc').value = want.sc; }
       if (sc2.indexOf(oS) >= 0 || oS === OTHER) Q('runsc').value = oS; else if (sb) Q('runsc').value = sb;
+      if (want && want.sh === sh) want = null;
       Q('runoth').hidden = !(Q('runsel').value === OTHER || Q('runsc').value === OTHER);
       Q('runoid').parentNode.style.display = Q('runsel').value === OTHER ? '' : 'none';
       Q('runosc').parentNode.style.display = Q('runsc').value === OTHER ? '' : 'none';
