@@ -470,7 +470,7 @@ if (D.login) {
           '<label>訂正後 Link3<input type="url" name="l3" value="' + esc(f.l3) + '"></label></div>' +
           '<div class="row"><label>ステータス<select name="status">' + ['未対応', '対応中', '訂正完了', '訂正不要'].map(function (s) { return '<option' + (s === f.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>' +
           '<label>対応メモ<input type="text" name="memo" value="' + esc(f.memo) + '" maxlength="500"></label></div>' +
-          '<div class="links"><button class="btn" type="submit">保存・反映</button>' + (isOpen(f) ? '<button class="btn navy" type="submit" name="done" value="1">対応済みにする（URLは変更しない）</button>' : '') + '</div>') + '</div></details>';
+          '<div class="links"><button class="btn" type="submit">保存・反映</button>' + (isOpen(f) ? '<button class="btn navy" type="submit" name="done" value="1">対応済みにする（URLは変更しない）</button><button class="btn" type="submit" onclick="this.form.status.value=\'訂正不要\'">対応不要にする（変更なし）</button>' : '') + '</div>') + '</div></details>';
     };
     h += '<div class="fxtabs"><button type="button" class="on" data-fx="op">未対応・対応中（' + open.length + '）</button><button type="button" data-fx="dn">対応済み（' + done.length + '）</button></div>' +
       '<section class="fxlist" id="fx-op"><p class="meta">タップすると内容が開きます。訂正後のURLを入れてステータスを「訂正完了」にして保存すると、各拠点ルートの該当ルートが「訂正済み」になり、URLが上書きされます（空欄のLinkは変えません）。ドライバー向けのLINE展開文も出ます。</p>' +
