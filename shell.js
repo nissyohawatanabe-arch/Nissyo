@@ -489,9 +489,43 @@
       });
       if (q) run();
     };
+    /* 12/11 追加：お知らせ・更新をすっきり表示（新しい3件だけ出し、残りは「ほか○件」で開く。説明文は1行に） */
+    var NSHOW = 3, nOpen = false;
+    st.textContent += '.notice .nm{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.notice .nrow{min-height:44px;padding:8px 2px}.notice .ngd{padding:8px 2px 0}' +
+      '.ntog{display:block;width:100%;min-height:44px;border:0;border-top:1px dashed var(--line,#d9dfea);background:none;color:var(--navy,#002c83);font:inherit;font-weight:900;cursor:pointer}';
+    var tidy = function () {
+      var nl = document.querySelector('.notice .nlist');
+      if (!nl || nl.getAttribute('data-tidy')) return;
+      nl.setAttribute('data-tidy', '1');
+      var rows = nl.querySelectorAll('.nsub > li');
+      var more = document.querySelector('.notice #more');
+      if (rows.length <= NSHOW) return;
+      if (!nOpen) {
+        for (var i = NSHOW; i < rows.length; i++) rows[i].style.display = 'none';
+        Array.prototype.forEach.call(nl.querySelectorAll('.ngrp'), function (g) {
+          var vis = Array.prototype.some.call(g.querySelectorAll('.nsub > li'), function (x) { return x.style.display !== 'none'; });
+          if (!vis) g.style.display = 'none';
+        });
+        if (more) more.style.display = 'none';
+      }
+      var t = document.createElement('button');
+      t.type = 'button'; t.className = 'ntog';
+      t.textContent = nOpen ? '▲ 閉じる（新しい' + NSHOW + '件だけ表示）' : '▼ ほか' + (rows.length - NSHOW) + '件の更新を見る';
+      t.addEventListener('click', function () {
+        nOpen = !nOpen;
+        nl.removeAttribute('data-tidy');
+        var old = document.querySelector('.notice .ntog'); if (old) old.remove();
+        Array.prototype.forEach.call(nl.querySelectorAll('.nsub > li, .ngrp'), function (x) { x.style.display = ''; });
+        if (more) more.style.display = '';
+        tidy();
+        if (!nOpen) document.querySelector('.notice').scrollIntoView({ block: 'start' });
+      });
+      nl.parentNode.insertBefore(t, more || null);
+    };
     var app = document.getElementById('app'); if (!app) return;
-    new MutationObserver(mount).observe(app, { childList: true });
-    mount();
+    new MutationObserver(function () { mount(); tidy(); }).observe(app, { childList: true });
+    mount(); tidy();
   }
   function show(res) {
     if (!res || typeof res.html !== 'string') { fail(res && res.error); return; }
