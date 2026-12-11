@@ -311,7 +311,22 @@ if (D.login) {
           return '<span class="' + (g ? 'ok' : 'ng') + '">' + esc(a) + (g ? '：' + esc(g.name) + '（' + esc(g.at) + '）' : '：まだ') + '</span>';
         }).join('') + '</div></div>';
     };
-    h += '<section class="card"><h2>掲載中のお知らせ</h2><div class="list">' + (D.notices.length ? D.notices.map(function (n) {
+    /* 12/11 追加：掲載中のお知らせごとに、LINEへ展開する文章を出す（反映したときと同じ形） */
+    const lineFor = function (n) {
+      const nImg = (n.imgs || []).length;
+      return '【' + n.tag + '】' + n.title + '\n' +
+        (n.body ? '\n' + n.body + '\n' : '') +
+        (nImg ? '\n（画像' + nImg + '枚あり。ポータルで確認してください）\n' : '') +
+        (n.ack ? '\n【各拠点へ】確認したら、ポータルでこのお知らせを開き、拠点と名前を選んで「確認しました」を押してください。\n' : '') +
+        '\n詳しくはポータルの「情報共有・展開事項」で確認してください。\nhttps://nissyohawatanabe-arch.github.io/Nissyo/';
+    };
+    const lineDet = function (n, k) {
+      return '<details class="edit"><summary style="color:#05a648">LINE展開文を出す</summary><div class="linebox" style="margin-top:8px">' +
+        '<p class="meta">下の文章をコピーして、LINEに貼り付けてください（必要なら貼り付けたあとに直してください）。</p>' +
+        '<textarea id="lineN' + k + '" readonly>' + esc(lineFor(n)) + '</textarea>' +
+        '<button type="button" class="btn line" data-copy="lineN' + k + '">LINE展開文をコピー</button></div></details>';
+    };
+    h += '<section class="card"><h2>掲載中のお知らせ</h2><div class="list">' + (D.notices.length ? D.notices.map(function (n, k) {
       return '<div class="item' + (n.show ? '' : ' off') + '"><span class="tag">' + esc(n.tag) + '</span>' +
         '<div><div class="t">' + (n.url ? '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">' + esc(n.title) + '</a>' : esc(n.title)) + '</div>' +
         (n.body ? '<div class="nb">' + esc(n.body.length > 80 ? n.body.slice(0, 80) + '…' : n.body) + '</div>' : '') +
@@ -321,7 +336,7 @@ if (D.login) {
         form(hid('action', 'notice_ack') + hid('tab', 'notice') + hid('row', n.row) + hid('on', n.ack ? '0' : '1') +
           '<button class="btn sub small" type="submit">' + (n.ack ? '拠点確認をやめる' : '拠点確認を求める') + '</button>') +
         (n.show ? '' : form(hid('action', 'notice_del') + hid('tab', 'notice') + hid('row', n.row) + hid('title', n.title) + hid('date', n.date) + hid('id', n.id || '') +
-          '<button class="btn small danger" type="submit">削除する</button>', ' class="delform"')) + '</div>' + editBox(n) + '</div>';
+          '<button class="btn small danger" type="submit">削除する</button>', ' class="delform"')) + '</div>' + lineDet(n, k) + editBox(n) + '</div>';
     }).join('') : '<p class="meta">お知らせはありません。</p>') + '</div>' +
       '<p class="meta">並び順や文言の細かい修正は <a href="' + esc(D.links.noticeSheet) + '" target="_blank" rel="noopener">お知らせのシート</a> で直接編集できます（上の行ほど上に表示）。</p></section>';
   }
