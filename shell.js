@@ -378,6 +378,121 @@
     MAP.forEach(function (m) { html = html.split(m[0]).join(m[1]); });
     return html;
   }
+  /* 12/11 追加：マニュアル・資料の検索（マニュアル一覧の上に検索欄を出す。データは画面に入っている RAW から読む） */
+  function MANSEARCH() {
+    var raw = null;
+    try {
+      var src = Array.prototype.map.call(document.scripts, function (x) { return x.textContent; }).join('\n');
+      var m = src.match(/const RAW = (\{[\s\S]*?\});\s*\nconst normDate/);
+      if (m) raw = JSON.parse(m[1]);
+    } catch (e) { raw = null; }
+    if (!raw || !raw.body) return;
+    var norm = function (t) {
+      t = String(t || '');
+      try { t = t.normalize('NFKC'); } catch (e) {}
+      return t.toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+    };
+    var clean = function (v) { return String(v == null ? '' : v).trim(); };
+    var plain = function (t) { return String(t || '').replace(/\*\*/g, '').replace(/\s*\|\s*/g, '／'); };
+    var manuals = (raw.manuals || []).map(function (r, i) { return { id: 'm' + i, title: clean(r[0]) }; }).filter(function (x) { return x.title; });
+    var byName = {}; manuals.forEach(function (x) { byName[x.title] = x; });
+    var secs = [], key = {};
+    (raw.body || []).forEach(function (r) {
+      var mm = byName[clean(r[0])], st = clean(r[1]);
+      if (!mm || !st) return;
+      var k = mm.id + '|' + st;
+      if (!key[k]) { key[k] = { m: mm, title: st, text: '' }; secs.push(key[k]); }
+      key[k].text += '\n' + plain(r[3]);
+    });
+    secs.forEach(function (x) { x.n = norm(x.m.title + ' ' + x.title + ' ' + x.text); x.nt = norm(x.title); });
+    var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var q = '';
+    var st = document.createElement('style');
+    st.textContent = '#msq{background:var(--card,#fff);border:2px solid var(--line,#d9dfea);border-radius:18px;padding:14px clamp(14px,2.5vw,22px)}' +
+      '#msq .in{display:flex;gap:8px;align-items:center}#msq input{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line,#d9dfea);border-radius:12px;background:#fff;color:#333}' +
+      '#msq input:focus{outline:none;border-color:var(--navy,#002c83)}#msq .clr{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line,#d9dfea);background:#fff;color:var(--navy,#002c83);font:inherit;font-weight:700;cursor:pointer}' +
+      '#msq .cnt{margin:10px 2px 4px;font-size:14px;color:#5f6878}#msq ul{list-style:none;margin:0;padding:0}' +
+      '#msq li button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line,#d9dfea);background:none;padding:10px 4px;font:inherit;cursor:pointer;color:#333}' +
+      '#msq .rm{font-size:12px;font-weight:700;color:var(--acc,#b48044)}#msq .rt{display:block;font-weight:900;color:var(--navy,#002c83);margin:2px 0}#msq .rs{display:block;font-size:14px;color:#5f6878;line-height:1.6}' +
+      '#msq mark{background:#fff1b8;color:inherit;padding:0 1px;border-radius:3px}';
+    document.head.appendChild(st);
+    var hl = function (text, words) {
+      var t = esc(text);
+      words.forEach(function (w) {
+        if (!w) return;
+        var src = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        try { t = t.replace(new RegExp(src, 'gi'), function (x) { return '<mark>' + x + '</mark>'; }); } catch (e) {}
+      });
+      return t;
+    };
+    var snippet = function (x, words) {
+      var lines = x.text.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l; });
+      for (var i = 0; i < lines.length; i++) {
+        var nl = norm(lines[i]);
+        if (words.some(function (w) { return nl.indexOf(w) >= 0; })) {
+          var l = lines[i], w0 = words.filter(function (w) { return nl.indexOf(w) >= 0; })[0], p = nl.indexOf(w0);
+          var a = Math.max(0, p - 24), b = Math.min(l.length, p + w0.length + 40);
+          return (a ? '…' : '') + l.slice(a, b) + (b < l.length ? '…' : '');
+        }
+      }
+      return lines[0] ? lines[0].slice(0, 60) + (lines[0].length > 60 ? '…' : '') : '';
+    };
+    var run = function () {
+      var box = document.getElementById('msqr'); if (!box) return;
+      var words = norm(q).split(/[\s　]+/).filter(function (w) { return w; });
+      if (!words.length) { box.innerHTML = ''; return; }
+      var hits = secs.filter(function (x) { return words.every(function (w) { return x.n.indexOf(w) >= 0; }); });
+      hits.sort(function (a, b) { var sa = words.some(function (w) { return a.nt.indexOf(w) >= 0; }) ? 0 : 1, sb = words.some(function (w) { return b.nt.indexOf(w) >= 0; }) ? 0 : 1; return sa - sb; });
+      var rawWords = q.split(/[\s　]+/).filter(function (w) { return w; });
+      box.innerHTML = '<p class="cnt">' + (hits.length ? hits.length + '件見つかりました' + (hits.length > 40 ? '（上から40件）' : '') : '見つかりませんでした。別の言葉で探してください。') + '</p><ul>' +
+        hits.slice(0, 40).map(function (x) {
+          return '<li><button type="button" data-qm="' + esc(x.m.id) + '" data-qs="' + esc(x.title) + '"><span class="rm">' + esc(x.m.title) + '</span>' +
+            '<span class="rt">' + hl(x.title, rawWords) + '</span><span class="rs">' + hl(snippet(x, words), rawWords) + '</span></button></li>';
+        }).join('') + '</ul>';
+    };
+    var openSec = function (mid, title) {
+      var card = document.querySelector('.mcard[data-m="' + mid + '"]');
+      if (!card) return;
+      card.click();
+      setTimeout(function () {
+        var ds = document.querySelectorAll('details.sec');
+        for (var i = 0; i < ds.length; i++) {
+          var t = ds[i].querySelector('.st');
+          var name = t ? t.childNodes[0] && t.childNodes[0].nodeValue || t.textContent : '';
+          if (String(name).trim() === title) {
+            ds[i].open = true; ds[i].classList.add('flash');
+            document.documentElement.style.scrollPaddingTop = '90px';
+            ds[i].scrollIntoView({ block: 'start' });
+            (function (d) { setTimeout(function () { d.classList.remove('flash'); }, 2400); })(ds[i]);
+            return;
+          }
+        }
+      }, 30);
+    };
+    var mount = function () {
+      var app = document.getElementById('app'); if (!app) return;
+      var grid = app.querySelector('.mgrid');
+      if (!grid || document.getElementById('msq')) return;
+      var main = grid.closest('main') || grid.parentNode;
+      var sec = document.createElement('section');
+      sec.className = 'band'; sec.style.paddingBottom = '0';
+      sec.innerHTML = '<div id="msq"><h2 style="margin:0 0 10px">マニュアルを検索</h2><div class="in"><input type="search" id="msqi" placeholder="キーワードを入力（例：SSD、PVT、事故、タイヤ）" enterkeyhint="search" autocomplete="off"><button type="button" class="clr" id="msqc">クリア</button></div><div id="msqr"></div></div>';
+      main.parentNode.insertBefore(sec, main);
+      var inp = document.getElementById('msqi'); inp.value = q;
+      var tm = null;
+      inp.addEventListener('input', function () { q = inp.value; clearTimeout(tm); tm = setTimeout(run, 150); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { inp.blur(); run(); } });
+      document.getElementById('msqc').addEventListener('click', function () { q = ''; inp.value = ''; run(); inp.focus(); });
+      document.getElementById('msqr').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-qm]'); if (!b) return;
+        openSec(b.getAttribute('data-qm'), b.getAttribute('data-qs'));
+      });
+      if (q) run();
+    };
+    var app = document.getElementById('app'); if (!app) return;
+    new MutationObserver(mount).observe(app, { childList: true });
+    mount();
+  }
   function show(res) {
     if (!res || typeof res.html !== 'string') { fail(res && res.error); return; }
     var c = { exec: EXEC, base: BASE, key: KEY };
@@ -389,6 +504,11 @@
     if (res.title) document.title = res.title;
     try { theme(); } catch (e) { console.error(e); }
     try {
+      if (/\/Nissyo\/manual\/$/.test(location.pathname)) {
+        var ms = document.createElement('script');
+        ms.textContent = '(' + MANSEARCH.toString() + ')();';
+        document.body.appendChild(ms);
+      }
       if (/\/Nissyo\/route\/$/.test(location.pathname) && !/(^|&)page=admin/.test(location.search.slice(1))) {
         var sc = document.createElement('script');
         sc.textContent = '(' + RUNBOX.toString() + ')();';
