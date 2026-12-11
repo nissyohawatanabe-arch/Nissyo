@@ -244,6 +244,24 @@ const IMG_MAX = 4, IMG_SLOTS = [0, 1, 2, 3];
 const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 const md = function (iso) { const p = iso.split('-'); const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); return Number(p[1]) + '/' + Number(p[2]) + '（' + WEEK[d.getDay()] + '）'; };
 
+/* 12/11 追加：お知らせのLINE展開文では、URLはポータルのURL（と、マニュアルに関係するときはマニュアルのURL）だけにする */
+const lineUrlTrim = function (text) {
+  const PORTAL = 'https://nissyohawatanabe-arch.github.io/Nissyo/', MANUAL = 'https://nissyohawatanabe-arch.github.io/Nissyo/manual/';
+  const URL_RE = /https?:\/\/[^\s<>"'（）「」、。]+/g;
+  const needManual = /\/Nissyo\/manual|マニュアル/.test(text);
+  const src = String(text || '').split('\n'), out = [];
+  for (let i = 0; i < src.length; i++) {
+    const ln = src[i];
+    if (!URL_RE.test(ln)) { URL_RE.lastIndex = 0; out.push(ln); continue; }
+    URL_RE.lastIndex = 0;
+    const rest = ln.replace(URL_RE, '').replace(/[：:\s]+$/, '').trim();
+    if (rest && !/^[^：:]{0,20}[：:]\s*$/.test(ln.replace(URL_RE, '').trim())) { out.push(ln.replace(URL_RE, '').replace(/[：:]\s*$/, '').trimEnd()); continue; }
+    /* URLだけの行は消す。直前の「■見出し」だけの行も一緒に消す */
+    if (out.length && /^■/.test(out[out.length - 1].trim())) out.pop();
+  }
+  let body = out.join('\n').replace(/\n?詳しくはポータルの「情報共有・展開事項」で確認してください。\s*$/, '').replace(/\n{3,}/g, '\n\n').trim();
+  return body + '\n\n詳しくはポータルの「情報共有・展開事項」で確認してください。\n' + PORTAL + (needManual ? '\n\nマニュアル\n' + MANUAL : '');
+};
 const lineBox = function (title, text, id) {
   return '<div class="linebox"><h2>' + esc(title) + '</h2><p class="meta">下の文章をコピーして、LINEに貼り付けてください。</p>' +
     '<textarea id="' + id + '" readonly>' + esc(text) + '</textarea>' +
@@ -265,7 +283,7 @@ if (D.login) {
   let h = '';
   if (D.error) h += '<div class="err">' + esc(D.error) + '</div>';
   if (D.msg) h += '<div class="msg">' + esc(D.msg) + '</div>';
-  if (D.line) h += lineBox('LINE展開文', D.line, 'lineMain');
+  if (D.line) h += lineBox('LINE展開文', D.tab === 'notice' ? lineUrlTrim(D.line) : D.line, 'lineMain');
 
   if (D.tab === 'notice') {
     const today = new Date();
@@ -323,7 +341,7 @@ if (D.login) {
     const lineDet = function (n, k) {
       return '<details class="edit"><summary style="color:#05a648">LINE展開文を出す</summary><div class="linebox" style="margin-top:8px">' +
         '<p class="meta">下の文章をコピーして、LINEに貼り付けてください（必要なら貼り付けたあとに直してください）。</p>' +
-        '<textarea id="lineN' + k + '" readonly>' + esc(lineFor(n)) + '</textarea>' +
+        '<textarea id="lineN' + k + '" readonly>' + esc(lineUrlTrim(lineFor(n))) + '</textarea>' +
         '<button type="button" class="btn line" data-copy="lineN' + k + '">LINE展開文をコピー</button></div></details>';
     };
     h += '<section class="card"><h2>掲載中のお知らせ</h2><div class="list">' + (D.notices.length ? D.notices.map(function (n, k) {
