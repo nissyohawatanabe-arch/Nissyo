@@ -268,6 +268,8 @@ const ICONS = {
   chart:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>'
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 12/11 追加：お知らせ本文のURLを押せるリンクにする（ポータル内のページは同じ画面で、それ以外は別タブで開く） */
+const linkBody = s => esc(s).replace(/https?:\/\/[^\s<>"'（）「」、。]+/g, u => '<a href="' + u + '" target="' + (u.indexOf('nissyohawatanabe-arch.github.io/Nissyo/') >= 0 ? '_top' : '_blank') + '" rel="noopener" style="color:#002c83;text-decoration:underline;word-break:break-all">' + u + '</a>');
 const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const go = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
@@ -313,7 +315,7 @@ const openNotice = function (n) {
   box.setAttribute('aria-modal', 'true');
   box.innerHTML = '<article><div class="nvh"><span class="ntag">' + esc(n.tag) + '</span><span class="nd">' + esc(n.date) + '</span></div>' +
     '<h3>' + esc(n.title) + '</h3>' +
-    (n.body ? '<p class="nvb">' + esc(n.body) + '</p>' : '') +
+    (n.body ? '<p class="nvb">' + linkBody(n.body) + '</p>' : '') +
     (n.imgs && n.imgs.length ? '<div class="nvi">' + n.imgs.map(function (u, k) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="画像' + (k + 1) + '" loading="lazy"></a>'; }).join('') + '</div>' : '') +
     (n.url ? '<a class="nvl" href="' + esc(n.url) + '" target="_blank" rel="noopener">資料をひらく</a>' : '') +
     ackHtml(n) +
