@@ -644,10 +644,11 @@ if (D.login) {
     const draw = function () {
       const d = q('rl-d').value.replace(/-/g, '/'), c = q('rl-c').value, rt = q('rl-r').value, sc = q('rl-s').value, sh = q('rl-h').value;
       const L = R.filter(function (x) { return (!d || x.date === d) && (!c || x.car === c) && (!rt || x.route === rt) && (!sc || x.sc === sc) && (!sh || x.shift === sh); });
-      let g = 0; L.forEach(function (x) { g += Number(x.g) || 0; });
+      const noGet = function (x) { return /^KPI_/.test(x.sc || '') || /^TO_44[68]$/.test(x.route || ''); };
+      let g = 0; L.forEach(function (x) { if (!noGet(x)) g += Number(x.g) || 0; });
       q('rl-sum').textContent = '表示 ' + L.length + ' 件（全 ' + R.length + ' 件）／ 取得回数の合計 ' + g + ' 回';
       q('rl-b').innerHTML = L.length ? L.map(function (x) {
-        return '<tr><td>' + esc(x.date.slice(5)) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '—') + '</td><td>' + esc(x.sc) + '</td><td>' + esc(x.n) + '</td><td>' + (/^KPI_/.test(x.sc || '') ? '—' : '<b>' + esc(x.g) + '</b>') + '</td></tr>';
+        return '<tr><td>' + esc(x.date.slice(5)) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '—') + '</td><td>' + esc(x.sc) + '</td><td>' + esc(x.n) + '</td><td>' + (noGet(x) ? '—' : '<b>' + esc(x.g) + '</b>') + '</td></tr>';
       }).join('') : '<tr><td colspan="9" class="meta">該当する記録はありません。</td></tr>';
     };
     ['rl-d', 'rl-c', 'rl-r', 'rl-s', 'rl-h'].forEach(function (id) { q(id).addEventListener('change', draw); });

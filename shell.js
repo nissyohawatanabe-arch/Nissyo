@@ -162,7 +162,7 @@
       '#runsec .shb small{display:block;font-size:12px;font-weight:400}#runsec .shb.on{border-color:#002c83;background:#e8ecf5;color:#002c83}' +
       '#runsec .runf{display:flex;align-items:center;gap:6px 14px;margin:0 0 10px;flex-wrap:wrap;font-size:13px}#runsec .runf label{font-weight:700;color:#002c83;display:inline-flex;align-items:center;gap:6px}' +
       '#runsec input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #d9dfea;border-radius:8px;background:#fff;width:11em;max-width:100%}#runsec select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #d9dfea;border-radius:8px;background:#fff;max-width:100%}' +
-      '#runsec .runcnt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#eef1f8;font-size:14px;color:#002c83;display:flex;gap:18px;flex-wrap:wrap}#runsec .runcnt b{font-size:20px}' +
+      '#runsec .runsum{margin:8px 0 4px;font-size:13px;color:#5f6878;display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}#runsec .runsum span{padding:3px 10px;border-radius:99px;background:#f2f4f8}#runsec .runsum span.on{background:#002c83;color:#fff;font-weight:700}#runsec .runcnt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#eef1f8;font-size:14px;color:#002c83;display:flex;gap:18px;flex-wrap:wrap}#runsec .runcnt b{font-size:20px}' +
       '#runsec .runbtns{display:flex;gap:10px}#runsec .runbtns button{flex:1;min-height:56px;border-radius:14px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:17px;font-weight:900;cursor:pointer;line-height:1.3}' +
       '#runsec .runbtns button.go{background:#002c83;color:#fff}#runsec .runbtns button:disabled{opacity:.35;cursor:default}' +
       '#runsec ul{list-style:none;margin:12px 0 0;padding:0;font-size:15px}#runsec li{padding:10px 0;border-top:1px solid #eef1f8}' +
@@ -184,7 +184,7 @@
       '<div class="shrow"><button type="button" class="shb" data-sh="1直">1直<small>5:00〜15:00</small></button><button type="button" class="shb" data-sh="2直">2直<small>15:00〜25:00</small></button></div>' +
       '<div id="runbody"><div class="runf"><label>ルート<select id="runsel"></select></label><label>対象シナリオ<select id="runsc"></select></label></div>' +
       '<div class="runf" id="runoth" hidden><label>走行するルートID<input id="runoid" type="text" placeholder="例：TO_335" autocapitalize="characters" autocomplete="off"></label><label>対象シナリオ<input id="runosc" type="text" placeholder="例：SBR4-1／KPI_22／指定ルート" autocomplete="off"></label></div>' +
-      '<div class="runcnt" id="runcnt"></div>' +
+      '<div class="runsum" id="runsum"></div><div class="runcnt" id="runcnt"></div>' +
       '<div class="runbtns"><button type="button" class="go" id="runs">走行開始</button><button type="button" id="rune">走行終了</button></div>' +
       '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
     anchor.parentNode.insertBefore(sec, anchor);
@@ -230,6 +230,8 @@
       return r;
     }
     var PAIRS = [['KA_114', 'KA_113']];
+    /* 12/12 追加：東京のTO_446・TO_448もKPIと同じ扱い（走行数＝周回数だけ把握。取得回数は入れない） */
+    var COUNT_ONLY = /^TO_44[68]$/;
     var OTHER = '__other';
     function curR() { return Q('runsel').value === OTHER ? String(Q('runoid').value || '').replace(/\s/g, '').toUpperCase() : Q('runsel').value; }
     function curS() { return Q('runsc').value === OTHER ? String(Q('runosc').value || '').replace(/\s/g, '').toUpperCase() : Q('runsc').value; }
@@ -297,7 +299,12 @@
       var runs = jget(skey(), []), n = runs.length, open = n && !runs[n - 1].e, tot = 0;
       runs.forEach(function (r) { tot += r.n || 0; });
       /* KPIルートは「何周したか」だけ（取得回数は入れない）。SBR・指定ルートは今まで通り */
-      var kpi = /^KPI_/.test(curS()), U = kpi ? '周' : '回';
+      var kpi = /^KPI_/.test(curS()) || COUNT_ONLY.test(curR()), U = kpi ? '周' : '回';
+      /* この直で記録できるルートすべての記録数を並べる（2つ以上のルートを走るとき、どこまで記録したか一目で分かるように） */
+      Q('runsum').innerHTML = rs.length > 1 ? '<b>この直の記録</b>' + rs.map(function (x) {
+        var c = jget('woven_run:' + st.v + '|' + st.d + '|' + sh + '|' + x, []).length, u = (COUNT_ONLY.test(x) || (x === curR() && /^KPI_/.test(curS()))) ? '周' : '回';
+        return '<span' + (x === curR() ? ' class="on"' : '') + '>' + esc(x) + '：' + c + u + '</span>';
+      }).join('') : '';
       Q('runcnt').innerHTML = kpi ? '<span>周回数：<b>' + n + '</b> 周</span>' : '<span>走行回数：<b>' + n + '</b> 回</span><span>取得回数（合計）：<b>' + tot + '</b> 回</span>';
       Q('runs').disabled = !!open; Q('rune').disabled = !open;
       Q('runs').textContent = open ? n + U + '目 走行中' : (n ? (n + 1) + U + '目を開始' : '走行開始');
@@ -309,7 +316,7 @@
           (ask || editId === r.sid ? '' : '<button type="button" class="fx2" data-f="' + esc(r.sid) + '">時刻を訂正</button><button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
           (editId === r.sid ? '<div class="ed"><label>開始<input type="time" id="eds" value="' + esc(pad(r.s)) + '"></label>' + (r.e ? '<label>終了<input type="time" id="ede" value="' + esc(pad(r.e)) + '"></label>' : '<span style="color:#5f6878">（終了は、走行終了を押したあとに訂正できます）</span>') +
             '<div class="bt"><button type="button" class="ok2" data-sv="' + esc(r.sid) + '">訂正する</button><button type="button" class="cx no" data-en="1">やめる</button></div></div>' : '') +
-          (kpi || /^KPI_/.test(r.sc || '') ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
+          (kpi || /^KPI_/.test(r.sc || '') || COUNT_ONLY.test(curR()) ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
           (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + U + '目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
       }).join('');
       var L = Q('runlist');
