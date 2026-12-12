@@ -4,11 +4,11 @@
 <style>body{margin:0;background:#f2f4f8;font:16px/1.6 system-ui,sans-serif;color:#222}main{max-width:560px;margin:0 auto;padding:12px}
 section{background:#fff;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}h2{font-size:18px;margin:0 0 10px;color:#002c83}
 .tb{background:#fff6ea;border:2px solid #e8a33c;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px}
-.sw{display:flex;gap:8px;margin:0 0 12px}.sw button{flex:1;min-height:46px;border-radius:12px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-weight:900;cursor:pointer}.sw button.on{background:#002c83;color:#fff}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.sw button{flex:1 1 30%;min-height:46px;border-radius:12px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-weight:900;cursor:pointer}.sw button.on{background:#002c83;color:#fff}
 #log{font:12px/1.5 ui-monospace,monospace;background:#101828;color:#9fe8b0;border-radius:10px;padding:10px;white-space:pre-wrap;min-height:3em;word-break:break-all}</style></head>
 <body><main>
 <div class="tb">テスト画面です。ここで押した記録は、スプレッドシートには送られません（この端末の中だけ）。</div>
-<div class="sw"><button type="button" id="t-kpi" class="on">KPIルート（820号車）</button><button type="button" id="t-sbr">SBR・雨天ルート（809号車）</button></div>
+<div class="sw"><button type="button" id="t-kpi" class="on">KPIルート（820号車）</button><button type="button" id="t-sbr">SBR・雨天ルート（809号車）</button><button type="button" id="t-two">東京 2ルート（808号車）</button></div>
 <section><h2>ルート展開（ダミー）</h2><p style="margin:0;color:#5f6878;font-size:14px">下の「走行の開始・終了を記録する」が本物と同じ部品です。</p></section>
 <section><h2>ルートの訂正を依頼する</h2></section>
 <section><h2>送信内容（送られる予定の記録）</h2><div id="log">（まだありません）</div></section>
@@ -16,12 +16,14 @@ section{background:#fff;border-radius:16px;padding:16px;margin:0 0 14px;box-shad
 <script>
 var T='2026-12-10';
 var st={v:'820',ym:'2026-12',d:T};
-var D={'820':{},'809':{}};
+var D={'820':{},'809':{},'808':{}};
 D['820'][T]=[{l:'1・2直',t:'AI_392\n※KPIルート（KPI_22）\n距離151km／時間2時間3分'}];
 D['809'][T]=[{l:'1・2直',t:'TO_446 （ここを2周走行）\n雨天の場合は下記ルートを使用してください。\nTO_375 （SBR4-1）'}];
-var RAW={plan:{'820':{},'809':{}}};
+D['808'][T]=[{l:'1・2直',t:'TO_446 （ここを2周走行）\n上記ルートは2周走行お願いいたします。\n2周走行後は、SBRルート（下記）を走行してください。\nTO_375 （SBR4-1）'}];
+var RAW={plan:{'820':{},'809':{},'808':{}}};
 RAW.plan['820'][T]={am:{ids:['AI_392']},pm:{ids:['AI_392']}};
 RAW.plan['809'][T]={am:{ids:['TO_446']},pm:{ids:['TO_446']}};
+RAW.plan['808'][T]={am:{ids:['TO_446','TO_375']},pm:{ids:['TO_446','TO_375']}};
 RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{id:'AI_392',sbr:''}};
 (function(){var n=0;
  function run(){var self={};self.withSuccessHandler=function(f){self.ok=f;return self};self.withFailureHandler=function(f){self.ng=f;return self};
@@ -39,7 +41,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       '#runsec .shb small{display:block;font-size:12px;font-weight:400}#runsec .shb.on{border-color:#002c83;background:#e8ecf5;color:#002c83}' +
       '#runsec .runf{display:flex;align-items:center;gap:6px 14px;margin:0 0 10px;flex-wrap:wrap;font-size:13px}#runsec .runf label{font-weight:700;color:#002c83;display:inline-flex;align-items:center;gap:6px}' +
       '#runsec input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #d9dfea;border-radius:8px;background:#fff;width:11em;max-width:100%}#runsec select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #d9dfea;border-radius:8px;background:#fff;max-width:100%}' +
-      '#runsec .runcnt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#eef1f8;font-size:14px;color:#002c83;display:flex;gap:18px;flex-wrap:wrap}#runsec .runcnt b{font-size:20px}' +
+      '#runsec .runsum{margin:8px 0 4px;font-size:13px;color:#5f6878;display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}#runsec .runsum span{padding:3px 10px;border-radius:99px;background:#f2f4f8}#runsec .runsum span.on{background:#002c83;color:#fff;font-weight:700}#runsec .runcnt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#eef1f8;font-size:14px;color:#002c83;display:flex;gap:18px;flex-wrap:wrap}#runsec .runcnt b{font-size:20px}' +
       '#runsec .runbtns{display:flex;gap:10px}#runsec .runbtns button{flex:1;min-height:56px;border-radius:14px;border:2px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:17px;font-weight:900;cursor:pointer;line-height:1.3}' +
       '#runsec .runbtns button.go{background:#002c83;color:#fff}#runsec .runbtns button:disabled{opacity:.35;cursor:default}' +
       '#runsec ul{list-style:none;margin:12px 0 0;padding:0;font-size:15px}#runsec li{padding:10px 0;border-top:1px solid #eef1f8}' +
@@ -61,7 +63,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       '<div class="shrow"><button type="button" class="shb" data-sh="1直">1直<small>5:00〜15:00</small></button><button type="button" class="shb" data-sh="2直">2直<small>15:00〜25:00</small></button></div>' +
       '<div id="runbody"><div class="runf"><label>ルート<select id="runsel"></select></label><label>対象シナリオ<select id="runsc"></select></label></div>' +
       '<div class="runf" id="runoth" hidden><label>走行するルートID<input id="runoid" type="text" placeholder="例：TO_335" autocapitalize="characters" autocomplete="off"></label><label>対象シナリオ<input id="runosc" type="text" placeholder="例：SBR4-1／KPI_22／指定ルート" autocomplete="off"></label></div>' +
-      '<div class="runcnt" id="runcnt"></div>' +
+      '<div class="runsum" id="runsum"></div><div class="runcnt" id="runcnt"></div>' +
       '<div class="runbtns"><button type="button" class="go" id="runs">走行開始</button><button type="button" id="rune">走行終了</button></div>' +
       '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
     anchor.parentNode.insertBefore(sec, anchor);
@@ -97,8 +99,18 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       ((day[sh === '1直' ? 'am' : 'pm'] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); });
       /* 雨天ルートなど、案内文に書かれている他のルートも選べるようにする */
       segsFor(sh).forEach(function (sg) { (String(sg.t || '').match(/\b(?:AI|TO|KA|OS|FU|SH|HO)_\d{3}\b/g) || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); }); });
+      /* 往復で1周のルート（2つのルートを走って戻ったら1周）は、1つにまとめて数える */
+      PAIRS.forEach(function (pr) {
+        if (r.indexOf(pr[0]) >= 0 && r.indexOf(pr[1]) >= 0) {
+          r = r.filter(function (x) { return x !== pr[0] && x !== pr[1]; });
+          r.unshift(pr[0] + '+' + pr[1]);
+        }
+      });
       return r;
     }
+    var PAIRS = [['KA_114', 'KA_113']];
+    /* 12/12 追加：東京のTO_446・TO_448もKPIと同じ扱い（走行数＝周回数だけ把握。取得回数は入れない） */
+    var COUNT_ONLY = /^TO_44[68]$/;
     var OTHER = '__other';
     function curR() { return Q('runsel').value === OTHER ? String(Q('runoid').value || '').replace(/\s/g, '').toUpperCase() : Q('runsel').value; }
     function curS() { return Q('runsc').value === OTHER ? String(Q('runosc').value || '').replace(/\s/g, '').toUpperCase() : Q('runsc').value; }
@@ -121,7 +133,24 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       return { id: uid(), act: act, rid: rid, car: st.v, date: st.d, shift: shift(), route: curR(), scenario: curS(), time: hm(), now: new Date().toISOString() };
     }
 
+    /* 12/11 追加：画面を開き直したとき、この端末に残っている走行中（なければ直近）の記録の「直・ルート・シナリオ」を選び直す
+       （昼休憩のあとなどに開き直すと、直やルートが初期値に戻って記録が消えたように見えるのを防ぐ） */
+    var restored = false, want = null;
+    function restore() {
+      try {
+        var pre = 'woven_test:' + st.v + '|' + st.d + '|', best = null;
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i); if (!k || k.indexOf(pre) !== 0) continue;
+          var runs = jget(k, []); if (!runs.length) continue;
+          var last = runs[runs.length - 1], open = !last.e, t = parseInt(String(last.sid || '0'), 10) || 0, rest = k.slice(pre.length), j = rest.indexOf('|');
+          var cand = { sh: rest.slice(0, j), r: rest.slice(j + 1), sc: last.sc || '', open: open, t: t };
+          if (!best || (cand.open && !best.open) || (cand.open === best.open && cand.t > best.t)) best = cand;
+        }
+        return best;
+      } catch (e) { return null; }
+    }
     function draw() {
+      if (!restored && st.v && st.d) { restored = true; want = restore(); if (want && !manual && want.sh && want.sh !== autoShift()) manual = want.sh; }
       var sh = shift(), segsAll = (st.v && st.d && D[st.v] && D[st.v][st.d]) || [];
       var any = scenariosOf(segsAll).length && (routesFor('1直').length || routesFor('2直').length);
       sec.hidden = !(st.v && st.d && any);
@@ -129,21 +158,32 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.classList.toggle('on', b.getAttribute('data-sh') === sh); });
       var rs = routesFor(sh), sc = scenariosOf(segsFor(sh)), has = rs.length && sc.length;
       Q('runbody').hidden = !has;
-      Q('runinfo').innerHTML = st.v + '号車　' + sh + '（時刻で自動選択。違うときはボタンで切り替え）' + (has ? '' : '<br><b>この直には、SBR／KPI／指定ルートの展開がありません。</b>');
+      var hasPair = rs.some(function (x) { return x.indexOf('+') > 0; });
+      Q('runinfo').innerHTML = st.v + '号車　' + sh + '（時刻で自動選択。違うときはボタンで切り替え）' + (has ? '' : '<br><b>この直には、SBR／KPI／指定ルートの展開がありません。</b>') +
+        (hasPair ? '<br><b>KA_114（1回目走行）とKA_113（2回目走行）を走って戻ったら「1周」です。2ルートまとめて、開始・終了を1回ずつ押してください（2ルートで1周と数えます）。神奈川のKPIルートは1周のみです。終了を押したあとは、フリードライブにしてください。</b>' : '');
       if (!has) return;
       var oR = Q('runsel').value, oS = Q('runsc').value;
+      if (want && want.sh === sh) { oR = want.r; oS = want.sc; }
       Q('runsel').innerHTML = rs.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '<option value="' + OTHER + '">別のルートを走行（雨天など・入力）</option>';
+      if (want && want.sh === sh && oR && rs.indexOf(oR) < 0) { oR = OTHER; Q('runoid').value = want.r; }
       if (rs.indexOf(oR) >= 0 || oR === OTHER) Q('runsel').value = oR;
       var sc2 = sc.slice(), sb = sbrOf(Q('runsel').value); if (sb && sc2.indexOf(sb) < 0) sc2.push(sb);
       Q('runsc').innerHTML = sc2.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '<option value="' + OTHER + '">その他（入力）</option>';
+      if (want && want.sh === sh && oS && sc2.indexOf(oS) < 0) { oS = OTHER; Q('runosc').value = want.sc; }
       if (sc2.indexOf(oS) >= 0 || oS === OTHER) Q('runsc').value = oS; else if (sb) Q('runsc').value = sb;
+      if (want && want.sh === sh) want = null;
       Q('runoth').hidden = !(Q('runsel').value === OTHER || Q('runsc').value === OTHER);
       Q('runoid').parentNode.style.display = Q('runsel').value === OTHER ? '' : 'none';
       Q('runosc').parentNode.style.display = Q('runsc').value === OTHER ? '' : 'none';
       var runs = jget(skey(), []), n = runs.length, open = n && !runs[n - 1].e, tot = 0;
       runs.forEach(function (r) { tot += r.n || 0; });
       /* KPIルートは「何周したか」だけ（取得回数は入れない）。SBR・指定ルートは今まで通り */
-      var kpi = /^KPI_/.test(curS()), U = kpi ? '周' : '回';
+      var kpi = /^KPI_/.test(curS()) || COUNT_ONLY.test(curR()), U = kpi ? '周' : '回';
+      /* この直で記録できるルートすべての記録数を並べる（2つ以上のルートを走るとき、どこまで記録したか一目で分かるように） */
+      Q('runsum').innerHTML = rs.length > 1 ? '<b>この直の記録</b>' + rs.map(function (x) {
+        var c = jget('woven_test:' + st.v + '|' + st.d + '|' + sh + '|' + x, []).length, u = (COUNT_ONLY.test(x) || (x === curR() && /^KPI_/.test(curS()))) ? '周' : '回';
+        return '<span' + (x === curR() ? ' class="on"' : '') + '>' + esc(x) + '：' + c + u + '</span>';
+      }).join('') : '';
       Q('runcnt').innerHTML = kpi ? '<span>周回数：<b>' + n + '</b> 周</span>' : '<span>走行回数：<b>' + n + '</b> 回</span><span>取得回数（合計）：<b>' + tot + '</b> 回</span>';
       Q('runs').disabled = !!open; Q('rune').disabled = !open;
       Q('runs').textContent = open ? n + U + '目 走行中' : (n ? (n + 1) + U + '目を開始' : '走行開始');
@@ -155,7 +195,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
           (ask || editId === r.sid ? '' : '<button type="button" class="fx2" data-f="' + esc(r.sid) + '">時刻を訂正</button><button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
           (editId === r.sid ? '<div class="ed"><label>開始<input type="time" id="eds" value="' + esc(pad(r.s)) + '"></label>' + (r.e ? '<label>終了<input type="time" id="ede" value="' + esc(pad(r.e)) + '"></label>' : '<span style="color:#5f6878">（終了は、走行終了を押したあとに訂正できます）</span>') +
             '<div class="bt"><button type="button" class="ok2" data-sv="' + esc(r.sid) + '">訂正する</button><button type="button" class="cx no" data-en="1">やめる</button></div></div>' : '') +
-          (kpi || /^KPI_/.test(r.sc || '') ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
+          (kpi || /^KPI_/.test(r.sc || '') || COUNT_ONLY.test(curR()) ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
           (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + U + '目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
       }).join('');
       var L = Q('runlist');
@@ -169,6 +209,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       L.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-p'), 1); }; });
     }
     function pad(t) { var m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
+    /* 12/10 追加：開始・終了時刻の訂正 */
     function saveEdit(sid) {
       var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
       if (!r) { editId = null; draw(); return; }
@@ -176,8 +217,10 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       if (!s || (r.e && !e)) { msg('時刻を入れてください（例：09:30）。', 'err'); return; }
       if (s === pad(r.s) && e === pad(r.e)) { editId = null; draw(); return; }
       r.s = s; if (r.e) r.e = e; jset(skey(), runs);
-      editId = null; draw();
-      msg('時刻を訂正しました。（テスト画面のため送信はしていません）', 'ok');
+      var o = base('edit', sid); o.s = s; o.e = e; o.scenario = r.sc;
+      var q = jget(QK, []).filter(function (x) { return !(x.act === 'edit' && x.rid === sid); }); /* 未送信の古い訂正は置き換える */
+      q.push(o); jset(QK, q); editId = null; flush(); draw();
+      msg('時刻を訂正しました。', 'ok');
     }
     function bump(sid, d) {
       var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
@@ -217,6 +260,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
     draw(); flush();
   }
 RUNBOX();
-function pick(v){st.v=v;document.getElementById('t-kpi').classList.toggle('on',v==='820');document.getElementById('t-sbr').classList.toggle('on',v==='809');window.fxRefresh&&window.fxRefresh();}
-document.getElementById('t-kpi').onclick=function(){pick('820')};document.getElementById('t-sbr').onclick=function(){pick('809')};
+function pick(v){st.v=v;document.getElementById('t-kpi').classList.toggle('on',v==='820');document.getElementById('t-sbr').classList.toggle('on',v==='809');document.getElementById('t-two').classList.toggle('on',v==='808');window.fxRefresh&&window.fxRefresh();}
+document.getElementById('t-kpi').onclick=function(){pick('820')};document.getElementById('t-sbr').onclick=function(){pick('809')};document.getElementById('t-two').onclick=function(){pick('808')};
+if(/two/.test(location.hash))pick('808');
 </script></body></html>
