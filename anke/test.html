@@ -122,10 +122,10 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
       '<div id="rule" class="note"></div><button class="go" id="go" disabled>回答する</button></section>' +
       '<section><h2>自分の回答</h2><div id="my" class="dummy"></div></section>';
     $('back').onclick = function(){ msg(''); home(); };
+    $('go').onclick = submit;
     if (!cur.anon) {
     $('name').onchange = function(){ $('free').value = ''; myName = $('name').value; try { localStorage.setItem('anke_test_name', myName); } catch(e){} pick = {}; draw(); };
     $('free').oninput = function(){ if ($('free').value) $('name').value = ''; myName = $('free').value.trim(); pick = {}; draw(); };
-    $('go').onclick = submit;
     $('fix').onchange = function(){
       var n = ($('free').value.trim() || $('name').value).trim();
       if (!$('fix').checked) return;
