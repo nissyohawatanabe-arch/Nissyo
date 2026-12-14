@@ -180,7 +180,7 @@
       '#runsec .runbtns button.go{background:#002c83;color:#fff}#runsec .runbtns button:disabled{opacity:.35;cursor:default}' +
       '#runsec ul{list-style:none;margin:12px 0 0;padding:0;font-size:15px}#runsec li{padding:10px 0;border-top:1px solid #eef1f8}' +
       '#runsec .lirow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#runsec .lirow .tx{flex:1;min-width:10em}' +
-      '#runsec .gt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#333}#runsec .gt .n{min-width:2em;text-align:center;font-size:20px;font-weight:900;color:#002c83}' +
+      '#runsec .gt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#333}#runsec .gt .n{width:64px;height:40px;box-sizing:border-box;text-align:center;font:inherit;font-size:20px;font-weight:900;color:#002c83;border:1.5px solid #002c83;border-radius:10px;background:#fff;padding:0}' +
       '#runsec .gt button{width:44px;height:40px;border-radius:10px;border:1px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:22px;font-weight:900;cursor:pointer;line-height:1}' +
       '#runsec .cx{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #c8102e;background:#fff;color:#c8102e;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
       '#runsec .cx.yes{background:#c8102e;color:#fff}#runsec .cx.no{border-color:#9aa3b5;color:#5f6878}' +
@@ -329,7 +329,7 @@
           (ask || editId === r.sid ? '' : '<button type="button" class="fx2" data-f="' + esc(r.sid) + '">時刻を訂正</button><button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
           (editId === r.sid ? '<div class="ed"><label>開始<input type="time" id="eds" value="' + esc(pad(r.s)) + '"></label>' + (r.e ? '<label>終了<input type="time" id="ede" value="' + esc(pad(r.e)) + '"></label>' : '<span style="color:#5f6878">（終了は、走行終了を押したあとに訂正できます）</span>') +
             '<div class="bt"><button type="button" class="ok2" data-sv="' + esc(r.sid) + '">訂正する</button><button type="button" class="cx no" data-en="1">やめる</button></div></div>' : '') +
-          (kpi || /^KPI_/.test(r.sc || '') || COUNT_ONLY.test(curR()) ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><span class="n">' + (r.n || 0) + '</span><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
+          (kpi || /^KPI_/.test(r.sc || '') || COUNT_ONLY.test(curR()) ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><input type="text" class="n" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-i="' + esc(r.sid) + '" value="' + (r.n || 0) + '" aria-label="取得回数"><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
           (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + U + '目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
       }).join('');
       var L = Q('runlist');
@@ -341,6 +341,13 @@
       L.querySelectorAll('[data-y]').forEach(function (b) { b.onclick = function () { cancelRun(b.getAttribute('data-y')); }; });
       L.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-m'), -1); }; });
       L.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { bump(b.getAttribute('data-p'), 1); }; });
+      /* 取得回数は数字を直接入力できる（0〜99）。入力後に確定（欄を離れる／Enter） */
+      L.querySelectorAll('[data-i]').forEach(function (inp) {
+        inp.onfocus = function () { try { inp.select(); } catch (e) {} };
+        inp.oninput = function () { var v = inp.value.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\D/g, '').slice(0, 2); if (v !== inp.value) inp.value = v; };
+        inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } };
+        inp.onchange = function () { setCount(inp.getAttribute('data-i'), inp.value === '' ? null : parseInt(inp.value, 10)); };
+      });
     }
     function pad(t) { var m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
     /* 12/10 追加：開始・終了時刻の訂正 */
@@ -359,7 +366,13 @@
     function bump(sid, d) {
       var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
       if (!r) return;
-      var n = Math.max(0, (r.n || 0) + d); if (n === (r.n || 0)) return;
+      setCount(sid, (r.n || 0) + d);
+    }
+    function setCount(sid, v) {
+      var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
+      if (!r) return;
+      if (v === null || isNaN(v)) { draw(); return; } /* 空欄は元の値に戻す */
+      var n = Math.min(99, Math.max(0, v)); if (n === (r.n || 0)) { draw(); return; }
       r.n = n; jset(skey(), runs);
       var o = base('count', sid); o.n = n; o.scenario = r.sc;
       var q = jget(QK, []).filter(function (x) { return !(x.act === 'count' && x.rid === sid); }); /* 未送信の古い値は置き換える */
