@@ -110,6 +110,8 @@
         'body{padding:0 0 48px!important}.wrap{padding:16px max(16px,env(safe-area-inset-left,0px)) 0}.wrap > header:empty{display:none}' +
         'section{border-radius:16px!important}h2{font-size:18px!important;letter-spacing:0!important;text-transform:none!important;color:#002c83!important;font-weight:900!important}' }
   };
+  /* SSD管理：上にポータルへ戻るボタン */
+  THEMES.ssd = { w: 1100, pad: '12px', title: '#ttl', css: '.nsh-hero #ttl{color:#fff!important;font-size:clamp(26px,6vw,34px)!important;margin:0!important}' };
   var THEME_CSS = 'body{background:#f2f4f8!important;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif!important}' +
     '.nsh-hero{background:#002c83;color:#fff}' +
     '.nsh-hero .nsh-in{margin:0 auto;padding:14px max(4vw,14px) 18px;position:relative}' +
