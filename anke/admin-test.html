@@ -44,7 +44,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
 <div class="tb">テスト画面です。ここで作ったアンケートは、この端末のブラウザにだけ保存されます（どこにも送られません）。<br>作ったあと <a href="test.html" target="_blank">ドライバー画面のテスト</a> を開くと、ドライバーからの見え方を確認できます。</div>
 <div id="view"></div>
 </main>
-<script src="test-data.js?v=2"></script>
+<script src="test-data.js?v=3"></script>
 <script>
 (function(){
   var A = ANKE, esc = A.esc, D = A.load();
@@ -97,7 +97,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       '<div class="help">項目は日時でも、日時以外（サイズ・テーマ・拠点など）でもOKです。<b>日時</b>を入れた項目だけ、上の「締め切り」が効きます。<b>定員</b>を入れると、いっぱいになったら「満員」になります（空欄なら制限なし）。</div>' +
       '<div class="gen"><b style="width:100%;font-size:13px;color:#8a5a1c">日時の項目をまとめて作る（説明会など）</b>' +
       '<div><label>開始日</label><br><input type="date" id="g-from"></div><div><label>終了日</label><br><input type="date" id="g-to"></div>' +
-      '<div><label>時刻（カンマ区切り・「15:00-16:00」も可）</label><br><input id="g-times" value="15:00-16:00" style="width:170px"></div><div><label>定員</label><br><input id="g-cap" type="number" min="0" value="10" style="width:70px"></div>' +
+      '<div><label>時刻（カンマ区切り・「15:00-16:00」も可）</label><br><input id="g-times" value="15:00-16:00" style="width:170px"></div><div><label>定員</label><br><input id="g-cap" type="number" min="0" value="" placeholder="なし" style="width:70px"></div>' +
       '<button class="btn sub small" id="g-run">項目を作る</button></div>' +
       '<table class="it"><tr><th style="width:44%">項目名</th><th style="width:28%">日時（任意）</th><th style="width:14%">定員（任意）</th><th></th></tr><tbody id="e-items"></tbody></table>' +
       '<div class="bar"><button class="btn sub small" id="e-add">＋ 項目を追加</button></div>' +

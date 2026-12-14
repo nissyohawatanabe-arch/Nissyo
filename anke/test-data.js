@@ -1,6 +1,6 @@
 /* アンケート・申込 テスト用の共通データ（この端末のブラウザの中だけに保存。どこにも送られません） */
 (function () {
-  var KEY = 'anke_test_v2';
+  var KEY = 'anke_test_v3';
   var NAMES = ['日商 太郎', '日商 花子', '岩倉 一郎', '北島 次郎', '東京 三郎', '神奈川 四郎', '静岡 五郎', '愛知 六子', '大阪 七海', '福岡 八雲', '北海 九郎', '名古屋 十子'];
   function pad(n) { return ('0' + n).slice(-2); }
   function seed() {
@@ -8,7 +8,7 @@
     for (var i = 0; i < 6; i++) {
       var d = new Date(2026, 11, 15 + i);
       items.push({ id: 'i' + i + '0', label: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）15:00〜16:00',
-        at: '2026-12-' + pad(15 + i) + 'T15:00', cap: 10 });
+        at: '2026-12-' + pad(15 + i) + 'T15:00', cap: '' });
     }
     return {
       surveys: [

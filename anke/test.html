@@ -57,14 +57,17 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
 <div id="msg"></div>
 <div id="view"></div>
 </main>
-<script src="test-data.js?v=2"></script>
+<script src="test-data.js?v=3"></script>
 <script>
 (function(){
   var A = ANKE, esc = A.esc, D = A.load(), cur = null, pick = {};
   var $ = function(id){ return document.getElementById(id); };
-  var me = function(){ var f = $('free'), s = $('name'); return ((f && f.value.trim()) || (s && s.value) || '').trim(); };
-  var myName = '';
-  try { myName = localStorage.getItem('anke_test_name') || ''; } catch(e){}
+  var me = function(){ var fx = getFixed(); if (fx) return fx; var f = $('free'), s = $('name'); return ((f && f.value.trim()) || (s && s.value) || '').trim(); };
+  /* 名前の固定（PVTと同じ）：本番では体温・PVT結果報告で固定した名前（pvt_fixed_name）をそのまま使う。テストでは別の保存先 */
+  var FK = 'anke_test_fixed_name';
+  var getFixed = function(){ try { return localStorage.getItem(FK) || ''; } catch(e){ return ''; } };
+  var myName = getFixed();
+  try { if (!myName) myName = localStorage.getItem('anke_test_name') || ''; } catch(e){}
   function msg(t, c){ $('msg').innerHTML = t ? '<div class="msg ' + c + '">' + t + '</div>' : ''; if (t) window.scrollTo(0, 0); }
   function stLabel(sv){
     var s = A.state(sv);
@@ -105,15 +108,32 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     $('htitle').textContent = cur.title; $('hsub').textContent = stLabel(cur);
     $('view').innerHTML = '<button class="back" id="back">‹ ホームへ戻る</button>' +
       '<section><p style="margin:0">' + esc(cur.desc) + '</p></section>' +
-      '<section><h2><span class="step">1</span>名前を選ぶ</h2><select id="name"><option value="">名前を選んでください</option>' + A.NAMES.map(function(n){ return '<option' + (n === myName ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-      '<label class="l" for="free">一覧にないときは入力</label><input type="text" id="free" placeholder="例：日商 太郎" autocomplete="off"></section>' +
+      '<section><h2><span class="step">1</span>名前</h2>' +
+      '<div id="fixBox" style="display:none;align-items:center;justify-content:space-between;gap:8px;background:#eef3ff;border:2px solid #002c83;border-radius:12px;padding:10px 12px"><div><b id="fixName" style="font-size:18px;color:#002c83"></b><div style="font-size:12px;color:#5f6878">このスマホで固定しています</div></div><button class="back" id="unfix" style="margin:0;padding:4px 12px">変更</button></div>' +
+      '<div id="nameBox"><select id="name"><option value="">名前を選んでください</option>' + A.NAMES.map(function(n){ return '<option' + (n === myName ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
+      '<label class="l" for="free">一覧にないときは入力</label><input type="text" id="free" placeholder="例：日商 太郎" autocomplete="off">' +
+      '<label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="fix" style="width:20px;height:20px">このスマホで名前を固定する</label></div>' +
+      '<p class="note">一度固定すると、次からは名前を選ばずに回答できます（本番では体温・PVT結果報告で固定した名前がそのまま使われます）。</p></section>' +
       '<section><h2><span class="step">2</span>' + (cur.mode === 'multi' ? '選ぶ（複数選べます）' : '1つ選ぶ') + '</h2><div id="items"></div><div id="rule" class="note"></div><button class="go" id="go" disabled>回答する</button></section>' +
       '<section><h2>自分の回答</h2><div id="my" class="dummy"></div></section>';
     $('back').onclick = function(){ msg(''); home(); };
     $('name').onchange = function(){ $('free').value = ''; myName = $('name').value; try { localStorage.setItem('anke_test_name', myName); } catch(e){} pick = {}; draw(); };
     $('free').oninput = function(){ if ($('free').value) $('name').value = ''; myName = $('free').value.trim(); pick = {}; draw(); };
     $('go').onclick = submit;
+    $('fix').onchange = function(){
+      var n = ($('free').value.trim() || $('name').value).trim();
+      if (!$('fix').checked) return;
+      if (!n) { $('fix').checked = false; return msg('先に名前を選んでください', 'ng'); }
+      try { localStorage.setItem(FK, n); } catch(e){} myName = n; renderFix(); draw();
+    };
+    $('unfix').onclick = function(){ var f = getFixed(); try { localStorage.removeItem(FK); } catch(e){} if (f) $('name').value = A.NAMES.indexOf(f) >= 0 ? f : ''; if (f && A.NAMES.indexOf(f) < 0) $('free').value = f; $('fix').checked = false; renderFix(); draw(); };
+    renderFix();
     draw();
+  }
+  function renderFix(){
+    var f = getFixed();
+    $('fixBox').style.display = f ? 'flex' : 'none'; $('nameBox').style.display = f ? 'none' : '';
+    $('fixName').textContent = f;
   }
   function draw(){
     if (!cur) return;
