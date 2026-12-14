@@ -111,7 +111,7 @@
         'section{border-radius:16px!important}h2{font-size:18px!important;letter-spacing:0!important;text-transform:none!important;color:#002c83!important;font-weight:900!important}' }
   };
   /* SSD管理：上にポータルへ戻るボタン */
-  THEMES.ssd = { w: 1100, pad: '12px', title: '#ttl', css: '.nsh-hero #ttl{color:#fff!important;font-size:clamp(26px,6vw,34px)!important;margin:0!important}' };
+  THEMES.ssd = { plain: true };
   var THEME_CSS = 'body{background:#f2f4f8!important;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif!important}' +
     '.nsh-hero{background:#002c83;color:#fff}' +
     '.nsh-hero .nsh-in{margin:0 auto;padding:14px max(4vw,14px) 18px;position:relative}' +
@@ -129,6 +129,17 @@
     var t = THEMES[name];
     if (!t || (t.skip && t.skip())) return;
     var q = function (s) { return document.querySelector(s); };
+    if (t.plain) {
+      /* 見た目は元のまま、題名の上に「ポータルへ戻る」だけ置く */
+      var h = q('h1'), box = h && h.parentElement;
+      if (!box || q('.nsh-pback')) return;
+      var a = document.createElement('a');
+      a.className = 'nsh-pback'; a.target = '_top'; a.href = SITE;
+      a.innerHTML = '<b style="font-size:22px;line-height:1;color:#b48044">‹</b>ポータルへ戻る';
+      a.style.cssText = 'display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 10px;padding:0 16px 0 12px;border-radius:12px;background:#fff;border:2px solid #002c83;color:#002c83;font-weight:900;font-size:15px;text-decoration:none';
+      box.parentElement.insertBefore(a, box);
+      return;
+    }
     var st = document.createElement('style');
     st.textContent = THEME_CSS + (t.css || '') + (t.hide || []).map(function (s) { return s + '{display:none!important}'; }).join('');
     document.head.appendChild(st);
