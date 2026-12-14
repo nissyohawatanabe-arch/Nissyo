@@ -1,0 +1,89 @@
+
+
+/* ===== 12/14 追加：アンケート（管理者）。保存先は体温・PVTの記録ブックのシート「アンケート」「アンケート回答」
+   ドライバー側の回答は 体温・PVT結果報告 のApps Script（ankeDriverAnswer など）が同じシートに書く ===== */
+function ankeBook_() {
+  const ss = SpreadsheetApp.openById(PVT_BOOK_ID);
+  let a = ss.getSheetByName('アンケート'), b = ss.getSheetByName('アンケート回答');
+  if (!a) { a = ss.insertSheet('アンケート'); a.appendRow(['ID', 'タイトル', '受付開始', '受付終了', '公開', '設定（JSON）', '更新日時']); a.setFrozenRows(1); }
+  if (!b) { b = ss.insertSheet('アンケート回答'); b.appendRow(['回答日時', 'アンケートID', 'アンケート名', '回答者キー', '名前', '選んだ項目ID', '選んだ項目', 'コメント']); b.setFrozenRows(1); }
+  return { ss: ss, a: a, b: b };
+}
+function ankeRows_(sh) {
+  const n = sh.getLastRow(); if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, 6).getValues().map(function (r, i) { let s = null; try { s = JSON.parse(r[5]); } catch (e) {} return s ? { row: i + 2, sv: s } : null; }).filter(Boolean);
+}
+function ankeCur_(sh, sid) {
+  const n = sh.getLastRow(), out = {}; if (n < 2) return out;
+  sh.getRange(2, 1, n - 1, 8).getDisplayValues().forEach(function (r) {
+    if (sid && String(r[1]) !== String(sid)) return;
+    const k = r[1] + '|' + r[3];
+    out[k] = { sid: r[1], key: r[3], name: r[4], items: String(r[5] || '').split(',').filter(String), note: r[7], t: r[0] };
+  });
+  return out;
+}
+function ankeApiList(t) {
+  tenjoAuth_(t);
+  const B = ankeBook_(), cur = ankeCur_(B.b), cnt = {};
+  Object.keys(cur).forEach(function (k) { if (cur[k].items.length) cnt[cur[k].sid] = (cnt[cur[k].sid] || 0) + 1; });
+  return { now: Utilities.formatDate(new Date(), 'Asia/Tokyo', "yyyy-MM-dd'T'HH:mm"), sheet: B.ss.getUrl() + '#gid=' + B.b.getSheetId(),
+    surveys: ankeRows_(B.a).map(function (x) { x.sv.n = cnt[x.sv.id] || 0; return x.sv; }) };
+}
+function ankeApiSave(t, sv) {
+  tenjoAuth_(t);
+  sv = sv || {};
+  const title = String(sv.title || '').trim();
+  if (!title) throw new Error('タイトルを入れてください');
+  const items = (sv.items || []).filter(function (it) { return String(it.label || '').trim(); }).map(function (it, i) {
+    return { id: String(it.id || ('i' + Date.now() + i)).replace(/[^\w-]/g, '').slice(0, 40) || ('i' + i), label: String(it.label).trim().slice(0, 100),
+      at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(it.at || '')) ? String(it.at) : '', cap: it.cap === '' || it.cap == null ? '' : (Math.max(0, Number(it.cap) || 0) || '') };
+  });
+  if (!items.length) throw new Error('項目を1つ以上入れてください');
+  const ids = {}; items.forEach(function (it) { if (ids[it.id]) it.id = it.id + '_' + Math.random().toString(36).slice(2, 6); ids[it.id] = 1; });
+  const dt = function (s) { return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(s || '')) ? String(s) : ''; };
+  const o = { id: String(sv.id || ('s' + Date.now())).replace(/[^\w-]/g, '').slice(0, 40), title: title.slice(0, 80), desc: String(sv.desc || '').slice(0, 1000),
+    start: dt(sv.start), end: dt(sv.end), mode: sv.mode === 'multi' ? 'multi' : 'single', cut: Math.max(0, Number(sv.cut) || 0), cancel: !!sv.cancel,
+    status: sv.status === '公開' ? '公開' : '停止', anon: !!sv.anon, cm: ['任意', '必須'].indexOf(sv.cm) >= 0 ? sv.cm : 'なし', cmLabel: String(sv.cmLabel || '').slice(0, 60),
+    url: /^https?:\/\//.test(String(sv.url || '').trim()) ? String(sv.url).trim() : '', urlNote: String(sv.urlNote || '').slice(0, 300), items: items };
+  if (!o.id) o.id = 's' + Date.now();
+  if (o.start && o.end && o.start >= o.end) throw new Error('受付終了は受付開始より後にしてください');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const B = ankeBook_(), hit = ankeRows_(B.a).filter(function (x) { return x.sv.id === o.id; })[0];
+    const row = [o.id, o.title, o.start.replace('T', ' '), o.end.replace('T', ' '), o.status, JSON.stringify(o), Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm')];
+    if (hit) B.a.getRange(hit.row, 1, 1, 7).setValues([row]); else B.a.appendRow(row);
+  } finally { lock.releaseLock(); }
+  return ankeApiList(t);
+}
+function ankeApiStatus(t, id, status) {
+  tenjoAuth_(t);
+  const B = ankeBook_(), hit = ankeRows_(B.a).filter(function (x) { return x.sv.id === id; })[0];
+  if (!hit) throw new Error('アンケートが見つかりません');
+  hit.sv.status = status === '公開' ? '公開' : '停止';
+  B.a.getRange(hit.row, 5, 1, 2).setValues([[hit.sv.status, JSON.stringify(hit.sv)]]);
+  return ankeApiList(t);
+}
+/* 削除：設定の行だけ消す（回答はシート「アンケート回答」に残る） */
+function ankeApiDelete(t, id) {
+  tenjoAuth_(t);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const B = ankeBook_(), hit = ankeRows_(B.a).filter(function (x) { return x.sv.id === id; })[0];
+    if (hit) B.a.deleteRow(hit.row);
+  } finally { lock.releaseLock(); }
+  return ankeApiList(t);
+}
+function ankeApiResult(t, id) {
+  tenjoAuth_(t);
+  const B = ankeBook_(), hit = ankeRows_(B.a).filter(function (x) { return x.sv.id === id; })[0];
+  if (!hit) throw new Error('アンケートが見つかりません');
+  const cur = ankeCur_(B.b, id), ans = Object.keys(cur).map(function (k) { return cur[k]; }).filter(function (a) { return a.items.length; });
+  if (hit.sv.anon) ans.forEach(function (a) { a.key = ''; a.name = ''; });
+  let roster = [];
+  if (!hit.sv.anon) {
+    const r = B.ss.getSheetByName('名簿');
+    if (r && r.getLastRow() > 1) roster = r.getRange(2, 1, r.getLastRow() - 1, 3).getDisplayValues().filter(function (x) { return String(x[0]).trim() && String(x[2]).toUpperCase() !== 'FALSE'; }).map(function (x) { return { n: String(x[0]).trim(), base: String(x[1] || '').trim() }; });
+  }
+  return { sv: hit.sv, answers: ans, roster: roster, sheet: B.ss.getUrl() + '#gid=' + B.b.getSheetId() };
+}
+['ankeApiList', 'ankeApiSave', 'ankeApiStatus', 'ankeApiDelete', 'ankeApiResult'].forEach(function (k) { API_FUNCS[k] = function (a) { return globalThis[k].apply(null, a); }; });
