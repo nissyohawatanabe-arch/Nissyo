@@ -54,6 +54,7 @@ select,input[type=text],textarea{width:100%;box-sizing:border-box;font:inherit;f
   var FK = 'pvt_fixed_name';
   var DEV = ls.get('anke_dev'); if (!DEV) { DEV = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); ls.set('anke_dev', DEV); }
   var DATA = null, ROSTER = [], cur = null, pick = {}, tmpName = ls.get('anke_last_name');
+  var QS = new URLSearchParams(location.search), PREVIEW = QS.get('preview') ? (QS.get('id') || '') : '';
   function api(fn, arg){
     return fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: fn, args: [arg] }) }).then(function(r){ return r.json(); }).then(function(r){ if (r && r.ok) return r.result; throw new Error(r && r.error || '通信に失敗しました'); });
   }
@@ -64,7 +65,7 @@ select,input[type=text],textarea{width:100%;box-sizing:border-box;font:inherit;f
   function closeAt(sv, it){ var m = String(it.at || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return null; return new Date(new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]).getTime() - (Number(sv.cut) || 0) * 60000); }
   function itemClosed(sv, it){ var c = closeAt(sv, it); return !!c && Date.now() >= c.getTime(); }
   function load(after){
-    return api('ankeDriverList', { name: name(), dev: DEV, withRoster: !ROSTER.length }).then(function(r){
+    return api('ankeDriverList', { name: name(), dev: DEV, withRoster: !ROSTER.length, preview: PREVIEW }).then(function(r){
       DATA = r; if (r.roster && r.roster.length) ROSTER = r.roster;
       if (cur) cur = DATA.surveys.filter(function(s){ return s.id === cur.id; })[0] || null;
       after && after();
@@ -89,7 +90,8 @@ select,input[type=text],textarea{width:100%;box-sizing:border-box;font:inherit;f
     cur = DATA.surveys.filter(function(s){ return s.id === id; })[0];
     if (!cur) { msg('このアンケートは受付していません（終了した可能性があります）。', 'ng'); return home(); }
     pick = {}; msg('');
-    history.replaceState(null, '', location.pathname + '?id=' + encodeURIComponent(id));
+    history.replaceState(null, '', location.pathname + '?id=' + encodeURIComponent(id) + (PREVIEW ? '&preview=1' : ''));
+    if (cur.status === 'テスト') msg('テスト中のアンケートです（ドライバーのホームには出ていません）。ここで回答すると結果に残るので、試したあとは取り消してください。', 'ng');
     $('htitle').textContent = cur.title;
     $('view').innerHTML = '<button class="back" id="back">‹ アンケート一覧</button>' +
       (cur.desc ? '<section><p style="margin:0;white-space:pre-wrap">' + esc(cur.desc) + '</p></section>' : '') +

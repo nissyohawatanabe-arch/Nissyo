@@ -29,7 +29,7 @@ window.ankeAdmin = function (D, root) {
     '#ankeApp .err{color:#c62828;font-weight:700;font-size:13px}#ankeApp .meta2{font-size:13px;color:#5f6878}' +
     '</style>';
   function dtLabel(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return ''; var d = new Date(+m[1], +m[2] - 1, +m[3]); return (+m[2]) + '/' + (+m[3]) + '（' + '日月火水木金土'.charAt(d.getDay()) + '）' + (+m[4]) + ':' + m[5]; }
-  function state(sv, now) { if (sv.status !== '公開') return 'stop'; if (sv.start && now < sv.start) return 'before'; if (sv.end && now >= sv.end) return 'after'; return 'open'; }
+  function state(sv, now) { if (sv.status !== '公開' && sv.status !== 'テスト') return 'stop'; if (sv.start && now < sv.start) return 'before'; if (sv.end && now >= sv.end) return 'after'; return 'open'; }
   function find(id) { return L.surveys.filter(function (s) { return s.id === id; })[0]; }
 
   function list() {
@@ -40,7 +40,7 @@ window.ankeAdmin = function (D, root) {
         return '<tr><td><b>' + esc(sv.title) + '</b><div class="meta2">' + (sv.mode === 'multi' ? '複数選択' : '1つ選択') + '・項目 ' + sv.items.length + '件' + (sv.url ? '・会議URLあり' : '') +
           (sv.anon ? '・<b style="color:#8a5a1c">匿名</b>' : '') + (sv.cm && sv.cm !== 'なし' ? '・コメント' + esc(sv.cm) : '') + '</div></td>' +
           '<td>' + esc(dtLabel(sv.start) || '指定なし') + '<br>〜 ' + esc(dtLabel(sv.end) || '指定なし') + '</td>' +
-          '<td><span class="pill p-' + s + '">' + ST[s] + '</span></td><td><b>' + (sv.n || 0) + '</b> 名</td>' +
+          '<td><span class="pill p-' + s + '">' + ST[s] + '</span>' + (sv.status === 'テスト' ? '<div><span class="pill" style="background:#fff4e0;color:#b26100">テスト（ホームに出さない）</span></div><a class="meta2" href="../anke/?id=' + encodeURIComponent(sv.id) + '&preview=1" target="_blank" rel="noopener">ドライバー画面で試す ›</a>' : '') + '</td><td><b>' + (sv.n || 0) + '</b> 名</td>' +
           '<td style="white-space:nowrap"><button class="ab" data-res="' + esc(sv.id) + '">結果</button><button class="ab sub" data-ed="' + esc(sv.id) + '">編集</button>' +
           '<button class="ab sub" data-tg="' + esc(sv.id) + '">' + (sv.status === '公開' ? '停止する' : '公開する') + '</button><button class="ab red" data-del="' + esc(sv.id) + '">削除</button></td></tr>';
       }).join('') + '</table>' : '<p class="meta2">まだアンケートはありません。「＋ 新しいアンケートを作る」から作ってください。</p>');
@@ -70,10 +70,11 @@ window.ankeAdmin = function (D, root) {
       '<div><label>回答者</label><select id="e-anon"><option value="0"' + (!sv.anon ? ' selected' : '') + '>名前あり</option><option value="1"' + (sv.anon ? ' selected' : '') + '>匿名（名前を記録しない）</option></select></div>' +
       '<div><label>理由・コメント欄</label><select id="e-cm">' + ['なし', '任意', '必須'].map(function (x) { return '<option' + ((sv.cm || 'なし') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
       '<div><label>コメント欄の見出し</label><input id="e-cmlabel" value="' + esc(sv.cmLabel) + '" placeholder="例：選んだ理由・ご意見"></div>' +
-      '<div><label>公開</label><select id="e-status"><option' + (sv.status === '公開' ? ' selected' : '') + '>公開</option><option' + (sv.status !== '公開' ? ' selected' : '') + '>停止</option></select></div>' +
+      '<div><label>公開</label><select id="e-status">' + [['公開', '公開（ドライバーのホームに出す）'], ['テスト', 'テスト（URLを知っている人だけ）'], ['停止', '停止']].map(function (x) { return '<option value="' + x[0] + '"' + ((sv.status || '停止') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="wide"><label>会議のURL（任意・回答した人にだけ「会議に参加する」ボタンで表示）</label><input id="e-url" value="' + esc(sv.url) + '" placeholder="例：https://teams.microsoft.com/l/meetup-join/..."></div>' +
       '<div class="wide"><label>URLの補足（任意）</label><input id="e-urlnote" value="' + esc(sv.urlNote) + '" placeholder="例：開始10分前から入れます。マイクはミュートで参加してください。"></div>' +
       '</div>' +
+      '<div class="help"><b>公開</b>の「テスト」は、ドライバーのホームには出さず、一覧の「ドライバー画面で試す」から自分で回答を試せます。試した回答は「結果」に残るので、本番前に取り消してください。</div>' +
       '<div class="help">受付期間の外は、ドライバー画面に「受付開始前」と出て回答できません。受付終了を過ぎると、ホーム画面から自動で消えます。<b>匿名</b>にすると名前の欄が出ず、結果にも名前が出ません（同じスマホからの二重回答は防ぎます）。</div>' +
       '<h3>② 選ぶ項目</h3>' +
       '<div class="help">項目は日時でも、日時以外（サイズ・テーマ・拠点など）でもOKです。<b>日時</b>を入れた項目だけ「締め切り」が効きます。<b>定員</b>は空欄なら制限なし（人数だけ数えます）。</div>' +
