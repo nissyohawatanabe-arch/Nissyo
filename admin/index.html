@@ -569,7 +569,7 @@ if (D.login) {
 
   if (D.tab === 'pvt') {
     const P = D.pvt || [];
-    h += '<section class="card"><h2>体温・PVT結果報告</h2><p class="meta">体温37.0℃以上・見逃し回数8回以上で、まだ確認していない報告です。確認は体温・PVTの管理者ツールで「確認した」を押してください。</p>' +
+    h += '<section class="card"><h2>体温・PVT結果報告</h2><p class="meta">体温37.0℃以上・見逃し回数8回以上で、まだ確認していない報告です。PVTは、同じ勤務・報告種別でその後に合格していれば表示しません（確認も不要）。確認は体温・PVTの管理者ツールで「確認した」を押してください。</p>' +
       (P.length ? '<div class="tblw"><table class="btab"><tr><th>送信日時</th><th>勤務</th><th>号車</th><th>名前</th><th>報告種別</th><th>体温</th><th>見逃し</th><th>判定</th></tr>' +
         P.map(function (x) { return '<tr><td>' + esc(x.sent) + '</td><td>' + esc(x.workDate) + ' ' + esc(x.shift) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.type) + '</td><td style="' + (Number(x.temp) >= 37 ? 'color:#c62828;font-weight:bold' : '') + '">' + esc(x.temp || '-') + '</td><td style="' + (Number(x.miss) >= 8 ? 'color:#c62828;font-weight:bold' : '') + '">' + esc(x.miss) + '</td><td style="color:#c62828;font-weight:bold">' + esc(x.judge) + '</td></tr>'; }).join('') + '</table></div>'
         : '<p class="meta">確認が必要な報告はありません。</p>') +
