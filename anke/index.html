@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>アンケート｜ウーブン走行業務</title>
+<style>
+:root{--navy:#002c83;--gold:#b48044;--line:#d0d7e2;--sub:#5f6878}
+body{margin:0;background:#f2f4f8;font:16px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#222}
+header{background:var(--navy);color:#fff;padding:14px 16px 16px}
+header .in,main{max-width:620px;margin:0 auto}
+header a.home{display:inline-block;background:#fff;color:var(--navy);font-weight:900;font-size:14px;border-radius:10px;padding:6px 12px;text-decoration:none;margin-bottom:8px}
+header small{display:block;font-size:12px;font-weight:700;opacity:.8}
+header h1{margin:2px 0 4px;font-size:22px}
+header p{margin:0;font-size:13px;opacity:.9}
+main{padding:12px}
+section{background:#fff;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{font-size:18px;margin:0 0 10px;color:var(--navy)}
+.trow{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid #eef1f6;cursor:pointer}
+.trow:first-child{border-top:0}
+.trow .t{flex:1;font-weight:900;color:var(--navy);font-size:16px}
+.trow .ar{color:var(--gold);font-size:20px;font-weight:900}
+.pill{font-size:11px;font-weight:900;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.p-done{background:#e3f3e8;color:#1e7b3c}.p-todo{background:#fde8eb;color:#c8102e}.p-end{background:#eceef2;color:#5f6878}
+.back{display:inline-block;background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:10px;padding:6px 12px;font:inherit;font-weight:900;cursor:pointer;margin:0 0 10px}
+label.l{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+select,input[type=text],textarea{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.step{display:inline-block;background:var(--navy);color:#fff;border-radius:99px;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+.ses{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.ses.on{border-color:var(--navy);background:#eef3ff}
+.ses.full{opacity:.55;cursor:not-allowed}
+.ses input{width:22px;height:22px;flex:none;accent-color:var(--navy)}
+.ses .d{font-weight:900;color:var(--navy);font-size:16px}
+.ses .c{margin-left:auto;text-align:right;font-size:12px;color:var(--sub);white-space:nowrap}
+.ses .c b{font-size:18px;color:var(--navy)}
+.mine{display:inline-block;background:#e3f3e8;color:#1e7b3c;font-size:11px;font-weight:900;border-radius:99px;padding:1px 8px;margin-left:6px}
+.go{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--gold);color:#fff;font:inherit;font-size:19px;font-weight:900;cursor:pointer;margin-top:10px}
+.go:disabled{background:#c9b49a;cursor:default}
+.msg{border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:700;font-size:14px}
+.msg.ok{background:#e3f3e8;color:#1e7b3c;border:1px solid #9fd3b0}.msg.ng{background:#fde8eb;color:#c8102e;border:1px solid #e06a7d}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.my li{margin:4px 0}.my button{font:inherit;font-size:12px;border:1px solid #e57373;color:#c62828;background:#fff;border-radius:8px;padding:2px 8px;margin-left:6px;cursor:pointer}
+.dim{color:var(--sub);font-size:14px}
+.fix{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef3ff;border:2px solid var(--navy);border-radius:12px;padding:10px 12px}
+.busy{opacity:.6;pointer-events:none}
+</style></head>
+<body>
+<header><div class="in"><a class="home" href="../">‹ ポータルへ戻る</a><small>株式会社日商　ウーブン走行業務</small><h1 id="htitle">アンケート</h1><p id="hsub">受付中のアンケート</p></div></header>
+<main><div id="msg"></div><div id="view"><section><p class="dim">読み込み中…</p></section></div></main>
+<script>
+(function(){
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var ls = { get: function(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch(e){} }, del: function(k){ try { localStorage.removeItem(k); } catch(e){} } };
+  /* 名前の固定は 体温・PVT結果報告 と共通（pvt_fixed_name） */
+  var FK = 'pvt_fixed_name';
+  var DEV = ls.get('anke_dev'); if (!DEV) { DEV = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); ls.set('anke_dev', DEV); }
+  var DATA = null, ROSTER = [], cur = null, pick = {}, tmpName = ls.get('anke_last_name');
+  function api(fn, arg){
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: fn, args: [arg] }) }).then(function(r){ return r.json(); }).then(function(r){ if (r && r.ok) return r.result; throw new Error(r && r.error || '通信に失敗しました'); });
+  }
+  function fixed(){ return ls.get(FK).trim(); }
+  function name(){ return fixed() || tmpName || ''; }
+  function msg(t, c){ $('msg').innerHTML = t ? '<div class="msg ' + c + '">' + t + '</div>' : ''; if (t) window.scrollTo(0, 0); }
+  function fmt(s){ var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return ''; var d = new Date(+m[1], +m[2]-1, +m[3]); return (+m[2]) + '/' + (+m[3]) + '（' + '日月火水木金土'.charAt(d.getDay()) + '）' + (+m[4]) + ':' + m[5]; }
+  function closeAt(sv, it){ var m = String(it.at || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return null; return new Date(new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]).getTime() - (Number(sv.cut) || 0) * 60000); }
+  function itemClosed(sv, it){ var c = closeAt(sv, it); return !!c && Date.now() >= c.getTime(); }
+  function load(after){
+    return api('ankeDriverList', { name: name(), dev: DEV, withRoster: !ROSTER.length }).then(function(r){
+      DATA = r; if (r.roster && r.roster.length) ROSTER = r.roster;
+      if (cur) cur = DATA.surveys.filter(function(s){ return s.id === cur.id; })[0] || null;
+      after && after();
+    });
+  }
+  function apply(r){ DATA = r; if (cur) cur = DATA.surveys.filter(function(s){ return s.id === cur.id; })[0] || null; }
+
+  /* ===== 一覧 ===== */
+  function home(){
+    cur = null; pick = {}; history.replaceState(null, '', location.pathname);
+    $('htitle').textContent = 'アンケート'; $('hsub').textContent = '受付中のアンケート';
+    var L = DATA.surveys;
+    $('view').innerHTML = '<section>' + (L.length ? L.map(function(sv){
+      return '<div class="trow" data-sv="' + esc(sv.id) + '"><span class="t">' + esc(sv.title) + '</span>' +
+        (sv.state === 'before' ? '<span class="pill p-end">受付前</span>' : sv.mine ? '<span class="pill p-done">回答済み</span>' : '<span class="pill p-todo">未回答</span>') + '<span class="ar">›</span></div>';
+    }).join('') : '<p class="dim">いま受付中のアンケートはありません。</p>') + '</section>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sv]'), function(el){ el.onclick = function(){ open(el.getAttribute('data-sv')); }; });
+  }
+
+  /* ===== 回答画面 ===== */
+  function open(id){
+    cur = DATA.surveys.filter(function(s){ return s.id === id; })[0];
+    if (!cur) { msg('このアンケートは受付していません（終了した可能性があります）。', 'ng'); return home(); }
+    pick = {}; msg('');
+    history.replaceState(null, '', location.pathname + '?id=' + encodeURIComponent(id));
+    $('htitle').textContent = cur.title;
+    $('view').innerHTML = '<button class="back" id="back">‹ アンケート一覧</button>' +
+      (cur.desc ? '<section><p style="margin:0;white-space:pre-wrap">' + esc(cur.desc) + '</p></section>' : '') +
+      (cur.anon ? '<section><h2>匿名のアンケートです</h2><p style="margin:0">名前は記録されません。誰が回答したかは管理者にもわかりません。</p></section>' :
+        '<section><h2><span class="step">1</span>名前</h2>' +
+        '<div class="fix" id="fixBox" style="display:none"><div><b id="fixName" style="font-size:18px;color:#002c83"></b><div style="font-size:12px;color:#5f6878">このスマホで固定しています</div></div><button class="back" id="unfix" style="margin:0;padding:4px 12px">変更</button></div>' +
+        '<div id="nameBox"><select id="nameSel"><option value="">名前を選んでください</option>' + ROSTER.map(function(n){ return '<option' + (n === tmpName ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
+        '<label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="fix" style="width:20px;height:20px">このスマホで名前を固定する</label></div>' +
+        '<p class="note">固定した名前は、体温・PVT結果報告とほかのアンケートでも使われます。</p></section>') +
+      '<section><h2>' + (cur.anon ? '' : '<span class="step">2</span>') + (cur.mode === 'multi' ? '選ぶ（複数選べます）' : '1つ選ぶ') + '</h2><div id="items"></div>' +
+      (cur.cm && cur.cm !== 'なし' ? '<label class="l" for="cmt" style="font-weight:700;color:#002c83;font-size:14px">' + esc(cur.cmLabel || '理由・コメント') + (cur.cm === '必須' ? '<span style="color:#c8102e">（必須）</span>' : '') + '</label><textarea id="cmt" rows="3"></textarea>' : '') +
+      '<div id="rule" class="note"></div><button class="go" id="go" disabled>回答する</button></section>' +
+      '<section><h2>自分の回答</h2><div id="my" class="dim"></div></section>';
+    $('back').onclick = function(){ msg(''); home(); };
+    $('go').onclick = submit;
+    if (!cur.anon) {
+      $('nameSel').onchange = function(){ tmpName = $('nameSel').value; ls.set('anke_last_name', tmpName); pick = {}; refresh(); };
+      $('fix').onchange = function(){
+        if (!$('fix').checked) return;
+        var n = $('nameSel').value;
+        if (!n) { $('fix').checked = false; return msg('先に名前を選んでください', 'ng'); }
+        ls.set(FK, n); renderFix(); refresh();
+      };
+      $('unfix').onclick = function(){ var f = fixed(); ls.del(FK); tmpName = f; $('nameSel').value = f; $('fix').checked = false; renderFix(); };
+      renderFix();
+    }
+    draw();
+  }
+  function renderFix(){ var f = fixed(); $('fixBox').style.display = f ? 'flex' : 'none'; $('nameBox').style.display = f ? 'none' : ''; $('fixName').textContent = f; }
+  function refresh(){ $('view').classList.add('busy'); load(function(){ $('view').classList.remove('busy'); if (cur) draw(); else home(); }).catch(function(e){ $('view').classList.remove('busy'); msg(esc(e.message), 'ng'); }); }
+  function draw(){
+    if (!cur) return;
+    var n = cur.anon ? DEV : name(), st = cur.state, mine = cur.mine ? cur.mine.items : [];
+    $('items').innerHTML = cur.items.map(function(it){
+      var c = (cur.counts || {})[it.id] || 0, isMine = mine.indexOf(it.id) >= 0, ended = itemClosed(cur, it), end = ended || st !== 'open';
+      var capped = it.cap !== '' && it.cap != null && Number(it.cap) > 0, full = (capped && c >= Number(it.cap) && !isMine) || end;
+      if (full) pick[it.id] = false;
+      var cl = closeAt(cur, it), today = cl && cl.toDateString() === new Date().toDateString();
+      return '<label class="ses' + (pick[it.id] ? ' on' : '') + (full ? ' full' : '') + '" data-id="' + esc(it.id) + '">' +
+        '<input type="' + (cur.mode === 'multi' ? 'checkbox' : 'radio') + '" name="it"' + (pick[it.id] ? ' checked' : '') + (full || isMine ? ' disabled' : '') + '>' +
+        '<div><div class="d">' + esc(it.label) + (isMine ? '<span class="mine">回答済み</span>' : '') + '</div>' +
+        (!end && today ? '<div style="font-size:12px;color:#b26100;font-weight:700">本日 ' + cl.getHours() + ':' + ('0' + cl.getMinutes()).slice(-2) + ' まで受付</div>' : '') + '</div>' +
+        '<div class="c">' + (ended ? '<b style="color:#5f6878">受付終了</b>' : capped ? (c >= Number(it.cap) && !isMine ? '<b style="color:#c8102e">満員</b>' : '<b>' + c + '</b> / ' + esc(it.cap) + '名') : '<b>' + c + '</b>名') + '</div></label>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.ses'), function(el){
+      var cb = el.querySelector('input');
+      cb.onchange = function(){ if (cur.mode !== 'multi') pick = {}; pick[el.getAttribute('data-id')] = cb.checked; draw(); };
+    });
+    var rule = [];
+    if (st === 'before') rule.push('受付開始前です（' + fmt(cur.start) + 'から）。');
+    if (cur.end && st === 'open') rule.push('受付は ' + fmt(cur.end) + ' までです。');
+    if (cur.cut && cur.items.some(function(i){ return i.at; })) rule.push('日時のある項目は、開始' + cur.cut + '分前で締め切ります。');
+    if (cur.mode !== 'multi' && mine.length) rule.push('1つだけ選べるアンケートです。変えるときは下の「取り消す」を押してから選び直してください。');
+    $('rule').textContent = rule.join(' ');
+    var cnt = Object.keys(pick).filter(function(k){ return pick[k]; }).length;
+    $('go').disabled = !n || !cnt || st !== 'open' || (cur.mode !== 'multi' && mine.length > 0);
+    $('go').textContent = cnt && cur.mode === 'multi' ? '回答する（' + cnt + '件）' : '回答する';
+    $('my').className = mine.length ? 'my' : 'dim';
+    $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : mine.length ?
+      (cur.anon ? '<div class="note" style="margin:0 0 4px">このスマホからの回答です（名前は記録されていません）。</div>' : '') +
+      '<ul>' + mine.map(function(id){ var it = cur.items.filter(function(x){ return x.id === id; })[0]; return it ? '<li>' + esc(it.label) + (cur.cancel ? '<button data-c="' + esc(id) + '">取り消す</button>' : '') + '</li>' : ''; }).join('') + '</ul>' +
+      (cur.mine.note ? '<div class="note">' + esc(cur.cmLabel || 'コメント') + '：' + esc(cur.mine.note) + '</div>' : '') + urlBox()
+      : 'まだ回答していません。';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){
+      b.onclick = function(){
+        var id = b.getAttribute('data-c'), it = cur.items.filter(function(x){ return x.id === id; })[0];
+        if (!confirm(it.label + ' を取り消しますか？')) return;
+        $('view').classList.add('busy');
+        api('ankeDriverCancel', { sid: cur.id, name: name(), dev: DEV, item: id }).then(function(r){ apply(r); $('view').classList.remove('busy'); msg('取り消しました（' + esc(it.label) + '）。', 'ok'); draw(); },
+          function(e){ $('view').classList.remove('busy'); msg(esc(e.message), 'ng'); });
+      };
+    });
+  }
+  function urlBox(){
+    if (!cur.url) return '';
+    return '<div style="margin-top:10px;background:#eef3ff;border:2px solid #002c83;border-radius:12px;padding:10px 12px">' +
+      '<div style="font-weight:900;color:#002c83">会議のURL</div>' + (cur.urlNote ? '<div style="font-size:13px;margin:2px 0 6px">' + esc(cur.urlNote) + '</div>' : '') +
+      '<a href="' + esc(cur.url) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#002c83;color:#fff;font-weight:900;border-radius:10px;padding:12px;text-decoration:none">会議に参加する ›</a></div>';
+  }
+  function submit(){
+    var n = cur.anon ? DEV : name(); if (!n) return msg('名前を選んでください', 'ng');
+    var sel = cur.items.filter(function(it){ return pick[it.id]; }).map(function(it){ return it.id; });
+    if (!sel.length) return msg('選んでください', 'ng');
+    var note = $('cmt') ? $('cmt').value.trim() : '';
+    if (cur.cm === '必須' && !note && !(cur.mine && cur.mine.note)) return msg('「' + esc(cur.cmLabel || '理由・コメント') + '」を書いてください', 'ng');
+    $('go').disabled = true; $('go').textContent = '送信中…'; $('view').classList.add('busy');
+    var labels = cur.items.filter(function(it){ return sel.indexOf(it.id) >= 0; }).map(function(it){ return esc(it.label); });
+    api('ankeDriverAnswer', { sid: cur.id, name: name(), dev: DEV, items: sel, note: note }).then(function(r){
+      apply(r); pick = {}; $('view').classList.remove('busy'); if ($('cmt')) $('cmt').value = '';
+      msg((cur.anon ? '' : esc(name()) + ' さんの') + '回答を受け付けました：<br>' + labels.join('<br>') + (cur.url ? '<br>会議のURLは、下の「自分の回答」に出ています。' : ''), 'ok'); draw();
+    }, function(e){ $('view').classList.remove('busy'); msg(esc(e.message), 'ng'); refresh(); });
+  }
+  load(function(){
+    var id = new URLSearchParams(location.search).get('id');
+    if (id) open(id); else if (DATA.surveys.length === 1) open(DATA.surveys[0].id); else home();
+  }).catch(function(e){ $('view').innerHTML = '<section><p class="dim">読み込めませんでした：' + esc(e.message) + '<br>電波の良い所で開き直してください。</p></section>'; });
+  setInterval(function(){ if (cur) draw(); }, 30000);
+})();
+</script>
+</body></html>

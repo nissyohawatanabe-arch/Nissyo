@@ -161,6 +161,18 @@ button.tag:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .slist .now{font-size:12px;font-weight:900;color:#fff;background:var(--acc);border-radius:99px;padding:1px 8px}
 footer.band{padding-top:0;color:var(--sub);font-size:13px}
 @media(prefers-reduced-motion:reduce){.tag,.chev{transition:none}a.tag:hover{transform:none}}
+/* 12/14 アンケート（受付中のものだけ。1件は大きく、2件以上はタイトルだけ） */
+.ankebox{order:0;background:#fff;border:3px solid #b48044;border-radius:16px;padding:12px 16px;box-shadow:0 2px 8px rgba(180,128,68,.22)}
+@media(min-width:960px){.ankebox{margin-bottom:20px}}
+.ankebox .ah{font-size:13px;font-weight:900;color:#8a5a1c}
+.ankebox a{display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;padding:10px 0;border-top:1px solid #f0e6d8}
+.ankebox a:first-of-type{border-top:0}
+.ankebox .at{flex:1;font-weight:900;color:#002c83;font-size:17px;line-height:1.35}
+.ankebox .ap{font-size:11px;font-weight:900;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.ankebox .ap.done{background:#e3f3e8;color:#1e7b3c}.ankebox .ap.todo{background:#fde8eb;color:#c8102e}.ankebox .ap.pre{background:#eceef2;color:#5f6878}
+.ankebox .ar{color:#b48044;font-size:22px;font-weight:900}
+.ankebox .big .at{font-size:19px}.ankebox .ad{display:block;font-size:13px;color:#333;margin-top:2px;font-weight:400}
+.ankebox .ab{background:#b48044;color:#fff;font-weight:900;border-radius:10px;padding:8px 12px;white-space:nowrap;font-size:14px}
 .sst{display:inline-block;white-space:nowrap;margin-top:3px;font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px}.sst.ok{background:#e3f3ea;color:#1d7a46}.sst.bad{background:#fde8eb;color:#c8102e}
 </style>
 </head>
@@ -173,6 +185,7 @@ footer.band{padding-top:0;color:var(--sub);font-size:13px}
 
 <div class="band layout">
 <section class="a-notice">
+  <div class="ankebox" id="ankeBox" hidden></div>
   <div class="notice">
     <div class="notice-hd">
       <span class="bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
@@ -453,6 +466,30 @@ document.getElementById('board').addEventListener('click', function (e) {
   if (b) openLock(b.dataset.lock, b.dataset.title);
 });
 }
+
+/* ===== 12/14 アンケート：受付中・受付前のものをホームのいちばん上に出す（体温・PVT結果報告のApps Scriptから読む） ===== */
+(function () {
+  var box = document.getElementById('ankeBox'); if (!box) return;
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
+  var g = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  var dev = g('anke_dev'); if (!dev) { dev = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); try { localStorage.setItem('anke_dev', dev); } catch (e) {} }
+  var e2 = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'ankeDriverList', args: [{ name: g('pvt_fixed_name') || g('anke_last_name'), dev: dev }] }) })
+    .then(function (r) { return r.json(); }).then(function (r) {
+      var L = (r && r.ok && r.result && r.result.surveys) || []; if (!L.length) return;
+      var pill = function (sv) { return sv.state === 'before' ? '<span class="ap pre">受付前</span>' : sv.mine ? '<span class="ap done">回答済み</span>' : '<span class="ap todo">未回答</span>'; };
+      if (L.length === 1) {
+        var sv = L[0];
+        box.innerHTML = '<div class="ah">アンケート</div><a class="big" href="./anke/?id=' + encodeURIComponent(sv.id) + '"><span class="at">' + e2(sv.title) +
+          (sv.desc ? '<span class="ad">' + e2(String(sv.desc).split('\n')[0]).slice(0, 60) + '</span>' : '') + '</span>' + pill(sv) + '<span class="ab">' + (sv.mine ? '確認する' : '回答する') + ' ›</span></a>';
+      } else {
+        box.innerHTML = '<div class="ah">アンケート（' + L.length + '件）</div>' + L.map(function (sv) {
+          return '<a href="./anke/?id=' + encodeURIComponent(sv.id) + '"><span class="at">' + e2(sv.title) + '</span>' + pill(sv) + '<span class="ar">›</span></a>';
+        }).join('');
+      }
+      box.hidden = false;
+    }).catch(function () {});
+})();
 </script>
 </body>
 </html>
