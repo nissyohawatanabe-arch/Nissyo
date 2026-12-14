@@ -44,7 +44,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
 <div class="tb">テスト画面です。ここで作ったアンケートは、この端末のブラウザにだけ保存されます（どこにも送られません）。<br>作ったあと <a href="test.html" target="_blank">ドライバー画面のテスト</a> を開くと、ドライバーからの見え方を確認できます。</div>
 <div id="view"></div>
 </main>
-<script src="test-data.js?v=1"></script>
+<script src="test-data.js?v=2"></script>
 <script>
 (function(){
   var A = ANKE, esc = A.esc, D = A.load();
@@ -59,7 +59,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       '<table><tr><th>タイトル</th><th>受付期間</th><th>状態</th><th>回答</th><th></th></tr>' +
       D.surveys.map(function(sv){
         var s = A.state(sv), names = {}; sv.answers.forEach(function(a){ names[a.name] = 1; });
-        return '<tr><td><b>' + esc(sv.title) + '</b><div class="meta">' + (sv.mode === 'multi' ? '複数選択' : '1つ選択') + '・項目 ' + sv.items.length + '件</div></td>' +
+        return '<tr><td><b>' + esc(sv.title) + '</b><div class="meta">' + (sv.mode === 'multi' ? '複数選択' : '1つ選択') + '・項目 ' + sv.items.length + '件' + (sv.url ? '・会議URLあり' : '') + '</div></td>' +
           '<td>' + esc(A.fmt(sv.start) || '指定なし') + '<br>〜 ' + esc(A.fmt(sv.end) || '指定なし') + '</td>' +
           '<td><span class="pill p-' + s + '">' + ST[s] + '</span></td><td><b>' + Object.keys(names).length + '</b> 名</td>' +
           '<td style="white-space:nowrap"><button class="btn small" data-res="' + sv.id + '">結果</button> <button class="btn sub small" data-ed="' + sv.id + '">編集</button> ' +
@@ -88,6 +88,8 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       '<div><label>選び方</label><select id="e-mode"><option value="single"' + (sv.mode === 'single' ? ' selected' : '') + '>1つだけ選ぶ</option><option value="multi"' + (sv.mode === 'multi' ? ' selected' : '') + '>複数選べる</option></select></div>' +
       '<div><label>日時のある項目の締め切り</label><select id="e-cut">' + [0, 15, 30, 60, 120].map(function(m){ return '<option value="' + m + '"' + (Number(sv.cut) === m ? ' selected' : '') + '>' + (m ? '開始' + m + '分前まで' : '開始時刻まで') + '</option>'; }).join('') + '</select></div>' +
       '<div><label>取り消し</label><select id="e-cancel"><option value="1"' + (sv.cancel ? ' selected' : '') + '>ドライバーが取り消せる</option><option value="0"' + (!sv.cancel ? ' selected' : '') + '>取り消しできない</option></select></div>' +
+      '<div class="wide"><label>会議のURL（任意・申し込んだ人にだけ「会議に参加する」ボタンで表示）</label><input id="e-url" value="' + esc(sv.url || '') + '" placeholder="例：https://teams.microsoft.com/l/meetup-join/..."></div>' +
+      '<div class="wide"><label>URLの補足（任意）</label><input id="e-urlnote" value="' + esc(sv.urlNote || '') + '" placeholder="例：開始10分前から入れます。マイクはミュートで参加してください。"></div>' +
       '<div><label>公開</label><select id="e-status"><option' + (sv.status === '公開' ? ' selected' : '') + '>公開</option><option' + (sv.status !== '公開' ? ' selected' : '') + '>停止</option></select></div>' +
       '</div>' +
       '<div class="help">受付期間の外は、ドライバー画面に「受付開始前」「受付終了」と出て回答できません。受付終了を過ぎると、ホーム画面からも自動で消えます。</div>' +
@@ -95,7 +97,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       '<div class="help">項目は日時でも、日時以外（サイズ・テーマ・拠点など）でもOKです。<b>日時</b>を入れた項目だけ、上の「締め切り」が効きます。<b>定員</b>を入れると、いっぱいになったら「満員」になります（空欄なら制限なし）。</div>' +
       '<div class="gen"><b style="width:100%;font-size:13px;color:#8a5a1c">日時の項目をまとめて作る（説明会など）</b>' +
       '<div><label>開始日</label><br><input type="date" id="g-from"></div><div><label>終了日</label><br><input type="date" id="g-to"></div>' +
-      '<div><label>時刻（カンマ区切り）</label><br><input id="g-times" value="13:00,19:00" style="width:140px"></div><div><label>定員</label><br><input id="g-cap" type="number" min="0" value="10" style="width:70px"></div>' +
+      '<div><label>時刻（カンマ区切り・「15:00-16:00」も可）</label><br><input id="g-times" value="15:00-16:00" style="width:170px"></div><div><label>定員</label><br><input id="g-cap" type="number" min="0" value="10" style="width:70px"></div>' +
       '<button class="btn sub small" id="g-run">項目を作る</button></div>' +
       '<table class="it"><tr><th style="width:44%">項目名</th><th style="width:28%">日時（任意）</th><th style="width:14%">定員（任意）</th><th></th></tr><tbody id="e-items"></tbody></table>' +
       '<div class="bar"><button class="btn sub small" id="e-add">＋ 項目を追加</button></div>' +
@@ -120,16 +122,17 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       if (!f || !t || !ts.length) { $('e-err').textContent = '開始日・終了日・時刻を入れてください'; return; }
       var W = '日月火水木金土', d = A.dt(f + 'T00:00'), end = A.dt(t + 'T00:00'), add = [];
       for (; d <= end; d = new Date(d.getTime() + 86400000)) ts.forEach(function(tm){
-        var hm = tm.match(/^(\d{1,2}):(\d{2})$/); if (!hm) return;
+        var hm = tm.match(/^(\d{1,2}):(\d{2})(?:[-〜~ー](\d{1,2}:\d{2}))?$/); if (!hm) return;
         var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + 'T' + ('0' + hm[1]).slice(-2) + ':' + hm[2];
-        add.push({ id: 'g' + iso.replace(/\D/g, ''), label: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）' + tm + '〜', at: iso, cap: cap });
+        add.push({ id: 'g' + iso.replace(/\D/g, ''), label: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）' + hm[1] + ':' + hm[2] + '〜' + (hm[3] || ''), at: iso, cap: cap });
       });
       items = items.filter(function(it){ return it.label || it.at; }).concat(add); $('e-err').textContent = add.length + '件の項目を作りました。'; drawItems();
     };
     $('e-cancelbtn').onclick = list;
     $('e-save').onclick = function(){
       sv.title = $('e-title').value.trim(); sv.desc = $('e-desc').value.trim(); sv.start = $('e-start').value; sv.end = $('e-end').value;
-      sv.mode = $('e-mode').value; sv.cut = Number($('e-cut').value); sv.cancel = $('e-cancel').value === '1'; sv.status = $('e-status').value;
+      sv.mode = $('e-mode').value; sv.cut = Number($('e-cut').value); sv.cancel = $('e-cancel').value === '1'; sv.status = $('e-status').value; sv.url = $('e-url').value.trim(); sv.urlNote = $('e-urlnote').value.trim();
+      if (sv.url && !/^https?:\/\//.test(sv.url)) return ($('e-err').textContent = '会議のURLは https:// から始まる形で入れてください');
       sv.items = items.filter(function(it){ return String(it.label).trim(); });
       if (!sv.title) return ($('e-err').textContent = 'タイトルを入れてください');
       if (sv.items.length < 1) return ($('e-err').textContent = '項目を1つ以上入れてください');

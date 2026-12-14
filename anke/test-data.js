@@ -1,22 +1,21 @@
 /* アンケート・申込 テスト用の共通データ（この端末のブラウザの中だけに保存。どこにも送られません） */
 (function () {
-  var KEY = 'anke_test_v1';
+  var KEY = 'anke_test_v2';
   var NAMES = ['日商 太郎', '日商 花子', '岩倉 一郎', '北島 次郎', '東京 三郎', '神奈川 四郎', '静岡 五郎', '愛知 六子', '大阪 七海', '福岡 八雲', '北海 九郎', '名古屋 十子'];
   function pad(n) { return ('0' + n).slice(-2); }
   function seed() {
     var items = [], W = '日月火水木金土';
     for (var i = 0; i < 6; i++) {
       var d = new Date(2026, 11, 15 + i);
-      ['13:00', '19:00'].forEach(function (tm, k) {
-        items.push({ id: 'i' + i + k, label: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）' + tm + '〜',
-          at: '2026-12-' + pad(15 + i) + 'T' + tm, cap: 10 });
-      });
+      items.push({ id: 'i' + i + '0', label: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）15:00〜16:00',
+        at: '2026-12-' + pad(15 + i) + 'T15:00', cap: 10 });
     }
     return {
       surveys: [
-        { id: 's1', title: 'ポータル説明会 参加申込', desc: 'ポータルの使い方の説明会です。参加したい回を選んでください（複数可・各回約30分）。',
-          start: '2026-12-15T00:00', end: '2026-12-20T19:00', mode: 'multi', cut: 30, cancel: true, status: '公開', items: items,
-          answers: [{ name: '岩倉 一郎', items: ['i00'], t: '12/14 15:02' }, { name: '北島 次郎', items: ['i00', 'i21'], t: '12/14 15:10' }, { name: '大阪 七海', items: ['i11'], t: '12/14 16:40' }] },
+        { id: 's1', title: 'ポータル説明会 参加申込', desc: 'ポータルの使い方の説明会です（毎日 15:00〜16:00）。参加したい日を選んでください（複数可）。',
+          start: '2026-12-14T00:00', end: '2026-12-20T15:00', mode: 'multi', cut: 30, cancel: true, status: '公開', items: items,
+          url: 'https://teams.microsoft.com/l/meetup-join/（テスト用のダミー）', urlNote: '開始10分前から入れます。マイクはミュートで参加してください。',
+          answers: [{ name: '岩倉 一郎', items: ['i00'], t: '12/14 15:02' }, { name: '北島 次郎', items: ['i00', 'i20'], t: '12/14 15:10' }, { name: '大阪 七海', items: ['i10'], t: '12/14 16:40' }] },
         { id: 's2', title: '防寒着のサイズ確認', desc: '配布する防寒着のサイズを1つ選んでください。',
           start: '2026-12-14T00:00', end: '2026-12-21T23:59', mode: 'single', cut: 0, cancel: true, status: '公開',
           items: [{ id: 'a', label: 'S', at: '', cap: '' }, { id: 'b', label: 'M', at: '', cap: '' }, { id: 'c', label: 'L', at: '', cap: '' }, { id: 'd', label: 'XL', at: '', cap: '' }],

@@ -57,7 +57,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
 <div id="msg"></div>
 <div id="view"></div>
 </main>
-<script src="test-data.js?v=1"></script>
+<script src="test-data.js?v=2"></script>
 <script>
 (function(){
   var A = ANKE, esc = A.esc, D = A.load(), cur = null, pick = {};
@@ -144,7 +144,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     $('go').disabled = !n || !cnt || st !== 'open' || (cur.mode === 'single' && mine.length > 0);
     $('go').textContent = cnt && cur.mode === 'multi' ? '回答する（' + cnt + '件）' : '回答する';
     $('my').className = mine.length ? 'my' : 'dummy';
-    $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : mine.length ? '<ul>' + mine.map(function(id){ var it = cur.items.filter(function(x){ return x.id === id; })[0]; return it ? '<li>' + esc(it.label) + (cur.cancel ? '<button data-c="' + id + '">取り消す</button>' : '') + '</li>' : ''; }).join('') + '</ul>' : 'まだ回答していません。';
+    $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : mine.length ? '<ul>' + mine.map(function(id){ var it = cur.items.filter(function(x){ return x.id === id; })[0]; return it ? '<li>' + esc(it.label) + (cur.cancel ? '<button data-c="' + id + '">取り消す</button>' : '') + '</li>' : ''; }).join('') + '</ul>' + urlBox() : 'まだ回答していません。';
     Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){
       b.onclick = function(){
         var id = b.getAttribute('data-c'), it = cur.items.filter(function(x){ return x.id === id; })[0];
@@ -156,6 +156,15 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
         A.save(D); msg('取り消しました（' + esc(it.label) + '）。', 'ok'); draw();
       };
     });
+  }
+  /* 会議のURL（申し込んだ人にだけ表示） */
+  function urlBox(){
+    if (!cur.url) return '';
+    return '<div style="margin-top:10px;background:#eef3ff;border:2px solid #002c83;border-radius:12px;padding:10px 12px">' +
+      '<div style="font-weight:900;color:#002c83">会議のURL</div>' +
+      (cur.urlNote ? '<div style="font-size:13px;margin:2px 0 6px">' + esc(cur.urlNote) + '</div>' : '') +
+      '<a href="' + esc(cur.url) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#002c83;color:#fff;font-weight:900;border-radius:10px;padding:12px;text-decoration:none">会議に参加する ›</a>' +
+      '<div style="font-size:11px;color:#5f6878;margin-top:4px;word-break:break-all">' + esc(cur.url) + '</div></div>';
   }
   function submit(){
     var n = me(); if (!n) return msg('名前を選んでください', 'ng');
@@ -169,7 +178,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     if (!a) { a = { name: n, items: [], t: '' }; cur.answers.push(a); }
     sel.forEach(function(it){ var c = A.count(cur, it.id); if (a.items.indexOf(it.id) < 0 && (it.cap === '' || it.cap == null || c < Number(it.cap))) a.items.push(it.id); });
     a.t = A.now(); A.save(D); pick = {};
-    msg(esc(n) + ' さんの回答を受け付けました：<br>' + sel.map(function(i){ return esc(i.label); }).join('<br>'), 'ok'); draw();
+    msg(esc(n) + ' さんの回答を受け付けました：<br>' + sel.map(function(i){ return esc(i.label); }).join('<br>') + (cur.url ? '<br>会議のURLは、下の「自分の回答」に出ています。' : ''), 'ok'); draw();
   }
   home();
   setInterval(function(){ if (cur) draw(); }, 30000);
