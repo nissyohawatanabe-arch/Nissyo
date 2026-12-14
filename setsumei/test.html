@@ -39,7 +39,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
 .empty{color:var(--sub);font-size:14px}
 </style></head>
 <body>
-<header><div class="in"><small>株式会社日商　ウーブン走行業務</small><h1>ポータル説明会 参加申込</h1><p>参加したい回を選んで「参加する」を押してください。</p></div></header>
+<header><div class="in"><small>株式会社日商　ウーブン走行業務</small><h1>ポータル説明会 参加申込</h1><p>期間：12/15（火）〜12/20（日）。参加したい回を選んで「参加する」を押してください。</p></div></header>
 <main>
 <div class="tb">テスト画面です。ここで申し込んだ内容は、どこにも送られません（この端末の中だけ・再読み込みで元に戻ります）。名前・日程は仮のものです。</div>
 <div id="msg"></div>
@@ -75,8 +75,8 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
   var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
   var NAMES = ['日商 太郎','日商 花子','岩倉 一郎','北島 次郎','東京 三郎','神奈川 四郎','静岡 五郎','愛知 六子','大阪 七海','福岡 八雲','北海 九郎'];
   var W = '日月火水木金土';
-  var S = [], base = new Date(2026, 11, 14);
-  for (var i = 0; i < 7; i++) {
+  var S = [], base = new Date(2026, 11, 15);
+  for (var i = 0; i < 6; i++) {
     var d = new Date(base.getTime() + i * 86400000), md = (d.getMonth()+1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）';
     S.push({ id: 'S' + i + 'a', day: md, time: '13:00〜13:30', cap: 10, who: [], start: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 13, 0) });
     S.push({ id: 'S' + i + 'b', day: md, time: '19:00〜19:30', cap: 10, who: [], start: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19, 0) });
