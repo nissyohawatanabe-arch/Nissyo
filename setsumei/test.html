@@ -55,7 +55,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
 <section>
   <h2><span class="step">2</span>参加する回を選ぶ（複数選べます）</h2>
   <div id="sessions"></div>
-  <p class="note">日時・定員（各回10名）は仮です。定員に達した回は選べません。</p>
+  <p class="note">当日の受付は<b>各回の開始30分前まで</b>です（13:00の回は12:30、19:00の回は18:30で締め切り）。日時・定員（各回10名）は仮です。定員に達した回・受付が終わった回は選べません。</p>
   <button class="go" id="go" disabled>参加する</button>
 </section>
 
@@ -78,24 +78,32 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
   var S = [], base = new Date(2026, 11, 14);
   for (var i = 0; i < 7; i++) {
     var d = new Date(base.getTime() + i * 86400000), md = (d.getMonth()+1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）';
-    S.push({ id: 'S' + i + 'a', day: md, time: '13:00〜13:30', cap: 10, who: [] });
-    S.push({ id: 'S' + i + 'b', day: md, time: '19:00〜19:30', cap: 10, who: [] });
+    S.push({ id: 'S' + i + 'a', day: md, time: '13:00〜13:30', cap: 10, who: [], start: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 13, 0) });
+    S.push({ id: 'S' + i + 'b', day: md, time: '19:00〜19:30', cap: 10, who: [], start: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19, 0) });
   }
   // 表示イメージ用に少し参加者を入れておく
   S[0].who = ['岩倉 一郎','北島 次郎']; S[3].who = ['東京 三郎']; S[5].who = ['大阪 七海','福岡 八雲','北海 九郎'];
   S[8].who = NAMES.slice(0, 10); // 満員の例
   var pick = {};
   $('name').innerHTML += NAMES.map(function(n){ return '<option>' + esc(n) + '</option>'; }).join('');
+  /* 当日の受付は開始30分前まで */
+  var CUT = 30 * 60000;
+  function closeAt(s){ return new Date(s.start.getTime() - CUT); }
+  function closed(s){ return Date.now() >= closeAt(s).getTime(); }
+  function hm(d){ return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function isToday(d){ var n = new Date(); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate(); }
   function me(){ return ($('free').value.trim() || $('name').value).trim(); }
   function msg(t, c){ $('msg').innerHTML = t ? '<div class="msg ' + c + '">' + t + '</div>' : ''; if (t) window.scrollTo(0, 0); }
   function draw(){
     var n = me();
     $('sessions').innerHTML = S.map(function(s){
-      var mine = n && s.who.indexOf(n) >= 0, full = s.who.length >= s.cap && !mine;
+      var mine = n && s.who.indexOf(n) >= 0, end = closed(s), full = (s.who.length >= s.cap && !mine) || end;
+      if (end) pick[s.id] = false;
       return '<label class="ses' + (pick[s.id] ? ' on' : '') + (full ? ' full' : '') + '" data-id="' + s.id + '">' +
         '<input type="checkbox"' + (pick[s.id] ? ' checked' : '') + (full || mine ? ' disabled' : '') + '>' +
-        '<div><div class="d">' + s.day + '</div><div class="t">' + s.time + (mine ? '<span class="mine">申込済み</span>' : '') + '</div></div>' +
-        '<div class="c">' + (full ? '<b style="color:#c8102e">満員</b>' : '参加 <b>' + s.who.length + '</b> / ' + s.cap + '名') + '</div></label>';
+        '<div><div class="d">' + s.day + '</div><div class="t">' + s.time + (mine ? '<span class="mine">申込済み</span>' : '') + '</div>' +
+        (!end && isToday(s.start) ? '<div style="font-size:12px;color:#b26100;font-weight:700">本日 ' + hm(closeAt(s)) + ' まで受付</div>' : '') + '</div>' +
+        '<div class="c">' + (end ? '<b style="color:#5f6878">受付終了</b>' : full ? '<b style="color:#c8102e">満員</b>' : '参加 <b>' + s.who.length + '</b> / ' + s.cap + '名') + '</div></label>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('.ses'), function(el){
       var cb = el.querySelector('input');
@@ -109,6 +117,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : my.length ? '<b>' + esc(n) + '</b> さんの申込：<ul>' + my.map(function(s){ return '<li>' + s.day + ' ' + s.time + '<button data-c="' + s.id + '">取り消す</button></li>'; }).join('') + '</ul>' : 'まだ申し込んでいません。';
     Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){
       b.onclick = function(){ var s = S.filter(function(x){ return x.id === b.getAttribute('data-c'); })[0];
+        if (closed(s)) return msg('受付終了後（開始30分前以降）は取り消せません。管理者に連絡してください。', 'ng');
         if (!confirm(s.day + ' ' + s.time + ' の申込を取り消しますか？')) return;
         s.who = s.who.filter(function(x){ return x !== n; }); msg('取り消しました（' + s.day + ' ' + s.time + '）。', 'ok'); draw(); };
     });
@@ -123,12 +132,15 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     var n = me(); if (!n) return msg('名前を選んでください', 'ng');
     var ss = S.filter(function(s){ return pick[s.id]; });
     if (!ss.length) return msg('参加する回を選んでください', 'ng');
+    var late = ss.filter(closed);
+    if (late.length) { pick = {}; draw(); return msg('受付が終了した回があります（開始30分前で締め切り）：<br>' + late.map(function(s){ return s.day + ' ' + s.time; }).join('<br>') + '<br>もう一度選び直してください。', 'ng'); }
     ss.forEach(function(s){ if (s.who.indexOf(n) < 0 && s.who.length < s.cap) s.who.push(n); });
     pick = {};
     msg(esc(n) + ' さんの参加を受け付けました：<br>' + ss.map(function(s){ return s.day + ' ' + s.time; }).join('<br>') + '<br><span style="font-weight:400">（本番では、申込内容が管理者サイトに一覧で出る想定です）</span>', 'ok');
     draw();
   };
   draw();
+  setInterval(draw, 30000); // 時間がたつと自動で「受付終了」に切り替わる
 })();
 </script>
 </body></html>
