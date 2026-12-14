@@ -44,7 +44,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
 <div class="tb">テスト画面です。ここで作ったアンケートは、この端末のブラウザにだけ保存されます（どこにも送られません）。<br>作ったあと <a href="test.html" target="_blank">ドライバー画面のテスト</a> を開くと、ドライバーからの見え方を確認できます。</div>
 <div id="view"></div>
 </main>
-<script src="test-data.js?v=3"></script>
+<script src="test-data.js?v=4"></script>
 <script>
 (function(){
   var A = ANKE, esc = A.esc, D = A.load();
@@ -59,7 +59,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       '<table><tr><th>タイトル</th><th>受付期間</th><th>状態</th><th>回答</th><th></th></tr>' +
       D.surveys.map(function(sv){
         var s = A.state(sv), names = {}; sv.answers.forEach(function(a){ names[a.name] = 1; });
-        return '<tr><td><b>' + esc(sv.title) + '</b><div class="meta">' + (sv.mode === 'multi' ? '複数選択' : '1つ選択') + '・項目 ' + sv.items.length + '件' + (sv.url ? '・会議URLあり' : '') + '</div></td>' +
+        return '<tr><td><b>' + esc(sv.title) + '</b><div class="meta">' + (sv.mode === 'multi' ? '複数選択' : '1つ選択') + '・項目 ' + sv.items.length + '件' + (sv.url ? '・会議URLあり' : '') + (sv.anon ? '・<b style="color:#8a5a1c">匿名</b>' : '') + (sv.cm && sv.cm !== 'なし' ? '・コメント' + sv.cm : '') + '</div></td>' +
           '<td>' + esc(A.fmt(sv.start) || '指定なし') + '<br>〜 ' + esc(A.fmt(sv.end) || '指定なし') + '</td>' +
           '<td><span class="pill p-' + s + '">' + ST[s] + '</span></td><td><b>' + Object.keys(names).length + '</b> 名</td>' +
           '<td style="white-space:nowrap"><button class="btn small" data-res="' + sv.id + '">結果</button> <button class="btn sub small" data-ed="' + sv.id + '">編集</button> ' +
@@ -90,8 +90,12 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       '<div><label>取り消し</label><select id="e-cancel"><option value="1"' + (sv.cancel ? ' selected' : '') + '>ドライバーが取り消せる</option><option value="0"' + (!sv.cancel ? ' selected' : '') + '>取り消しできない</option></select></div>' +
       '<div class="wide"><label>会議のURL（任意・申し込んだ人にだけ「会議に参加する」ボタンで表示）</label><input id="e-url" value="' + esc(sv.url || '') + '" placeholder="例：https://teams.microsoft.com/l/meetup-join/..."></div>' +
       '<div class="wide"><label>URLの補足（任意）</label><input id="e-urlnote" value="' + esc(sv.urlNote || '') + '" placeholder="例：開始10分前から入れます。マイクはミュートで参加してください。"></div>' +
+      '<div><label>回答者</label><select id="e-anon"><option value="0"' + (!sv.anon ? ' selected' : '') + '>名前あり</option><option value="1"' + (sv.anon ? ' selected' : '') + '>匿名（名前を記録しない）</option></select></div>' +
+      '<div><label>理由・コメント欄</label><select id="e-cm">' + ['なし', '任意', '必須'].map(function(x){ return '<option' + ((sv.cm || 'なし') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>コメント欄の見出し</label><input id="e-cmlabel" value="' + esc(sv.cmLabel || '') + '" placeholder="例：選んだ理由・ご意見"></div>' +
       '<div><label>公開</label><select id="e-status"><option' + (sv.status === '公開' ? ' selected' : '') + '>公開</option><option' + (sv.status !== '公開' ? ' selected' : '') + '>停止</option></select></div>' +
       '</div>' +
+      '<div class="help"><b>匿名</b>にすると、ドライバー画面に名前の欄が出ず、結果にも名前が出ません（人数とコメントだけがわかります。同じスマホからの二重回答は防ぎます）。<b>理由・コメント欄</b>を「任意」「必須」にすると、回答時に文章を書く欄が出ます。</div>' +
       '<div class="help">受付期間の外は、ドライバー画面に「受付開始前」「受付終了」と出て回答できません。受付終了を過ぎると、ホーム画面からも自動で消えます。</div>' +
       '<h3>② 選ぶ項目</h3>' +
       '<div class="help">項目は日時でも、日時以外（サイズ・テーマ・拠点など）でもOKです。<b>日時</b>を入れた項目だけ、上の「締め切り」が効きます。<b>定員</b>を入れると、いっぱいになったら「満員」になります（空欄なら制限なし）。</div>' +
@@ -132,6 +136,7 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
     $('e-save').onclick = function(){
       sv.title = $('e-title').value.trim(); sv.desc = $('e-desc').value.trim(); sv.start = $('e-start').value; sv.end = $('e-end').value;
       sv.mode = $('e-mode').value; sv.cut = Number($('e-cut').value); sv.cancel = $('e-cancel').value === '1'; sv.status = $('e-status').value; sv.url = $('e-url').value.trim(); sv.urlNote = $('e-urlnote').value.trim();
+      sv.anon = $('e-anon').value === '1'; sv.cm = $('e-cm').value; sv.cmLabel = $('e-cmlabel').value.trim();
       if (sv.url && !/^https?:\/\//.test(sv.url)) return ($('e-err').textContent = '会議のURLは https:// から始まる形で入れてください');
       sv.items = items.filter(function(it){ return String(it.label).trim(); });
       if (!sv.title) return ($('e-err').textContent = 'タイトルを入れてください');
@@ -152,12 +157,12 @@ th{background:#e8eef9;color:var(--navy);font-size:13px}
       '<h2 style="margin-top:10px">' + esc(sv.title) + '</h2><p class="meta">受付 ' + esc(A.fmt(sv.start) || '指定なし') + ' 〜 ' + esc(A.fmt(sv.end) || '指定なし') + '　／　回答 <b>' + Object.keys(names).length + '</b> 名</p>' +
       '<h3>項目ごとの人数</h3><table class="res"><tr><th>項目</th><th>人数</th><th>回答した人</th></tr>' +
       sv.items.map(function(it){
-        var who = sv.answers.filter(function(a){ return a.items.indexOf(it.id) >= 0; }).map(function(a){ return esc(a.name); });
-        return '<tr><td>' + esc(it.label) + (A.itemClosed(sv, it) ? ' <span class="pill p-after">締切</span>' : '') + '</td><td><b>' + who.length + '</b>' + (it.cap !== '' && it.cap != null ? ' / ' + esc(it.cap) : '') + '</td><td>' + (who.join('、') || '<span class="meta">—</span>') + '</td></tr>';
+        var who = sv.answers.filter(function(a){ return a.items.indexOf(it.id) >= 0; }).map(function(a){ return sv.anon ? '' : esc(a.name); });
+        return '<tr><td>' + esc(it.label) + (A.itemClosed(sv, it) ? ' <span class="pill p-after">締切</span>' : '') + '</td><td><b>' + who.length + '</b>' + (it.cap !== '' && it.cap != null ? ' / ' + esc(it.cap) : '') + '</td><td>' + (sv.anon ? '<span class="meta">（匿名）</span>' : (who.join('、') || '<span class="meta">—</span>')) + '</td></tr>';
       }).join('') + '</table>' +
-      '<h3>回答一覧（新しい順）</h3><table><tr><th>回答日時</th><th>名前</th><th>選んだ項目</th></tr>' +
-      sv.answers.slice().reverse().map(function(a){ return '<tr><td>' + esc(a.t) + '</td><td>' + esc(a.name) + '</td><td>' + a.items.map(function(x){ var it = sv.items.filter(function(i){ return i.id === x; })[0]; return it ? esc(it.label) : ''; }).join('、') + '</td></tr>'; }).join('') + '</table>' +
-      '<h3>まだ回答していない人（' + not.length + '名）</h3><p>' + (not.map(esc).join('、') || '全員回答済みです') + '</p>' +
+      '<h3>回答一覧（新しい順）</h3><table><tr><th>回答日時</th>' + (sv.anon ? '' : '<th>名前</th>') + '<th>選んだ項目</th>' + (sv.cm && sv.cm !== 'なし' ? '<th>' + esc(sv.cmLabel || '理由・コメント') + '</th>' : '') + '</tr>' +
+      sv.answers.slice().reverse().map(function(a){ return '<tr><td>' + esc(a.t) + '</td>' + (sv.anon ? '' : '<td>' + esc(a.name) + '</td>') + '<td>' + a.items.map(function(x){ var it = sv.items.filter(function(i){ return i.id === x; })[0]; return it ? esc(it.label) : ''; }).join('、') + '</td>' + (sv.cm && sv.cm !== 'なし' ? '<td>' + esc(a.note || '') + '</td>' : '') + '</tr>'; }).join('') + '</table>' +
+      (sv.anon ? '<h3>まだ回答していない人</h3><p class="meta">匿名のアンケートのため、誰が回答したか・していないかはわかりません。</p>' : '<h3>まだ回答していない人（' + not.length + '名）</h3><p>' + (not.map(esc).join('、') || '全員回答済みです') + '</p>') +
       '<p class="meta">本番では、メンバー表の全員から未回答の人を出し、拠点でしぼり込めるようにします。回答はスプレッドシートにも1行ずつ記録されます。</p></div>';
     $('r-back').onclick = list;
   }

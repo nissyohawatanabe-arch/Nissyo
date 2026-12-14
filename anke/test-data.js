@@ -1,6 +1,6 @@
 /* アンケート・申込 テスト用の共通データ（この端末のブラウザの中だけに保存。どこにも送られません） */
 (function () {
-  var KEY = 'anke_test_v3';
+  var KEY = 'anke_test_v4';
   var NAMES = ['日商 太郎', '日商 花子', '岩倉 一郎', '北島 次郎', '東京 三郎', '神奈川 四郎', '静岡 五郎', '愛知 六子', '大阪 七海', '福岡 八雲', '北海 九郎', '名古屋 十子'];
   function pad(n) { return ('0' + n).slice(-2); }
   function seed() {
@@ -19,7 +19,11 @@
         { id: 's2', title: '防寒着のサイズ確認', desc: '配布する防寒着のサイズを1つ選んでください。',
           start: '2026-12-14T00:00', end: '2026-12-21T23:59', mode: 'single', cut: 0, cancel: true, status: '公開',
           items: [{ id: 'a', label: 'S', at: '', cap: '' }, { id: 'b', label: 'M', at: '', cap: '' }, { id: 'c', label: 'L', at: '', cap: '' }, { id: 'd', label: 'XL', at: '', cap: '' }],
-          answers: [{ name: '東京 三郎', items: ['c'], t: '12/14 14:20' }] }
+          cm: '任意', cmLabel: 'ひとこと（任意）', answers: [{ name: '東京 三郎', items: ['c'], t: '12/14 14:20', note: '厚着するので大きめ希望' }] },
+        { id: 's3', title: 'ポータルの使いやすさ（匿名）', desc: 'ポータルの使いやすさを教えてください。名前は記録されません。',
+          start: '2026-12-14T00:00', end: '2026-12-21T23:59', mode: 'single', cut: 0, cancel: true, status: '公開', anon: true, cm: '必須', cmLabel: 'そう思う理由・ご意見',
+          items: [{ id: 'v5', label: '5：とても使いやすい', at: '', cap: '' }, { id: 'v4', label: '4：使いやすい', at: '', cap: '' }, { id: 'v3', label: '3：ふつう', at: '', cap: '' }, { id: 'v2', label: '2：使いにくい', at: '', cap: '' }, { id: 'v1', label: '1：とても使いにくい', at: '', cap: '' }],
+          answers: [{ name: 'dev:x1', anon: true, items: ['v4'], t: '12/14 14:30', note: 'LINEより報告が楽になった' }, { name: 'dev:x2', anon: true, items: ['v2'], t: '12/14 14:41', note: 'PVTの画像を付けるのが分かりにくい' }] }
       ]
     };
   }

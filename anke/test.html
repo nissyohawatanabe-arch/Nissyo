@@ -57,11 +57,14 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
 <div id="msg"></div>
 <div id="view"></div>
 </main>
-<script src="test-data.js?v=3"></script>
+<script src="test-data.js?v=4"></script>
 <script>
 (function(){
   var A = ANKE, esc = A.esc, D = A.load(), cur = null, pick = {};
   var $ = function(id){ return document.getElementById(id); };
+  var DEV = ''; try { DEV = localStorage.getItem('anke_test_dev') || ''; if (!DEV) { DEV = Math.random().toString(36).slice(2, 10); localStorage.setItem('anke_test_dev', DEV); } } catch(e){}
+  /* 回答者のキー：匿名のアンケートは名前ではなく「このスマホ」で区別する（名前は記録しない） */
+  var ident = function(sv){ sv = sv || cur; return sv && sv.anon ? 'dev:' + DEV : me(); };
   var me = function(){ var fx = getFixed(); if (fx) return fx; var f = $('free'), s = $('name'); return ((f && f.value.trim()) || (s && s.value) || '').trim(); };
   /* 名前の固定（PVTと同じ）：本番では体温・PVT結果報告で固定した名前（pvt_fixed_name）をそのまま使う。テストでは別の保存先 */
   var FK = 'anke_test_fixed_name';
@@ -76,7 +79,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     if (s === 'stop') return '停止中';
     return A.fmt(sv.end) ? A.fmt(sv.end) + ' まで受付' : '受付中';
   }
-  function answered(sv){ return myName && sv.answers.some(function(a){ return a.name === myName && a.items.length; }); }
+  function answered(sv){ var k = sv.anon ? 'dev:' + DEV : myName; return k && sv.answers.some(function(a){ return a.name === k && a.items.length; }); }
   function visible(){ return D.surveys.filter(function(sv){ var s = A.state(sv); return s === 'open' || s === 'before'; }); }
 
   /* ===== ホーム画面 ===== */
@@ -108,15 +111,18 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     $('htitle').textContent = cur.title; $('hsub').textContent = stLabel(cur);
     $('view').innerHTML = '<button class="back" id="back">‹ ホームへ戻る</button>' +
       '<section><p style="margin:0">' + esc(cur.desc) + '</p></section>' +
-      '<section><h2><span class="step">1</span>名前</h2>' +
+      (cur.anon ? '<section><h2>匿名のアンケートです</h2><p style="margin:0">名前は記録されません。誰が回答したかは管理者にもわかりません。</p></section>' : '<section><h2><span class="step">1</span>名前</h2>' +
       '<div id="fixBox" style="display:none;align-items:center;justify-content:space-between;gap:8px;background:#eef3ff;border:2px solid #002c83;border-radius:12px;padding:10px 12px"><div><b id="fixName" style="font-size:18px;color:#002c83"></b><div style="font-size:12px;color:#5f6878">このスマホで固定しています</div></div><button class="back" id="unfix" style="margin:0;padding:4px 12px">変更</button></div>' +
       '<div id="nameBox"><select id="name"><option value="">名前を選んでください</option>' + A.NAMES.map(function(n){ return '<option' + (n === myName ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
       '<label class="l" for="free">一覧にないときは入力</label><input type="text" id="free" placeholder="例：日商 太郎" autocomplete="off">' +
       '<label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="fix" style="width:20px;height:20px">このスマホで名前を固定する</label></div>' +
-      '<p class="note">一度固定すると、次からは名前を選ばずに回答できます（本番では体温・PVT結果報告で固定した名前がそのまま使われます）。</p></section>' +
-      '<section><h2><span class="step">2</span>' + (cur.mode === 'multi' ? '選ぶ（複数選べます）' : '1つ選ぶ') + '</h2><div id="items"></div><div id="rule" class="note"></div><button class="go" id="go" disabled>回答する</button></section>' +
+      '<p class="note">一度固定すると、次からは名前を選ばずに回答できます（本番では体温・PVT結果報告で固定した名前がそのまま使われます）。</p></section>') +
+      '<section><h2>' + (cur.anon ? '' : '<span class="step">2</span>') + (cur.mode === 'multi' ? '選ぶ（複数選べます）' : '1つ選ぶ') + '</h2><div id="items"></div>' +
+      (cur.cm && cur.cm !== 'なし' ? '<label class="l" for="cmt" style="font-weight:700;color:#002c83;font-size:14px">' + esc(cur.cmLabel || '理由・コメント') + (cur.cm === '必須' ? '<span style="color:#c8102e">（必須）</span>' : '') + '</label><textarea id="cmt" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid #d0d7e2;border-radius:10px"></textarea>' : '') +
+      '<div id="rule" class="note"></div><button class="go" id="go" disabled>回答する</button></section>' +
       '<section><h2>自分の回答</h2><div id="my" class="dummy"></div></section>';
     $('back').onclick = function(){ msg(''); home(); };
+    if (!cur.anon) {
     $('name').onchange = function(){ $('free').value = ''; myName = $('name').value; try { localStorage.setItem('anke_test_name', myName); } catch(e){} pick = {}; draw(); };
     $('free').oninput = function(){ if ($('free').value) $('name').value = ''; myName = $('free').value.trim(); pick = {}; draw(); };
     $('go').onclick = submit;
@@ -128,6 +134,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     };
     $('unfix').onclick = function(){ var f = getFixed(); try { localStorage.removeItem(FK); } catch(e){} if (f) $('name').value = A.NAMES.indexOf(f) >= 0 ? f : ''; if (f && A.NAMES.indexOf(f) < 0) $('free').value = f; $('fix').checked = false; renderFix(); draw(); };
     renderFix();
+    }
     draw();
   }
   function renderFix(){
@@ -137,7 +144,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
   }
   function draw(){
     if (!cur) return;
-    var n = me(), st = A.state(cur), mineA = cur.answers.filter(function(a){ return a.name === n; })[0], mine = mineA ? mineA.items : [];
+    var n = ident(), st = A.state(cur), mineA = cur.answers.filter(function(a){ return a.name === n; })[0], mine = mineA ? mineA.items : [];
     $('items').innerHTML = cur.items.map(function(it){
       var c = A.count(cur, it.id), isMine = mine.indexOf(it.id) >= 0, end = A.itemClosed(cur, it) || st !== 'open';
       var full = (it.cap !== '' && it.cap != null && c >= Number(it.cap) && !isMine) || end;
@@ -164,7 +171,7 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     $('go').disabled = !n || !cnt || st !== 'open' || (cur.mode === 'single' && mine.length > 0);
     $('go').textContent = cnt && cur.mode === 'multi' ? '回答する（' + cnt + '件）' : '回答する';
     $('my').className = mine.length ? 'my' : 'dummy';
-    $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : mine.length ? '<ul>' + mine.map(function(id){ var it = cur.items.filter(function(x){ return x.id === id; })[0]; return it ? '<li>' + esc(it.label) + (cur.cancel ? '<button data-c="' + id + '">取り消す</button>' : '') + '</li>' : ''; }).join('') + '</ul>' + urlBox() : 'まだ回答していません。';
+    $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : mine.length ? (cur.anon ? '<div class="note" style="margin:0 0 4px">このスマホからの回答です（名前は記録されていません）。</div>' : '') + '<ul>' + mine.map(function(id){ var it = cur.items.filter(function(x){ return x.id === id; })[0]; return it ? '<li>' + esc(it.label) + (cur.cancel ? '<button data-c="' + id + '">取り消す</button>' : '') + '</li>' : ''; }).join('') + '</ul>' + (mineA && mineA.note ? '<div class="note">' + esc(cur.cmLabel || 'コメント') + '：' + esc(mineA.note) + '</div>' : '') + urlBox() : 'まだ回答していません。';
     Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){
       b.onclick = function(){
         var id = b.getAttribute('data-c'), it = cur.items.filter(function(x){ return x.id === id; })[0];
@@ -187,7 +194,9 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
       '<div style="font-size:11px;color:#5f6878;margin-top:4px;word-break:break-all">' + esc(cur.url) + '</div></div>';
   }
   function submit(){
-    var n = me(); if (!n) return msg('名前を選んでください', 'ng');
+    var n = ident(); if (!n) return msg('名前を選んでください', 'ng');
+    var note = $('cmt') ? $('cmt').value.trim() : '';
+    if (cur.cm === '必須' && !note) return msg('「' + esc(cur.cmLabel || '理由・コメント') + '」を書いてください', 'ng');
     D = A.load(); cur = D.surveys.filter(function(s){ return s.id === cur.id; })[0];
     if (A.state(cur) !== 'open') { draw(); return msg('いまは受付していません。', 'ng'); }
     var sel = cur.items.filter(function(it){ return pick[it.id]; });
@@ -195,10 +204,12 @@ select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:
     var late = sel.filter(function(it){ return A.itemClosed(cur, it); });
     if (late.length) { pick = {}; draw(); return msg('受付が終了した項目があります：' + late.map(function(i){ return esc(i.label); }).join('、'), 'ng'); }
     var a = cur.answers.filter(function(x){ return x.name === n; })[0];
-    if (!a) { a = { name: n, items: [], t: '' }; cur.answers.push(a); }
+    if (!a) { a = { name: n, items: [], t: '' }; if (cur.anon) a.anon = true; cur.answers.push(a); }
+    if (note) a.note = note;
     sel.forEach(function(it){ var c = A.count(cur, it.id); if (a.items.indexOf(it.id) < 0 && (it.cap === '' || it.cap == null || c < Number(it.cap))) a.items.push(it.id); });
     a.t = A.now(); A.save(D); pick = {};
-    msg(esc(n) + ' さんの回答を受け付けました：<br>' + sel.map(function(i){ return esc(i.label); }).join('<br>') + (cur.url ? '<br>会議のURLは、下の「自分の回答」に出ています。' : ''), 'ok'); draw();
+    if ($('cmt')) $('cmt').value = '';
+    msg((cur.anon ? '' : esc(n) + ' さんの') + '回答を受け付けました：<br>' + sel.map(function(i){ return esc(i.label); }).join('<br>') + (cur.url ? '<br>会議のURLは、下の「自分の回答」に出ています。' : ''), 'ok'); draw();
   }
   home();
   setInterval(function(){ if (cur) draw(); }, 30000);
