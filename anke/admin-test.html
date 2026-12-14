@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>アンケート管理（管理者サイト テスト）</title>
+<style>
+:root{--navy:#002c83;--gold:#b48044;--line:#d0d7e2;--sub:#5f6878}
+body{margin:0;background:#f2f4f8;font:15px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#222}
+header{background:var(--navy);color:#fff;padding:16px}
+header .in,main{max-width:980px;margin:0 auto}
+header small{display:block;font-size:12px;font-weight:700;opacity:.8}
+header h1{margin:2px 0;font-size:22px}
+main{padding:12px}
+.tb{background:#fff6ea;border:2px solid #e8a33c;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px;font-size:13px}
+.tb a{color:#8a3b00}
+.card{background:#fff;border-radius:16px;padding:16px 18px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{font-size:18px;margin:0 0 10px;color:var(--navy)}
+h3{font-size:15px;margin:16px 0 6px;color:var(--navy)}
+.meta{font-size:13px;color:var(--sub)}
+.btn{font:inherit;font-weight:900;border-radius:10px;padding:8px 14px;cursor:pointer;border:2px solid var(--navy);background:var(--navy);color:#fff}
+.btn.sub{background:#fff;color:var(--navy)}
+.btn.gold{background:var(--gold);border-color:var(--gold)}
+.btn.red{background:#fff;color:#c62828;border-color:#e57373}
+.btn.small{padding:4px 10px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid #e6eaf1;padding:8px 6px;text-align:left;vertical-align:top}
+th{background:#e8eef9;color:var(--navy);font-size:13px}
+.pill{font-size:11px;font-weight:900;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.p-open{background:#e3f3e8;color:#1e7b3c}.p-before{background:#fff4e0;color:#b26100}.p-after,.p-stop{background:#eceef2;color:#5f6878}
+.f{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px}
+.f label{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.f input,.f select,.f textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.f .wide{grid-column:1/-1}
+.it td input{width:100%;box-sizing:border-box;font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px}
+.help{background:#f7f9fc;border:1px solid #e1e7f0;border-radius:10px;padding:8px 12px;font-size:13px;color:#333;margin:8px 0}
+.gen{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:#fffaf2;border:1px solid #f0c27a;border-radius:10px;padding:8px 12px;margin:8px 0}
+.gen label{font-size:12px;color:var(--sub);font-weight:700}
+.gen input{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.res td b{color:var(--navy);font-size:16px}
+.err{color:#c62828;font-weight:700;font-size:13px}
+</style></head>
+<body>
+<header><div class="in"><small>ウーブン走行業務 管理者サイト（テスト）</small><h1>アンケート</h1></div></header>
+<main>
+<div class="tb">テスト画面です。ここで作ったアンケートは、この端末のブラウザにだけ保存されます（どこにも送られません）。<br>作ったあと <a href="test.html" target="_blank">ドライバー画面のテスト</a> を開くと、ドライバーからの見え方を確認できます。</div>
+<div id="view"></div>
+</main>
+<script src="test-data.js?v=1"></script>
+<script>
+(function(){
+  var A = ANKE, esc = A.esc, D = A.load();
+  var $ = function(id){ return document.getElementById(id); };
+  var ST = { open:'受付中', before:'受付前', after:'受付終了', stop:'停止中' };
+
+  /* ===== 一覧 ===== */
+  function list(){
+    D = A.load();
+    $('view').innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">アンケート一覧</h2><span><button class="btn gold" id="new">＋ 新しいアンケートを作る</button> <button class="btn sub small" id="reset">テストデータを最初に戻す</button></span></div>' +
+      '<p class="meta">受付中・受付前のアンケートがドライバーのホーム画面に出ます（2件以上あるときはタイトルだけが並びます）。</p>' +
+      '<table><tr><th>タイトル</th><th>受付期間</th><th>状態</th><th>回答</th><th></th></tr>' +
+      D.surveys.map(function(sv){
+        var s = A.state(sv), names = {}; sv.answers.forEach(function(a){ names[a.name] = 1; });
+        return '<tr><td><b>' + esc(sv.title) + '</b><div class="meta">' + (sv.mode === 'multi' ? '複数選択' : '1つ選択') + '・項目 ' + sv.items.length + '件</div></td>' +
+          '<td>' + esc(A.fmt(sv.start) || '指定なし') + '<br>〜 ' + esc(A.fmt(sv.end) || '指定なし') + '</td>' +
+          '<td><span class="pill p-' + s + '">' + ST[s] + '</span></td><td><b>' + Object.keys(names).length + '</b> 名</td>' +
+          '<td style="white-space:nowrap"><button class="btn small" data-res="' + sv.id + '">結果</button> <button class="btn sub small" data-ed="' + sv.id + '">編集</button> ' +
+          '<button class="btn sub small" data-tg="' + sv.id + '">' + (sv.status === '公開' ? '停止する' : '公開する') + '</button> <button class="btn red small" data-del="' + sv.id + '">削除</button></td></tr>';
+      }).join('') + '</table></div>';
+    $('new').onclick = function(){ edit(null); };
+    $('reset').onclick = function(){ if (confirm('テストデータを最初の状態に戻しますか？（作ったアンケートは消えます）')) { A.reset(); list(); } };
+    each('[data-res]', function(b){ b.onclick = function(){ result(b.getAttribute('data-res')); }; });
+    each('[data-ed]', function(b){ b.onclick = function(){ edit(b.getAttribute('data-ed')); }; });
+    each('[data-tg]', function(b){ b.onclick = function(){ var sv = find(b.getAttribute('data-tg')); sv.status = sv.status === '公開' ? '停止' : '公開'; A.save(D); list(); }; });
+    each('[data-del]', function(b){ b.onclick = function(){ var sv = find(b.getAttribute('data-del')); if (!confirm('「' + sv.title + '」を削除しますか？（回答も消えます）')) return; D.surveys = D.surveys.filter(function(x){ return x !== sv; }); A.save(D); list(); }; });
+  }
+  function each(q, f){ Array.prototype.forEach.call(document.querySelectorAll(q), f); }
+  function find(id){ return D.surveys.filter(function(s){ return s.id === id; })[0]; }
+
+  /* ===== 作成・編集 ===== */
+  function edit(id){
+    D = A.load();
+    var sv = id ? JSON.parse(JSON.stringify(find(id))) : { id: 's' + Date.now(), title: '', desc: '', start: '', end: '', mode: 'single', cut: 0, cancel: true, status: '公開', items: [{ id: 'n1', label: '', at: '', cap: '' }, { id: 'n2', label: '', at: '', cap: '' }], answers: [] };
+    $('view').innerHTML = '<div class="card"><h2>' + (id ? 'アンケートを編集' : '新しいアンケートを作る') + '</h2>' +
+      '<h3>① 基本の設定</h3><div class="f">' +
+      '<div class="wide"><label>タイトル（ホーム画面にはこれだけが出ます）</label><input id="e-title" value="' + esc(sv.title) + '" placeholder="例：ポータル説明会 参加申込"></div>' +
+      '<div class="wide"><label>説明（回答画面のいちばん上に出ます）</label><textarea id="e-desc" rows="2" placeholder="例：参加したい回を選んでください（複数可・各回約30分）">' + esc(sv.desc) + '</textarea></div>' +
+      '<div><label>受付開始</label><input type="datetime-local" id="e-start" value="' + esc(sv.start) + '"></div>' +
+      '<div><label>受付終了</label><input type="datetime-local" id="e-end" value="' + esc(sv.end) + '"></div>' +
+      '<div><label>選び方</label><select id="e-mode"><option value="single"' + (sv.mode === 'single' ? ' selected' : '') + '>1つだけ選ぶ</option><option value="multi"' + (sv.mode === 'multi' ? ' selected' : '') + '>複数選べる</option></select></div>' +
+      '<div><label>日時のある項目の締め切り</label><select id="e-cut">' + [0, 15, 30, 60, 120].map(function(m){ return '<option value="' + m + '"' + (Number(sv.cut) === m ? ' selected' : '') + '>' + (m ? '開始' + m + '分前まで' : '開始時刻まで') + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>取り消し</label><select id="e-cancel"><option value="1"' + (sv.cancel ? ' selected' : '') + '>ドライバーが取り消せる</option><option value="0"' + (!sv.cancel ? ' selected' : '') + '>取り消しできない</option></select></div>' +
+      '<div><label>公開</label><select id="e-status"><option' + (sv.status === '公開' ? ' selected' : '') + '>公開</option><option' + (sv.status !== '公開' ? ' selected' : '') + '>停止</option></select></div>' +
+      '</div>' +
+      '<div class="help">受付期間の外は、ドライバー画面に「受付開始前」「受付終了」と出て回答できません。受付終了を過ぎると、ホーム画面からも自動で消えます。</div>' +
+      '<h3>② 選ぶ項目</h3>' +
+      '<div class="help">項目は日時でも、日時以外（サイズ・テーマ・拠点など）でもOKです。<b>日時</b>を入れた項目だけ、上の「締め切り」が効きます。<b>定員</b>を入れると、いっぱいになったら「満員」になります（空欄なら制限なし）。</div>' +
+      '<div class="gen"><b style="width:100%;font-size:13px;color:#8a5a1c">日時の項目をまとめて作る（説明会など）</b>' +
+      '<div><label>開始日</label><br><input type="date" id="g-from"></div><div><label>終了日</label><br><input type="date" id="g-to"></div>' +
+      '<div><label>時刻（カンマ区切り）</label><br><input id="g-times" value="13:00,19:00" style="width:140px"></div><div><label>定員</label><br><input id="g-cap" type="number" min="0" value="10" style="width:70px"></div>' +
+      '<button class="btn sub small" id="g-run">項目を作る</button></div>' +
+      '<table class="it"><tr><th style="width:44%">項目名</th><th style="width:28%">日時（任意）</th><th style="width:14%">定員（任意）</th><th></th></tr><tbody id="e-items"></tbody></table>' +
+      '<div class="bar"><button class="btn sub small" id="e-add">＋ 項目を追加</button></div>' +
+      '<div id="e-err" class="err"></div>' +
+      '<div class="bar"><button class="btn gold" id="e-save">保存する</button><button class="btn sub" id="e-cancelbtn">やめる</button></div></div>';
+    var items = sv.items.slice();
+    function drawItems(){
+      $('e-items').innerHTML = items.map(function(it, i){
+        return '<tr><td><input data-k="label" data-i="' + i + '" value="' + esc(it.label) + '" placeholder="例：M／12/15（火）13:00〜"></td>' +
+          '<td><input type="datetime-local" data-k="at" data-i="' + i + '" value="' + esc(it.at) + '"></td>' +
+          '<td><input type="number" min="0" data-k="cap" data-i="' + i + '" value="' + esc(it.cap) + '"></td>' +
+          '<td style="white-space:nowrap"><button class="btn sub small" data-up="' + i + '">↑</button> <button class="btn red small" data-rm="' + i + '">削除</button></td></tr>';
+      }).join('');
+      each('#e-items input', function(inp){ inp.oninput = function(){ items[+inp.getAttribute('data-i')][inp.getAttribute('data-k')] = inp.value; }; });
+      each('[data-rm]', function(b){ b.onclick = function(){ var i = +b.getAttribute('data-rm'); if (sv.answers.some(function(a){ return a.items.indexOf(items[i].id) >= 0; }) && !confirm('この項目には回答があります。削除しますか？')) return; items.splice(i, 1); drawItems(); }; });
+      each('[data-up]', function(b){ b.onclick = function(){ var i = +b.getAttribute('data-up'); if (i > 0) { var t = items[i - 1]; items[i - 1] = items[i]; items[i] = t; drawItems(); } }; });
+    }
+    drawItems();
+    $('e-add').onclick = function(){ items.push({ id: 'n' + Date.now() + items.length, label: '', at: '', cap: '' }); drawItems(); };
+    $('g-run').onclick = function(){
+      var f = $('g-from').value, t = $('g-to').value, ts = $('g-times').value.split(/[,、\s]+/).filter(Boolean), cap = $('g-cap').value;
+      if (!f || !t || !ts.length) { $('e-err').textContent = '開始日・終了日・時刻を入れてください'; return; }
+      var W = '日月火水木金土', d = A.dt(f + 'T00:00'), end = A.dt(t + 'T00:00'), add = [];
+      for (; d <= end; d = new Date(d.getTime() + 86400000)) ts.forEach(function(tm){
+        var hm = tm.match(/^(\d{1,2}):(\d{2})$/); if (!hm) return;
+        var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + 'T' + ('0' + hm[1]).slice(-2) + ':' + hm[2];
+        add.push({ id: 'g' + iso.replace(/\D/g, ''), label: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）' + tm + '〜', at: iso, cap: cap });
+      });
+      items = items.filter(function(it){ return it.label || it.at; }).concat(add); $('e-err').textContent = add.length + '件の項目を作りました。'; drawItems();
+    };
+    $('e-cancelbtn').onclick = list;
+    $('e-save').onclick = function(){
+      sv.title = $('e-title').value.trim(); sv.desc = $('e-desc').value.trim(); sv.start = $('e-start').value; sv.end = $('e-end').value;
+      sv.mode = $('e-mode').value; sv.cut = Number($('e-cut').value); sv.cancel = $('e-cancel').value === '1'; sv.status = $('e-status').value;
+      sv.items = items.filter(function(it){ return String(it.label).trim(); });
+      if (!sv.title) return ($('e-err').textContent = 'タイトルを入れてください');
+      if (sv.items.length < 1) return ($('e-err').textContent = '項目を1つ以上入れてください');
+      if (sv.start && sv.end && sv.start >= sv.end) return ($('e-err').textContent = '受付終了は受付開始より後にしてください');
+      D = A.load(); var i = D.surveys.findIndex(function(x){ return x.id === sv.id; });
+      if (i >= 0) { sv.answers = D.surveys[i].answers; D.surveys[i] = sv; } else D.surveys.push(sv);
+      A.save(D); list();
+    };
+  }
+
+  /* ===== 結果 ===== */
+  function result(id){
+    D = A.load(); var sv = find(id), names = {};
+    sv.answers.forEach(function(a){ names[a.name] = a; });
+    var not = A.NAMES.filter(function(n){ return !names[n]; });
+    $('view').innerHTML = '<div class="card"><button class="btn sub small" id="r-back">‹ 一覧へ戻る</button>' +
+      '<h2 style="margin-top:10px">' + esc(sv.title) + '</h2><p class="meta">受付 ' + esc(A.fmt(sv.start) || '指定なし') + ' 〜 ' + esc(A.fmt(sv.end) || '指定なし') + '　／　回答 <b>' + Object.keys(names).length + '</b> 名</p>' +
+      '<h3>項目ごとの人数</h3><table class="res"><tr><th>項目</th><th>人数</th><th>回答した人</th></tr>' +
+      sv.items.map(function(it){
+        var who = sv.answers.filter(function(a){ return a.items.indexOf(it.id) >= 0; }).map(function(a){ return esc(a.name); });
+        return '<tr><td>' + esc(it.label) + (A.itemClosed(sv, it) ? ' <span class="pill p-after">締切</span>' : '') + '</td><td><b>' + who.length + '</b>' + (it.cap !== '' && it.cap != null ? ' / ' + esc(it.cap) : '') + '</td><td>' + (who.join('、') || '<span class="meta">—</span>') + '</td></tr>';
+      }).join('') + '</table>' +
+      '<h3>回答一覧（新しい順）</h3><table><tr><th>回答日時</th><th>名前</th><th>選んだ項目</th></tr>' +
+      sv.answers.slice().reverse().map(function(a){ return '<tr><td>' + esc(a.t) + '</td><td>' + esc(a.name) + '</td><td>' + a.items.map(function(x){ var it = sv.items.filter(function(i){ return i.id === x; })[0]; return it ? esc(it.label) : ''; }).join('、') + '</td></tr>'; }).join('') + '</table>' +
+      '<h3>まだ回答していない人（' + not.length + '名）</h3><p>' + (not.map(esc).join('、') || '全員回答済みです') + '</p>' +
+      '<p class="meta">本番では、メンバー表の全員から未回答の人を出し、拠点でしぼり込めるようにします。回答はスプレッドシートにも1行ずつ記録されます。</p></div>';
+    $('r-back').onclick = list;
+  }
+  list();
+})();
+</script>
+</body></html>

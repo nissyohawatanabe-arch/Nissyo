@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>アンケート・申込（ドライバー画面 テスト）</title>
+<style>
+:root{--navy:#002c83;--gold:#b48044;--line:#d0d7e2;--sub:#5f6878}
+body{margin:0;background:#f2f4f8;font:16px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#222}
+header{background:var(--navy);color:#fff;padding:18px 16px 16px}
+header .in,main{max-width:620px;margin:0 auto}
+header small{display:block;font-size:12px;font-weight:700;opacity:.8}
+header h1{margin:2px 0 4px;font-size:22px}
+header p{margin:0;font-size:13px;opacity:.9}
+main{padding:12px}
+.tb{background:#fff6ea;border:2px solid #e8a33c;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px;font-size:13px}
+.tb a{color:#8a3b00}
+section{background:#fff;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{font-size:18px;margin:0 0 10px;color:var(--navy)}
+.hl{font-size:12px;color:var(--sub);margin:-4px 0 10px}
+/* ホーム：1件のとき */
+.big{display:block;text-decoration:none;background:#fff;border:3px solid var(--gold);border-radius:16px;padding:14px 16px;margin:0 0 14px;box-shadow:0 2px 8px rgba(180,128,68,.25);color:#222;cursor:pointer}
+.big .tag{background:var(--gold);color:#fff;font-size:12px;font-weight:900;border-radius:99px;padding:2px 10px}
+.big .ttl{font-size:19px;font-weight:900;color:var(--navy);margin:6px 0 2px}
+.big .btm{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.big .go2{background:var(--gold);color:#fff;font-weight:900;border-radius:10px;padding:8px 14px;white-space:nowrap}
+/* ホーム：2件以上のとき（タイトルだけ） */
+.ttlbox{background:#fff;border:3px solid var(--gold);border-radius:16px;padding:8px 14px;margin:0 0 14px}
+.ttlbox .h{font-size:13px;font-weight:900;color:#8a5a1c;padding:4px 0}
+.trow{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid #f0e6d8;cursor:pointer}
+.trow .t{flex:1;font-weight:900;color:var(--navy);font-size:16px}
+.trow .ar{color:var(--gold);font-size:20px;font-weight:900}
+.pill{font-size:11px;font-weight:900;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.p-done{background:#e3f3e8;color:#1e7b3c}.p-todo{background:#fde8eb;color:#c8102e}.p-end{background:#eceef2;color:#5f6878}
+/* 回答画面 */
+.back{display:inline-block;background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:10px;padding:6px 12px;font-weight:900;cursor:pointer;margin:0 0 10px;font:inherit;font-weight:900}
+label.l{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.step{display:inline-block;background:var(--navy);color:#fff;border-radius:99px;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+.ses{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.ses.on{border-color:var(--navy);background:#eef3ff}
+.ses.full{opacity:.55;cursor:not-allowed}
+.ses input{width:22px;height:22px;flex:none;accent-color:var(--navy)}
+.ses .d{font-weight:900;color:var(--navy);font-size:16px}
+.ses .c{margin-left:auto;text-align:right;font-size:12px;color:var(--sub);white-space:nowrap}
+.ses .c b{font-size:18px;color:var(--navy)}
+.mine{display:inline-block;background:#e3f3e8;color:#1e7b3c;font-size:11px;font-weight:900;border-radius:99px;padding:1px 8px;margin-left:6px}
+.go{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--gold);color:#fff;font:inherit;font-size:19px;font-weight:900;cursor:pointer;margin-top:6px}
+.go:disabled{background:#c9b49a;cursor:default}
+.msg{border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:700;font-size:14px}
+.msg.ok{background:#e3f3e8;color:#1e7b3c;border:1px solid #9fd3b0}.msg.ng{background:#fde8eb;color:#c8102e;border:1px solid #e06a7d}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.my li{margin:4px 0}.my button{font:inherit;font-size:12px;border:1px solid #e57373;color:#c62828;background:#fff;border-radius:8px;padding:2px 8px;margin-left:6px;cursor:pointer}
+.dummy{color:var(--sub);font-size:14px}
+</style></head>
+<body>
+<header><div class="in"><small>株式会社日商</small><h1 id="htitle">ウーブン走行業務</h1><p id="hsub">ポータルのホーム画面（イメージ）</p></div></header>
+<main>
+<div class="tb">テスト画面です。どこにも送られません（この端末の中だけ）。<br>アンケートの作り方は <a href="admin-test.html">管理者側のテスト画面</a> で試せます。そこで作ったアンケートがここに出ます。</div>
+<div id="msg"></div>
+<div id="view"></div>
+</main>
+<script src="test-data.js?v=1"></script>
+<script>
+(function(){
+  var A = ANKE, esc = A.esc, D = A.load(), cur = null, pick = {};
+  var $ = function(id){ return document.getElementById(id); };
+  var me = function(){ var f = $('free'), s = $('name'); return ((f && f.value.trim()) || (s && s.value) || '').trim(); };
+  var myName = '';
+  try { myName = localStorage.getItem('anke_test_name') || ''; } catch(e){}
+  function msg(t, c){ $('msg').innerHTML = t ? '<div class="msg ' + c + '">' + t + '</div>' : ''; if (t) window.scrollTo(0, 0); }
+  function stLabel(sv){
+    var s = A.state(sv);
+    if (s === 'before') return '受付開始前（' + A.fmt(sv.start) + 'から）';
+    if (s === 'after') return '受付終了';
+    if (s === 'stop') return '停止中';
+    return A.fmt(sv.end) ? A.fmt(sv.end) + ' まで受付' : '受付中';
+  }
+  function answered(sv){ return myName && sv.answers.some(function(a){ return a.name === myName && a.items.length; }); }
+  function visible(){ return D.surveys.filter(function(sv){ var s = A.state(sv); return s === 'open' || s === 'before'; }); }
+
+  /* ===== ホーム画面 ===== */
+  function home(){
+    cur = null; pick = {};
+    $('htitle').textContent = 'ウーブン走行業務'; $('hsub').textContent = 'ポータルのホーム画面（イメージ）';
+    var L = visible(), h = '';
+    if (!L.length) h = '<section><p class="dummy">いま受付中のアンケートはありません（ホーム画面には何も出ません）。</p></section>';
+    else if (L.length === 1) {
+      var sv = L[0];
+      h = '<div class="big" data-sv="' + sv.id + '"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="tag">アンケート</span><span style="font-size:12px;color:#5f6878">' + esc(stLabel(sv)) + '</span></div>' +
+        '<div class="ttl">' + esc(sv.title) + '</div><div style="font-size:13px">' + esc(sv.desc) + '</div>' +
+        '<div class="btm">' + (answered(sv) ? '<span class="pill p-done">回答済み</span>' : '<span class="pill p-todo">未回答</span>') + '<span class="go2">回答する ›</span></div></div>';
+    } else {
+      h = '<div class="ttlbox"><div class="h">アンケート（' + L.length + '件）</div>' + L.map(function(sv){
+        var s = A.state(sv);
+        return '<div class="trow" data-sv="' + sv.id + '"><span class="t">' + esc(sv.title) + '</span>' +
+          (s === 'before' ? '<span class="pill p-end">受付前</span>' : answered(sv) ? '<span class="pill p-done">回答済み</span>' : '<span class="pill p-todo">未回答</span>') + '<span class="ar">›</span></div>';
+      }).join('') + '</div>';
+    }
+    h += '<section><h2>情報共有・展開事項</h2><p class="dummy">（いつものお知らせ）</p></section><section><h2>ドライバー用</h2><p class="dummy">（ルート展開・車両傷情報・タイヤ溝報告・体温・PVT結果報告）</p></section>';
+    $('view').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sv]'), function(el){ el.onclick = function(){ open(el.getAttribute('data-sv')); }; });
+  }
+
+  /* ===== 回答画面 ===== */
+  function open(id){
+    D = A.load(); cur = D.surveys.filter(function(s){ return s.id === id; })[0]; pick = {}; msg('');
+    $('htitle').textContent = cur.title; $('hsub').textContent = stLabel(cur);
+    $('view').innerHTML = '<button class="back" id="back">‹ ホームへ戻る</button>' +
+      '<section><p style="margin:0">' + esc(cur.desc) + '</p></section>' +
+      '<section><h2><span class="step">1</span>名前を選ぶ</h2><select id="name"><option value="">名前を選んでください</option>' + A.NAMES.map(function(n){ return '<option' + (n === myName ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
+      '<label class="l" for="free">一覧にないときは入力</label><input type="text" id="free" placeholder="例：日商 太郎" autocomplete="off"></section>' +
+      '<section><h2><span class="step">2</span>' + (cur.mode === 'multi' ? '選ぶ（複数選べます）' : '1つ選ぶ') + '</h2><div id="items"></div><div id="rule" class="note"></div><button class="go" id="go" disabled>回答する</button></section>' +
+      '<section><h2>自分の回答</h2><div id="my" class="dummy"></div></section>';
+    $('back').onclick = function(){ msg(''); home(); };
+    $('name').onchange = function(){ $('free').value = ''; myName = $('name').value; try { localStorage.setItem('anke_test_name', myName); } catch(e){} pick = {}; draw(); };
+    $('free').oninput = function(){ if ($('free').value) $('name').value = ''; myName = $('free').value.trim(); pick = {}; draw(); };
+    $('go').onclick = submit;
+    draw();
+  }
+  function draw(){
+    if (!cur) return;
+    var n = me(), st = A.state(cur), mineA = cur.answers.filter(function(a){ return a.name === n; })[0], mine = mineA ? mineA.items : [];
+    $('items').innerHTML = cur.items.map(function(it){
+      var c = A.count(cur, it.id), isMine = mine.indexOf(it.id) >= 0, end = A.itemClosed(cur, it) || st !== 'open';
+      var full = (it.cap !== '' && it.cap != null && c >= Number(it.cap) && !isMine) || end;
+      if (full) pick[it.id] = false;
+      var close = A.itemClose(cur, it), today = close && close.toDateString() === new Date().toDateString();
+      return '<label class="ses' + (pick[it.id] ? ' on' : '') + (full ? ' full' : '') + '" data-id="' + it.id + '">' +
+        '<input type="' + (cur.mode === 'multi' ? 'checkbox' : 'radio') + '" name="it"' + (pick[it.id] ? ' checked' : '') + (full || isMine ? ' disabled' : '') + '>' +
+        '<div><div class="d">' + esc(it.label) + (isMine ? '<span class="mine">回答済み</span>' : '') + '</div>' +
+        (!end && today ? '<div style="font-size:12px;color:#b26100;font-weight:700">本日 ' + close.getHours() + ':' + ('0' + close.getMinutes()).slice(-2) + ' まで受付</div>' : '') + '</div>' +
+        '<div class="c">' + (A.itemClosed(cur, it) ? '<b style="color:#5f6878">受付終了</b>' : (it.cap !== '' && it.cap != null) ? (c >= Number(it.cap) && !isMine ? '<b style="color:#c8102e">満員</b>' : '<b>' + c + '</b> / ' + it.cap + '名') : c + '名') + '</div></label>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.ses'), function(el){
+      var cb = el.querySelector('input');
+      cb.onchange = function(){ if (cur.mode !== 'multi') pick = {}; pick[el.getAttribute('data-id')] = cb.checked; draw(); };
+    });
+    var rule = [];
+    if (st === 'before') rule.push('受付開始前です（' + A.fmt(cur.start) + 'から）。');
+    if (st === 'after') rule.push('受付は終了しました。');
+    if (cur.end && st === 'open') rule.push('受付は ' + A.fmt(cur.end) + ' までです。');
+    if (cur.cut && cur.items.some(function(i){ return i.at; })) rule.push('日時のある項目は、開始' + cur.cut + '分前で締め切ります。');
+    if (cur.mode === 'single' && mine.length) rule.push('1つだけ選べるアンケートです。変えるときは下の「取り消す」を押してから選び直してください。');
+    $('rule').textContent = rule.join(' ');
+    var cnt = Object.keys(pick).filter(function(k){ return pick[k]; }).length;
+    $('go').disabled = !n || !cnt || st !== 'open' || (cur.mode === 'single' && mine.length > 0);
+    $('go').textContent = cnt && cur.mode === 'multi' ? '回答する（' + cnt + '件）' : '回答する';
+    $('my').className = mine.length ? 'my' : 'dummy';
+    $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : mine.length ? '<ul>' + mine.map(function(id){ var it = cur.items.filter(function(x){ return x.id === id; })[0]; return it ? '<li>' + esc(it.label) + (cur.cancel ? '<button data-c="' + id + '">取り消す</button>' : '') + '</li>' : ''; }).join('') + '</ul>' : 'まだ回答していません。';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){
+      b.onclick = function(){
+        var id = b.getAttribute('data-c'), it = cur.items.filter(function(x){ return x.id === id; })[0];
+        if (A.itemClosed(cur, it) || A.state(cur) !== 'open') return msg('受付が終わった項目は取り消せません。管理者に連絡してください。', 'ng');
+        if (!confirm(it.label + ' を取り消しますか？')) return;
+        D = A.load(); cur = D.surveys.filter(function(s){ return s.id === cur.id; })[0];
+        cur.answers.forEach(function(a){ if (a.name === n) a.items = a.items.filter(function(x){ return x !== id; }); });
+        cur.answers = cur.answers.filter(function(a){ return a.items.length; });
+        A.save(D); msg('取り消しました（' + esc(it.label) + '）。', 'ok'); draw();
+      };
+    });
+  }
+  function submit(){
+    var n = me(); if (!n) return msg('名前を選んでください', 'ng');
+    D = A.load(); cur = D.surveys.filter(function(s){ return s.id === cur.id; })[0];
+    if (A.state(cur) !== 'open') { draw(); return msg('いまは受付していません。', 'ng'); }
+    var sel = cur.items.filter(function(it){ return pick[it.id]; });
+    if (!sel.length) return msg('選んでください', 'ng');
+    var late = sel.filter(function(it){ return A.itemClosed(cur, it); });
+    if (late.length) { pick = {}; draw(); return msg('受付が終了した項目があります：' + late.map(function(i){ return esc(i.label); }).join('、'), 'ng'); }
+    var a = cur.answers.filter(function(x){ return x.name === n; })[0];
+    if (!a) { a = { name: n, items: [], t: '' }; cur.answers.push(a); }
+    sel.forEach(function(it){ var c = A.count(cur, it.id); if (a.items.indexOf(it.id) < 0 && (it.cap === '' || it.cap == null || c < Number(it.cap))) a.items.push(it.id); });
+    a.t = A.now(); A.save(D); pick = {};
+    msg(esc(n) + ' さんの回答を受け付けました：<br>' + sel.map(function(i){ return esc(i.label); }).join('<br>'), 'ok'); draw();
+  }
+  home();
+  setInterval(function(){ if (cur) draw(); }, 30000);
+})();
+</script>
+</body></html>
