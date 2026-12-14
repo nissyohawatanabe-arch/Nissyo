@@ -582,7 +582,7 @@ if (D.login) {
     const uniq = function (k) { return R.map(function (x) { return x[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); };
     const opt = function (arr) { return '<option value="">すべて</option>' + arr.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); };
     h += '<section class="card"><h2>走行記録（SBR・KPIルート・指定ルート）</h2>' +
-      '<p class="meta">ドライバーが、ルート展開の画面で「走行開始／走行終了」を押した記録です（新しい順）。取得回数は、ドライバーが走行ごとに入れた数です（KPIルートは取得回数なし。走行回数＝何周したか）。</p>' +
+      '<p class="meta">ドライバーが、ルート展開の画面で「走行開始／走行終了」を押した記録です（新しい順）。同じ日・号車・直・ルートごとに、何回走行したかをまとめています。行を押すと、走行ごとの開始・終了の時刻と取得回数が見られます（KPIルート・TO_446・TO_448は取得回数なし。走行回数＝何周したか）。</p>' +
       '<div class="rlfil" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0">' +
       '<label>日付<br><input type="date" id="rl-d"></label>' +
       '<label>号車<br><select id="rl-c">' + opt(uniq('car')) + '</select></label>' +
@@ -591,7 +591,7 @@ if (D.login) {
       '<label>直<br><select id="rl-h">' + opt(['1直', '2直']) + '</select></label>' +
       '<button type="button" class="btn sub small" id="rl-clr">条件をクリア</button></div>' +
       '<div id="rl-sum" class="meta" style="font-weight:700"></div>' +
-      '<div class="tblw"><table class="btab"><thead><tr><th>日付</th><th>号車</th><th>直</th><th>ルート</th><th>走行開始</th><th>走行終了</th><th>対象シナリオ</th><th>走行回数</th><th>取得回数</th></tr></thead><tbody id="rl-b"></tbody></table></div>' +
+      '<div class="tblw"><table class="btab"><thead><tr><th>日付</th><th>号車</th><th>直</th><th>ルート</th><th>対象シナリオ</th><th>走行回数</th><th>取得回数</th><th></th></tr></thead><tbody id="rl-b"></tbody></table></div>' +
       '<div class="links"><a class="btn sub small" href="' + esc((D.runlog && D.runlog.sheet) || '') + '" target="_blank" rel="noopener">記録のスプレッドシートを開く</a></div></section>';
   }
 
@@ -646,10 +646,36 @@ if (D.login) {
       const L = R.filter(function (x) { return (!d || x.date === d) && (!c || x.car === c) && (!rt || x.route === rt) && (!sc || x.sc === sc) && (!sh || x.shift === sh); });
       const noGet = function (x) { return /^KPI_/.test(x.sc || '') || /^TO_44[68]$/.test(x.route || ''); };
       let g = 0; L.forEach(function (x) { if (!noGet(x)) g += Number(x.g) || 0; });
-      q('rl-sum').textContent = '表示 ' + L.length + ' 件（全 ' + R.length + ' 件）／ 取得回数の合計 ' + g + ' 回';
-      q('rl-b').innerHTML = L.length ? L.map(function (x) {
-        return '<tr><td>' + esc(x.date.slice(5)) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '—') + '</td><td>' + esc(x.sc) + '</td><td>' + esc(x.n) + '</td><td>' + (noGet(x) ? '—' : '<b>' + esc(x.g) + '</b>') + '</td></tr>';
-      }).join('') : '<tr><td colspan="9" class="meta">該当する記録はありません。</td></tr>';
+      /* 12/14〜：同じ日・号車・直・ルートを1行にまとめて「何回走ったか」を出す。行を押すと時刻などの詳細 */
+      const G = [], GI = {};
+      L.forEach(function (x) {
+        const k = x.date + '|' + x.car + '|' + x.shift + '|' + x.route;
+        if (!GI[k]) { GI[k] = { k: k, date: x.date, car: x.car, shift: x.shift, route: x.route, sc: [], runs: [], g: 0, ng: noGet(x) }; G.push(GI[k]); }
+        const o = GI[k]; o.runs.push(x); if (x.sc && o.sc.indexOf(x.sc) < 0) o.sc.push(x.sc);
+        if (!noGet(x)) { o.ng = false; o.g += Number(x.g) || 0; }
+      });
+      let runs = 0, laps = 0; G.forEach(function (o) { if (o.ng) laps += o.runs.length; else runs += o.runs.length; });
+      q('rl-sum').innerHTML = '走行回数の合計 <span style="font-size:20px;color:#002c83">' + (runs + laps) + '</span> 回' +
+        (runs && laps ? '（SBR・指定ルート ' + runs + ' 回／KPI・周回 ' + laps + ' 周）' : '') +
+        '　／　取得回数の合計 <span style="font-size:20px;color:#002c83">' + g + '</span> 回' +
+        '<span style="font-weight:400;margin-left:10px">（' + G.length + ' 件にまとめて表示・記録 ' + L.length + ' 件／全 ' + R.length + ' 件）</span>';
+      q('rl-b').innerHTML = G.length ? G.map(function (o, gi) {
+        const rs = o.runs.slice().sort(function (a, b) { const P = function (v) { return ('0' + String(v || '')).slice(-5); }; return P(a.s).localeCompare(P(b.s)); });
+        const open = rs.filter(function (x) { return !x.e; }).length;
+        const det = '<tr class="rl-det" data-g="' + gi + '" hidden><td colspan="8" style="background:#f7f9fc;padding:8px 14px">' +
+          '<table class="btab" style="margin:0;background:#fff"><thead><tr><th>回</th><th>走行開始</th><th>走行終了</th><th>対象シナリオ</th><th>取得回数</th></tr></thead><tbody>' +
+          rs.map(function (x, i) { return '<tr><td>' + (i + 1) + (o.ng ? '周目' : '回目') + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '走行中') + '</td><td>' + esc(x.sc) + '</td><td>' + (noGet(x) ? '—' : esc(x.g)) + '</td></tr>'; }).join('') +
+          '</tbody></table></td></tr>';
+        return '<tr class="rl-g" data-g="' + gi + '" style="cursor:pointer" title="押すと走行ごとの時刻が見られます"><td><b>' + esc(o.date.slice(5)) + '</b></td><td>' + esc(o.car) + '</td><td>' + esc(o.shift) + '</td><td>' + esc(o.route) + '</td><td>' + esc(o.sc.join('・')) + '</td>' +
+          '<td><b style="font-size:18px;color:#002c83">' + o.runs.length + '</b> ' + (o.ng ? '周' : '回') + (open ? '<span style="color:#c8102e;font-size:12px;margin-left:4px">（走行中' + open + '）</span>' : '') + '</td>' +
+          '<td>' + (o.ng ? '—' : '<b>' + o.g + '</b> 回') + '</td><td class="rl-ar" style="color:#5f6878">▼ 詳細</td></tr>' + det;
+      }).join('') : '<tr><td colspan="8" class="meta">該当する記録はありません。</td></tr>';
+      q('rl-b').querySelectorAll('.rl-g').forEach(function (tr) {
+        tr.addEventListener('click', function () {
+          const d = q('rl-b').querySelector('.rl-det[data-g="' + tr.getAttribute('data-g') + '"]');
+          d.hidden = !d.hidden; tr.querySelector('.rl-ar').textContent = d.hidden ? '▼ 詳細' : '▲ 閉じる';
+        });
+      });
     };
     ['rl-d', 'rl-c', 'rl-r', 'rl-s', 'rl-h'].forEach(function (id) { q(id).addEventListener('change', draw); });
     q('rl-clr').addEventListener('click', function () { q('rl-d').value = ''; q('rl-c').value = ''; q('rl-r').value = ''; q('rl-s').value = ''; q('rl-h').value = ''; draw(); });
