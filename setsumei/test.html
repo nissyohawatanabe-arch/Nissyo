@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>ポータル説明会 参加申込（テスト画面）</title>
+<style>
+:root{--navy:#002c83;--gold:#b48044;--line:#d0d7e2;--sub:#5f6878}
+body{margin:0;background:#f2f4f8;font:16px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#222}
+header{background:var(--navy);color:#fff;padding:18px 16px 16px}
+header .in,main{max-width:620px;margin:0 auto}
+header small{display:block;font-size:12px;font-weight:700;opacity:.8}
+header h1{margin:2px 0 4px;font-size:22px}
+header p{margin:0;font-size:13px;opacity:.9}
+main{padding:12px}
+.tb{background:#fff6ea;border:2px solid #e8a33c;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px;font-size:14px}
+section{background:#fff;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{font-size:18px;margin:0 0 10px;color:var(--navy)}
+.step{display:inline-block;background:var(--navy);color:#fff;border-radius:99px;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+label.l{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+select,input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.ses{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.ses.on{border-color:var(--navy);background:#eef3ff}
+.ses.full{opacity:.55;cursor:not-allowed}
+.ses input{width:22px;height:22px;flex:none;accent-color:var(--navy)}
+.ses .d{font-weight:900;color:var(--navy);font-size:16px}
+.ses .t{font-size:14px;color:#333}
+.ses .c{margin-left:auto;text-align:right;font-size:12px;color:var(--sub);white-space:nowrap}
+.ses .c b{font-size:18px;color:var(--navy)}
+.ses .mine{display:inline-block;background:#e3f3e8;color:#1e7b3c;font-size:11px;font-weight:900;border-radius:99px;padding:1px 8px;margin-left:6px}
+.go{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--gold);color:#fff;font:inherit;font-size:19px;font-weight:900;cursor:pointer;margin-top:6px}
+.go:disabled{background:#c9b49a;cursor:default}
+.msg{border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:700;font-size:14px}
+.msg.ok{background:#e3f3e8;color:#1e7b3c;border:1px solid #9fd3b0}
+.msg.ng{background:#fde8eb;color:#c8102e;border:1px solid #e06a7d}
+.my li{margin:4px 0}
+.my button,.lst button{font:inherit;font-size:12px;border:1px solid #e57373;color:#c62828;background:#fff;border-radius:8px;padding:2px 8px;margin-left:6px;cursor:pointer}
+.lst details{border-top:1px solid #eef1f6;padding:8px 0}
+.lst summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.lst ol{margin:6px 0 0 1.2em;padding:0;font-size:14px}
+.empty{color:var(--sub);font-size:14px}
+</style></head>
+<body>
+<header><div class="in"><small>株式会社日商　ウーブン走行業務</small><h1>ポータル説明会 参加申込</h1><p>参加したい回を選んで「参加する」を押してください。</p></div></header>
+<main>
+<div class="tb">テスト画面です。ここで申し込んだ内容は、どこにも送られません（この端末の中だけ・再読み込みで元に戻ります）。名前・日程は仮のものです。</div>
+<div id="msg"></div>
+
+<section>
+  <h2><span class="step">1</span>名前を選ぶ</h2>
+  <select id="name"><option value="">名前を選んでください</option></select>
+  <label class="l" for="free">一覧にないときは入力</label>
+  <input type="text" id="free" placeholder="例：日商 太郎" autocomplete="off">
+  <p class="note">本番では、体温・PVT結果報告と同じメンバー表から選べるようにします（名前を固定している人は自動で入ります）。</p>
+</section>
+
+<section>
+  <h2><span class="step">2</span>参加する回を選ぶ（複数選べます）</h2>
+  <div id="sessions"></div>
+  <p class="note">日時・定員（各回10名）は仮です。定員に達した回は選べません。</p>
+  <button class="go" id="go" disabled>参加する</button>
+</section>
+
+<section>
+  <h2>自分の申込状況</h2>
+  <div id="my" class="empty">名前を選ぶと表示されます。</div>
+</section>
+
+<section class="lst">
+  <h2>各回の参加者（管理者向けの表示イメージ）</h2>
+  <div id="list"></div>
+</section>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var NAMES = ['日商 太郎','日商 花子','岩倉 一郎','北島 次郎','東京 三郎','神奈川 四郎','静岡 五郎','愛知 六子','大阪 七海','福岡 八雲','北海 九郎'];
+  var W = '日月火水木金土';
+  var S = [], base = new Date(2026, 11, 14);
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(base.getTime() + i * 86400000), md = (d.getMonth()+1) + '/' + d.getDate() + '（' + W.charAt(d.getDay()) + '）';
+    S.push({ id: 'S' + i + 'a', day: md, time: '13:00〜13:30', cap: 10, who: [] });
+    S.push({ id: 'S' + i + 'b', day: md, time: '19:00〜19:30', cap: 10, who: [] });
+  }
+  // 表示イメージ用に少し参加者を入れておく
+  S[0].who = ['岩倉 一郎','北島 次郎']; S[3].who = ['東京 三郎']; S[5].who = ['大阪 七海','福岡 八雲','北海 九郎'];
+  S[8].who = NAMES.slice(0, 10); // 満員の例
+  var pick = {};
+  $('name').innerHTML += NAMES.map(function(n){ return '<option>' + esc(n) + '</option>'; }).join('');
+  function me(){ return ($('free').value.trim() || $('name').value).trim(); }
+  function msg(t, c){ $('msg').innerHTML = t ? '<div class="msg ' + c + '">' + t + '</div>' : ''; if (t) window.scrollTo(0, 0); }
+  function draw(){
+    var n = me();
+    $('sessions').innerHTML = S.map(function(s){
+      var mine = n && s.who.indexOf(n) >= 0, full = s.who.length >= s.cap && !mine;
+      return '<label class="ses' + (pick[s.id] ? ' on' : '') + (full ? ' full' : '') + '" data-id="' + s.id + '">' +
+        '<input type="checkbox"' + (pick[s.id] ? ' checked' : '') + (full || mine ? ' disabled' : '') + '>' +
+        '<div><div class="d">' + s.day + '</div><div class="t">' + s.time + (mine ? '<span class="mine">申込済み</span>' : '') + '</div></div>' +
+        '<div class="c">' + (full ? '<b style="color:#c8102e">満員</b>' : '参加 <b>' + s.who.length + '</b> / ' + s.cap + '名') + '</div></label>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.ses'), function(el){
+      var cb = el.querySelector('input');
+      cb.onchange = function(){ pick[el.getAttribute('data-id')] = cb.checked; draw(); };
+    });
+    var cnt = Object.keys(pick).filter(function(k){ return pick[k]; }).length;
+    $('go').disabled = !n || !cnt;
+    $('go').textContent = cnt ? '参加する（' + cnt + '回）' : '参加する';
+    var my = S.filter(function(s){ return n && s.who.indexOf(n) >= 0; });
+    $('my').className = my.length ? 'my' : 'empty';
+    $('my').innerHTML = !n ? '名前を選ぶと表示されます。' : my.length ? '<b>' + esc(n) + '</b> さんの申込：<ul>' + my.map(function(s){ return '<li>' + s.day + ' ' + s.time + '<button data-c="' + s.id + '">取り消す</button></li>'; }).join('') + '</ul>' : 'まだ申し込んでいません。';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){
+      b.onclick = function(){ var s = S.filter(function(x){ return x.id === b.getAttribute('data-c'); })[0];
+        if (!confirm(s.day + ' ' + s.time + ' の申込を取り消しますか？')) return;
+        s.who = s.who.filter(function(x){ return x !== n; }); msg('取り消しました（' + s.day + ' ' + s.time + '）。', 'ok'); draw(); };
+    });
+    $('list').innerHTML = S.map(function(s){
+      return '<details' + (s.who.length ? '' : '') + '><summary>' + s.day + ' ' + s.time + '　' + s.who.length + '名</summary>' +
+        (s.who.length ? '<ol>' + s.who.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ol>' : '<div class="empty" style="margin-top:4px">まだいません</div>') + '</details>';
+    }).join('');
+  }
+  $('name').onchange = function(){ $('free').value = ''; pick = {}; msg(''); draw(); };
+  $('free').oninput = function(){ if ($('free').value) $('name').value = ''; pick = {}; draw(); };
+  $('go').onclick = function(){
+    var n = me(); if (!n) return msg('名前を選んでください', 'ng');
+    var ss = S.filter(function(s){ return pick[s.id]; });
+    if (!ss.length) return msg('参加する回を選んでください', 'ng');
+    ss.forEach(function(s){ if (s.who.indexOf(n) < 0 && s.who.length < s.cap) s.who.push(n); });
+    pick = {};
+    msg(esc(n) + ' さんの参加を受け付けました：<br>' + ss.map(function(s){ return s.day + ' ' + s.time; }).join('<br>') + '<br><span style="font-weight:400">（本番では、申込内容が管理者サイトに一覧で出る想定です）</span>', 'ok');
+    draw();
+  };
+  draw();
+})();
+</script>
+</body></html>
