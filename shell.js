@@ -131,13 +131,13 @@
     var q = function (s) { return document.querySelector(s); };
     if (t.plain) {
       /* 見た目は元のまま、題名の上に「ポータルへ戻る」だけ置く */
-      var h = q('h1'), box = h && h.parentElement;
-      if (!box || q('.nsh-pback')) return;
+      var box = q('.wrap') || document.body;
+      if (q('.nsh-pback')) return;
       var a = document.createElement('a');
       a.className = 'nsh-pback'; a.target = '_top'; a.href = SITE;
       a.innerHTML = '<b style="font-size:22px;line-height:1;color:#b48044">‹</b>ポータルへ戻る';
-      a.style.cssText = 'display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 10px;padding:0 16px 0 12px;border-radius:12px;background:#fff;border:2px solid #002c83;color:#002c83;font-weight:900;font-size:15px;text-decoration:none';
-      box.parentElement.insertBefore(a, box);
+      a.style.cssText = 'display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 12px;align-self:flex-start;width:auto;padding:0 16px 0 12px;border-radius:12px;background:#fff;border:2px solid #002c83;color:#002c83;font-weight:900;font-size:15px;text-decoration:none';
+      box.insertBefore(a, box.firstChild);
       return;
     }
     var st = document.createElement('style');
