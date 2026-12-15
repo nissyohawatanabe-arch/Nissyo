@@ -296,7 +296,7 @@
       Q('runbody').hidden = !has;
       var hasPair = rs.some(function (x) { return x.indexOf('+') > 0; });
       Q('runinfo').innerHTML = st.v + '号車　' + sh + '（時刻で自動選択。違うときはボタンで切り替え）' + (has ? '' : '<br><b>この直には、SBR／KPI／指定ルートの展開がありません。</b>') +
-        (hasPair ? '<br><b>KA_114（1回目走行）とKA_113（2回目走行）を走って戻ったら「1周」です。2ルートまとめて、開始・終了を1回ずつ押してください（2ルートで1周と数えます）。神奈川のKPIルートは1周のみです。終了を押したあとは、フリードライブにしてください。</b>' : '');
+        (hasPair ? '<br><b>KA_114（1回目走行）とKA_113（2回目走行）を走って戻ったら「1周」です。2ルートまとめて、開始・終了を1回ずつ押してください（2ルートで1周と数えます）。神奈川のKPIルートは5〜6周走行します。1周ごとに開始・終了を押してください。</b>' : '');
       if (!has) return;
       var oR = Q('runsel').value, oS = Q('runsc').value;
       if (want && want.sh === sh) { oR = want.r; oS = want.sc; }
