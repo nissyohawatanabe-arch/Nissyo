@@ -232,7 +232,7 @@
       var pl = RAW.plan || {}, day = (pl[st.v] || {})[st.d] || pl[st.d] || {}, r = [];
       ((day[sh === '1直' ? 'am' : 'pm'] || {}).ids || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); });
       /* 雨天ルートなど、案内文に書かれている他のルートも選べるようにする */
-      segsFor(sh).forEach(function (sg) { (String(sg.t || '').match(/\b(?:AI|TO|KA|OS|FU|SH|HO)_\d{3}\b/g) || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); }); });
+      segsFor(sh).forEach(function (sg) { (String(sg.t || '').replace(/【周回用ルート】\s*[A-Z]{2}_\d{3}/g, '').match(/\b(?:AI|TO|KA|OS|FU|SH|HO)_\d{3}\b/g) || []).forEach(function (id) { if (r.indexOf(id) < 0) r.push(id); }); });
       /* 往復で1周のルート（2つのルートを走って戻ったら1周）は、1つにまとめて数える */
       PAIRS.forEach(function (pr) {
         if (r.indexOf(pr[0]) >= 0 && r.indexOf(pr[1]) >= 0) {
