@@ -249,6 +249,8 @@
     function curR() { return Q('runsel').value === OTHER ? String(Q('runoid').value || '').replace(/\s/g, '').toUpperCase() : Q('runsel').value; }
     function curS() { return Q('runsc').value === OTHER ? String(Q('runosc').value || '').replace(/\s/g, '').toUpperCase() : Q('runsc').value; }
     function sbrOf(id) { var r = (RAW.routes || {})[id], v = r && String(r.sbr || '').trim(); return /^\d+-\d+$/.test(v || '') ? 'SBR' + v : ''; }
+    /* 12/15 追加：ルートの「シナリオ」欄が KPI_29 のようなKPIルートなら、そのルートを選んだときにシナリオも自動でKPIにする（周回数で数える。大阪OS_186など） */
+    function scOf(id) { var s = sbrOf(id); if (s) return s; var r = (RAW.routes || {})[id], m = r && String(r.sbr || '').match(/^KPI[_\s-]?(\d+)/i); return m ? 'KPI_' + m[1] : ''; }
     function skey() { return 'woven_run:' + st.v + '|' + st.d + '|' + shift() + '|' + curR(); }
 
     function flush() {
@@ -301,7 +303,7 @@
       Q('runsel').innerHTML = rs.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '<option value="' + OTHER + '">別のルートを走行（雨天など・入力）</option>';
       if (want && want.sh === sh && oR && rs.indexOf(oR) < 0) { oR = OTHER; Q('runoid').value = want.r; }
       if (rs.indexOf(oR) >= 0 || oR === OTHER) Q('runsel').value = oR;
-      var sc2 = sc.slice(), sb = sbrOf(Q('runsel').value); if (sb && sc2.indexOf(sb) < 0) sc2.push(sb);
+      var sc2 = sc.slice(), sb = scOf(Q('runsel').value); if (sb && sc2.indexOf(sb) < 0) sc2.push(sb);
       Q('runsc').innerHTML = sc2.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '<option value="' + OTHER + '">その他（入力）</option>';
       if (want && want.sh === sh && oS && sc2.indexOf(oS) < 0) { oS = OTHER; Q('runosc').value = want.sc; }
       if (sc2.indexOf(oS) >= 0 || oS === OTHER) Q('runsc').value = oS; else if (sb) Q('runsc').value = sb;
@@ -388,7 +390,7 @@
     }
     Array.prototype.forEach.call(sec.querySelectorAll('.shb'), function (b) { b.onclick = function () { manual = b.getAttribute('data-sh'); askId = null; editId = null; draw(); }; });
     /* ルートを切り替えたら、そのルートのSBR番号が分かる場合はシナリオも合わせる */
-    Q('runsel').onchange = function () { askId = null; var sb = sbrOf(Q('runsel').value); Q('runsc').innerHTML = '<option>' + esc(sb || '') + '</option>'; if (sb) Q('runsc').value = sb; draw(); };
+    Q('runsel').onchange = function () { askId = null; var sb = scOf(Q('runsel').value); Q('runsc').innerHTML = '<option>' + esc(sb || '') + '</option>'; if (sb) Q('runsc').value = sb; draw(); };
     Q('runsc').onchange = function () { askId = null; draw(); };
     Q('runoid').oninput = Q('runosc').oninput = function () { askId = null; draw(); };
     Q('runs').onclick = function () {
