@@ -72,22 +72,29 @@ window.carMaint = function (D, root) {
     '#cmApp th{background:#e8eef9;color:#002c83;font-size:13px;white-space:nowrap}#cmApp th.s{cursor:pointer}#cmApp th.s:hover{text-decoration:underline}' +
     '#cmApp .flt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;background:#f7f9fc;border:1px solid #e1e7f0;border-radius:10px;padding:8px 12px;margin:8px 0}#cmApp .flt label{display:block;font-size:12px;color:#5f6878;font-weight:700}#cmApp .flt select{font:inherit;padding:6px 8px;border:1px solid #d0d7e2;border-radius:8px;min-width:110px}' +
     '#cmApp .tag{font-size:11px;font-weight:900;border-radius:99px;padding:1px 8px;white-space:nowrap}#cmApp .k-オイル交換{background:#e3f3e8;color:#1e7b3c}#cmApp .k-タイヤ交換{background:#e8eef9;color:#002c83}#cmApp .k-その他{background:#fff4e0;color:#9a5a00}#cmApp .k-リペア{background:#fde8eb;color:#c8102e}' +
+    '#cmApp .cb .oil{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed #d0d7e2;font-size:10px;color:#5f6878}#cmApp .cb .oil b{display:inline;font-size:13px;color:#1e2a44}' +
+    '#cmApp .oilY{background:#fff6cc!important;border-color:#e0b400!important}#cmApp .oilY .oil b,#cmApp .kv .oilY b{color:#8a6a00}' +
+    '#cmApp .oilR{background:#fde8eb!important;border-color:#e06a7d!important}#cmApp .oilR .oil b,#cmApp .kv .oilR b{color:#c8102e}' +
+    '#cmApp .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#5f6878;margin:4px 0}#cmApp .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid #ccc}' +
     '#cmApp .warn{color:#c62828;font-weight:900}#cmApp .tw{overflow-x:auto}' +
     '</style>';
   var KINDS = ['オイル交換', 'タイヤ交換', 'その他', 'リペア'];
   var KLABEL = { 'オイル交換': 'オイル交換', 'タイヤ交換': 'タイヤ交換', 'その他': 'その他（エアーエレメント・ワイパー等）', 'リペア': 'リペア（コンパウンド等）' };
+  // オイル交換からの距離：9,000km以上で黄色（そろそろ交換）、10,000km以上で赤（交換時期を超えた）
+  function oilLv(s) { var n = km(s); if (n == null || String(s || '').trim() === '') return ''; return n >= 10000 ? 'oilR' : n >= 9000 ? 'oilY' : ''; }
   function km(s) { var n = Number(String(s || '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; }
 
   function viewCar() {
     var cs = DATA.cars, c = cs.filter(function (x) { return x.no === S.car; })[0];
-    var h = '<div class="cars">' + cs.map(function (x) {
-      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small></button>';
+    var h = '<div class="lg"><span><i style="background:#fff6cc;border-color:#e0b400"></i>オイル交換から9,000km以上（そろそろ交換）</span><span><i style="background:#fde8eb;border-color:#e06a7d"></i>10,000km以上（交換時期を超えた）</span></div>';
+    h += '<div class="cars">' + cs.map(function (x) {
+      var lv = oilLv(x.oil);
+      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span></button>';
     }).join('') + '</div>';
     if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>';
-    var oil = km(c.oil);
     h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(c.plate) + '）</span>' : '') + '</div>' +
       '<div class="kv"><div><span>拠点</span><b>' + esc(c.base || '―') + '</b></div><div><span>走行距離（ODOメーター）</span><b>' + esc(c.odo || '―') + '</b></div>' +
-      '<div><span>録画時間計</span><b>' + esc(c.rec || '―') + '</b></div><div><span>オイル交換からの距離</span><b' + (oil != null && oil >= 10000 ? ' class="warn"' : '') + '>' + esc(c.oil || '―') + '</b></div></div>';
+      '<div><span>録画時間計</span><b>' + esc(c.rec || '―') + '</b></div><div class="' + oilLv(c.oil) + '"><span>オイル交換からの距離</span><b>' + esc(c.oil || '―') + '</b>' + (oilLv(c.oil) === 'oilR' ? '<span style="font-weight:900;color:#c8102e">10,000kmを超えています</span>' : oilLv(c.oil) === 'oilY' ? '<span style="font-weight:900;color:#8a6a00">まもなく10,000km</span>' : '') + '</div></div>';
     KINDS.forEach(function (k) {
       var L = (c.sec[k] || []);
       h += '<h3>' + esc(KLABEL[k]) + '</h3>';
