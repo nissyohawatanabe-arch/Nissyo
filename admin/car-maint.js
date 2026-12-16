@@ -1,0 +1,148 @@
+/* 12/16 追加：管理者サイト「車両整備記録」タブ
+   日報管理表「各号車情報」シートの内容を、号車ごとの記録と整備履歴の一覧で表示する（読むだけ。編集はシートで行う） */
+window.carMaint = function (D, root) {
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var busyEl = document.getElementById('adbusy');
+  var S = { view: 'car', car: '', fCar: '', fPlace: '', fMonth: '', fKind: '', sort: 'date', dir: -1 };
+  try { var sv = JSON.parse(sessionStorage.getItem('cmState') || 'null'); if (sv) Object.keys(S).forEach(function (k) { if (sv[k] != null) S[k] = sv[k]; }); } catch (e) {}
+  function keep() { try { sessionStorage.setItem('cmState', JSON.stringify(S)); } catch (e) {} }
+  var DATA = null;
+
+  function run(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (busyEl) busyEl.hidden = false;
+    return window.__api({ api: fn, args: [D.token].concat(args) }).then(function (r) {
+      if (busyEl) busyEl.hidden = true;
+      if (r && r.ok) return r.result; throw new Error(r && r.error || '通信に失敗しました');
+    }, function () { if (busyEl) busyEl.hidden = true; throw new Error('通信に失敗しました。もう一度押してください。'); });
+  }
+
+  /* ---- シートの読み取り ---- */
+  // 日付「4月23日」「11/12」「11/30 14:35」→ 並べ替え用の数値と月。4月より前の月は翌年（2027年）とみなす
+  function pdate(s) {
+    s = String(s || '');
+    var m = s.match(/(\d{1,2})月(\d{1,2})日/) || s.match(/(\d{1,2})\/(\d{1,2})/);
+    if (!m) return null;
+    var mo = +m[1], d = +m[2]; if (mo < 1 || mo > 12) return null;
+    var y = mo < 4 ? 2027 : 2026;
+    return { key: y * 10000 + mo * 100 + d, ym: y + '-' + ('0' + mo).slice(-2), label: mo + '/' + d };
+  }
+  function parse(rows) {
+    var head = rows[0] || [], cars = [], recs = [];
+    var sec = function (a) { a = String(a || '').trim(); if (a === 'オイル交換') return 'オイル交換'; if (a === 'その他') return 'その他'; if (a === 'タイヤ交換') return 'タイヤ交換'; if (a.indexOf('リペア') === 0) return 'リペア'; return ''; };
+    // 号車の列（見出しが「707　(47-13)」の列。3列で1台）
+    for (var j = 1; j < head.length; j++) {
+      var mm = String(head[j] || '').match(/^\s*(\d{3})\s*(?:[（(]\s*([^)）]+)[)）])?/);
+      if (!mm) continue;
+      var c = { no: mm[1], plate: mm[2] || '', col: j, odo: (rows[1] || [])[j] || '', base: (rows[2] || [])[j] || '', rec: (rows[3] || [])[j] || '', oil: (rows[4] || [])[j] || '', sec: {} };
+      cars.push(c);
+    }
+    var cur = '';
+    for (var i = 5; i < rows.length; i++) {
+      var r = rows[i] || [], a = String(r[0] || '').trim(), s = sec(a);
+      if (s) cur = s;
+      if (!cur) continue;
+      if (a === '回数') continue;
+      cars.forEach(function (c) {
+        var v = [r[c.col], r[c.col + 1], r[c.col + 2]].map(function (x) { return String(x || '').trim(); });
+        if (!v[0] && !v[1] && !v[2]) return;
+        var rec = { car: c.no, kind: cur, label: cur === 'オイル交換' ? a : '', date: v[0], place: v[1], info: cur === 'オイル交換' ? v[2] : v[2] };
+        var p = pdate(v[0]); rec.key = p ? p.key : 0; rec.ym = p ? p.ym : ''; rec.d = p ? p.label : v[0];
+        (c.sec[cur] = c.sec[cur] || []).push(rec);
+        recs.push(rec);
+      });
+    }
+    return { cars: cars, recs: recs };
+  }
+
+  /* ---- 見た目 ---- */
+  var CSS = '<style>' +
+    '#cmApp .cm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#cmApp h2{margin:0}' +
+    '#cmApp .seg{display:flex;gap:6px;margin:10px 0}#cmApp .seg button{font:inherit;font-weight:900;font-size:14px;border:2px solid #002c83;background:#fff;color:#002c83;border-radius:99px;padding:6px 16px;cursor:pointer}#cmApp .seg button.on{background:#002c83;color:#fff}' +
+    '#cmApp .meta2{font-size:12px;color:#5f6878}#cmApp .ab{font:inherit;font-weight:900;border-radius:10px;padding:6px 12px;cursor:pointer;border:2px solid #002c83;background:#fff;color:#002c83;font-size:13px}' +
+    '#cmApp .cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:8px 0 12px}' +
+    '#cmApp .cb{font:inherit;border:2px solid #d0d7e2;background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;text-align:center;line-height:1.25}#cmApp .cb b{display:block;font-size:18px;color:#002c83}#cmApp .cb small{display:block;font-size:11px;color:#5f6878}' +
+    '#cmApp .cb.on{border-color:#002c83;background:#e8eef9;box-shadow:0 0 0 2px #002c83 inset}#cmApp .cb.ftt{background:#f3f4f6}' +
+    '#cmApp .det{border:2px solid #002c83;border-radius:14px;padding:12px 14px;background:#fff}' +
+    '#cmApp .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}#cmApp .kv div{background:#f4f7fc;border-radius:10px;padding:8px 10px}#cmApp .kv span{display:block;font-size:11px;color:#5f6878}#cmApp .kv b{font-size:17px}' +
+    '#cmApp h3{font-size:15px;margin:14px 0 4px;color:#002c83;border-left:4px solid #b48044;padding-left:8px}' +
+    '#cmApp table{border-collapse:collapse;width:100%;font-size:14px}#cmApp th,#cmApp td{border-bottom:1px solid #e6eaf1;padding:7px 6px;text-align:left;vertical-align:top}#cmApp td{white-space:pre-line}' +
+    '#cmApp th{background:#e8eef9;color:#002c83;font-size:13px;white-space:nowrap}#cmApp th.s{cursor:pointer}#cmApp th.s:hover{text-decoration:underline}' +
+    '#cmApp .flt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;background:#f7f9fc;border:1px solid #e1e7f0;border-radius:10px;padding:8px 12px;margin:8px 0}#cmApp .flt label{display:block;font-size:12px;color:#5f6878;font-weight:700}#cmApp .flt select{font:inherit;padding:6px 8px;border:1px solid #d0d7e2;border-radius:8px;min-width:110px}' +
+    '#cmApp .tag{font-size:11px;font-weight:900;border-radius:99px;padding:1px 8px;white-space:nowrap}#cmApp .k-オイル交換{background:#e3f3e8;color:#1e7b3c}#cmApp .k-タイヤ交換{background:#e8eef9;color:#002c83}#cmApp .k-その他{background:#fff4e0;color:#9a5a00}#cmApp .k-リペア{background:#fde8eb;color:#c8102e}' +
+    '#cmApp .warn{color:#c62828;font-weight:900}#cmApp .tw{overflow-x:auto}' +
+    '</style>';
+  var KINDS = ['オイル交換', 'タイヤ交換', 'その他', 'リペア'];
+  var KLABEL = { 'オイル交換': 'オイル交換', 'タイヤ交換': 'タイヤ交換', 'その他': 'その他（エアーエレメント・ワイパー等）', 'リペア': 'リペア（コンパウンド等）' };
+  function km(s) { var n = Number(String(s || '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; }
+
+  function viewCar() {
+    var cs = DATA.cars, c = cs.filter(function (x) { return x.no === S.car; })[0];
+    var h = '<div class="cars">' + cs.map(function (x) {
+      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small></button>';
+    }).join('') + '</div>';
+    if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>';
+    var oil = km(c.oil);
+    h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(c.plate) + '）</span>' : '') + '</div>' +
+      '<div class="kv"><div><span>拠点</span><b>' + esc(c.base || '―') + '</b></div><div><span>走行距離（ODOメーター）</span><b>' + esc(c.odo || '―') + '</b></div>' +
+      '<div><span>録画時間計</span><b>' + esc(c.rec || '―') + '</b></div><div><span>オイル交換からの距離</span><b' + (oil != null && oil >= 10000 ? ' class="warn"' : '') + '>' + esc(c.oil || '―') + '</b></div></div>';
+    KINDS.forEach(function (k) {
+      var L = (c.sec[k] || []);
+      h += '<h3>' + esc(KLABEL[k]) + '</h3>';
+      if (!L.length) { h += '<p class="meta2">記録はありません</p>'; return; }
+      h += '<div class="tw"><table><tr>' + (k === 'オイル交換' ? '<th>回数</th><th>交換日</th><th>対応場所</th><th>走行距離</th>' : '<th>日付</th><th>対応場所</th><th>内容</th>') + '</tr>' +
+        L.map(function (r) { return '<tr>' + (k === 'オイル交換' ? '<td>' + esc(r.label) + '</td>' : '') + '<td>' + esc(r.date) + '</td><td>' + esc(r.place) + '</td><td>' + esc(r.info) + '</td></tr>'; }).join('') + '</table></div>';
+    });
+    return h + '</div>';
+  }
+
+  function opts(list, cur, all) { return '<option value="">' + all + '</option>' + list.map(function (v) { return '<option value="' + esc(v[0]) + '"' + (v[0] === cur ? ' selected' : '') + '>' + esc(v[1]) + '</option>'; }).join(''); }
+  function viewList() {
+    var R = DATA.recs;
+    var places = R.map(function (r) { return r.place; }).filter(function (p, i, a) { return p && a.indexOf(p) === i; }).sort();
+    var months = R.map(function (r) { return r.ym; }).filter(function (p, i, a) { return p && a.indexOf(p) === i; }).sort().reverse();
+    var L = R.filter(function (r) {
+      return (!S.fCar || r.car === S.fCar) && (!S.fPlace || r.place === S.fPlace) && (!S.fMonth || r.ym === S.fMonth) && (!S.fKind || r.kind === S.fKind);
+    });
+    var key = { date: function (r) { return r.key; }, car: function (r) { return r.car; }, kind: function (r) { return KINDS.indexOf(r.kind); }, place: function (r) { return r.place; }, info: function (r) { return r.info; } }[S.sort] || function (r) { return r.key; };
+    L = L.slice().sort(function (a, b) { var x = key(a), y = key(b); if (x < y) return -S.dir; if (x > y) return S.dir; return b.key - a.key || (a.car < b.car ? -1 : 1); });
+    var arrow = function (k) { return S.sort === k ? (S.dir > 0 ? ' ▲' : ' ▼') : ''; };
+    var h = '<div class="flt">' +
+      '<div><label>号車</label><select id="cm-fCar">' + opts(DATA.cars.map(function (c) { return [c.no, c.no + '号車']; }), S.fCar, 'すべて') + '</select></div>' +
+      '<div><label>整備場所</label><select id="cm-fPlace">' + opts(places.map(function (p) { return [p, p]; }), S.fPlace, 'すべて') + '</select></div>' +
+      '<div><label>月</label><select id="cm-fMonth">' + opts(months.map(function (m) { return [m, m.replace(/^(\d{4})-0?(\d+)$/, '$1年$2月')]; }), S.fMonth, 'すべて') + '</select></div>' +
+      '<div><label>種類</label><select id="cm-fKind">' + opts(KINDS.map(function (k) { return [k, k]; }), S.fKind, 'すべて') + '</select></div>' +
+      '<div><button class="ab" id="cm-clr">条件をクリア</button></div>' +
+      '<div class="meta2" style="align-self:center">' + L.length + '件／見出しを押すと並べ替え</div></div>';
+    h += '<div class="tw"><table><tr><th class="s" data-s="date">日付' + arrow('date') + '</th><th class="s" data-s="car">号車' + arrow('car') + '</th><th class="s" data-s="kind">種類' + arrow('kind') + '</th><th class="s" data-s="place">整備場所' + arrow('place') + '</th><th class="s" data-s="info">内容・走行距離' + arrow('info') + '</th></tr>' +
+      (L.length ? L.map(function (r) {
+        return '<tr><td>' + esc(r.d) + '</td><td><a href="#" data-go="' + esc(r.car) + '">' + esc(r.car) + '</a></td><td><span class="tag k-' + esc(r.kind) + '">' + esc(r.kind) + (r.label ? ' ' + esc(r.label) : '') + '</span></td><td>' + esc(r.place || '―') + '</td><td>' + esc(r.info) + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="meta2">該当する記録はありません</td></tr>') + '</table></div>';
+    return h;
+  }
+
+  function draw() {
+    keep();
+    var h = CSS + '<div class="cm-top"><h2>車両整備記録</h2><div>' +
+      (DATA ? '<span class="meta2" style="margin-right:8px">' + esc(DATA.at) + ' 時点</span>' : '') +
+      '<button class="ab" id="cm-reload">最新にする</button> ' + (DATA && DATA.url ? '<a class="ab" style="text-decoration:none;display:inline-block" href="' + esc(DATA.url) + '" target="_blank" rel="noopener">シートを開く ↗</a>' : '') + '</div></div>' +
+      '<p class="meta2">日報管理表の「各号車情報」シートの内容です。記録の追加・修正はシートで行ってください。</p>' +
+      '<div class="seg"><button data-v="car" class="' + (S.view === 'car' ? 'on' : '') + '">号車ごと</button><button data-v="list" class="' + (S.view === 'list' ? 'on' : '') + '">整備履歴一覧</button></div>';
+    if (!DATA) h += '<p class="meta2">読み込み中…</p>';
+    else h += S.view === 'list' ? viewList() : viewCar();
+    root.innerHTML = h;
+    Array.prototype.forEach.call(root.querySelectorAll('.seg button'), function (b) { b.onclick = function () { S.view = b.dataset.v; draw(); }; });
+    Array.prototype.forEach.call(root.querySelectorAll('.cb[data-car]'), function (b) { b.onclick = function () { S.car = S.car === b.dataset.car ? '' : b.dataset.car; draw(); }; });
+    Array.prototype.forEach.call(root.querySelectorAll('th.s'), function (th) { th.onclick = function () { if (S.sort === th.dataset.s) S.dir = -S.dir; else { S.sort = th.dataset.s; S.dir = th.dataset.s === 'date' ? -1 : 1; } draw(); }; });
+    Array.prototype.forEach.call(root.querySelectorAll('a[data-go]'), function (a) { a.onclick = function (e) { e.preventDefault(); S.view = 'car'; S.car = a.dataset.go; draw(); root.scrollIntoView({ behavior: 'smooth' }); }; });
+    [['cm-fCar', 'fCar'], ['cm-fPlace', 'fPlace'], ['cm-fMonth', 'fMonth'], ['cm-fKind', 'fKind']].forEach(function (p) { var el = document.getElementById(p[0]); if (el) el.onchange = function () { S[p[1]] = el.value; draw(); }; });
+    var clr = document.getElementById('cm-clr'); if (clr) clr.onclick = function () { S.fCar = S.fPlace = S.fMonth = S.fKind = ''; draw(); };
+    var rl = document.getElementById('cm-reload'); if (rl) rl.onclick = function () { load(true); };
+  }
+  function load(fresh) {
+    DATA = null; draw();
+    run('carMaintApi', !!fresh).then(function (r) { var p = parse(r.rows || []); DATA = { cars: p.cars, recs: p.recs, at: r.at, url: r.url }; draw(); }, function (e) { root.innerHTML = CSS + '<h2>車両整備記録</h2><p class="warn">' + esc(e.message || e) + '</p>'; });
+  }
+  window.__carMaintParse = parse; // 確認用
+  load(false);
+};
