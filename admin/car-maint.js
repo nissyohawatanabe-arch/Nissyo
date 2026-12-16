@@ -3,7 +3,7 @@
 window.carMaint = function (D, root) {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var busyEl = document.getElementById('adbusy');
-  var S = { view: 'car', car: '', fCar: '', fBase: '', cBase: '', cSort: 'no', fPlace: '', fMonth: '', fKind: '', sort: 'date', dir: -1 };
+  var S = { view: 'car', car: '', fCar: '', fBase: '', fText: '', cBase: '', cSort: 'no', fPlace: '', fMonth: '', fKind: '', sort: 'date', dir: -1 };
   try { var sv = JSON.parse(sessionStorage.getItem('cmState') || 'null'); if (sv) Object.keys(S).forEach(function (k) { if (sv[k] != null) S[k] = sv[k]; }); } catch (e) {}
   function keep() { try { sessionStorage.setItem('cmState', JSON.stringify(S)); } catch (e) {} }
   var DATA = null;
@@ -173,19 +173,24 @@ window.carMaint = function (D, root) {
     var places = R.map(function (r) { return r.place; }).filter(function (p, i, a) { return p && a.indexOf(p) === i; }).sort();
     var months = R.map(function (r) { return r.ym; }).filter(function (p, i, a) { return p && a.indexOf(p) === i; }).sort().reverse();
     var L = R.filter(function (r) {
-      return (!S.fBase || r.base === S.fBase) && (!S.fCar || r.car === S.fCar) && (!S.fPlace || r.place === S.fPlace) && (!S.fMonth || r.ym === S.fMonth) && (!S.fKind || r.kind === S.fKind);
+      var q = String(S.fText || '').replace(/\s+/g, '').toLowerCase();
+      var hay = [r.kind, r.label, r.place, r.info, r.filter ? 'オイルフィルター交換' : ''].join(' ').replace(/\s+/g, '').toLowerCase();
+      return (!q || q.split(/[,、，]/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; })) && (!S.fBase || r.base === S.fBase) && (!S.fCar || r.car === S.fCar) && (!S.fPlace || r.place === S.fPlace) && (!S.fMonth || r.ym === S.fMonth) && (!S.fKind || r.kind === S.fKind);
     });
     var key = { date: function (r) { return r.key; }, car: function (r) { return r.car; }, base: function (r) { return (bases.indexOf(r.base) + 1000) + r.car; }, kind: function (r) { return KINDS.indexOf(r.kind); }, place: function (r) { return r.place; }, info: function (r) { return r.info; } }[S.sort] || function (r) { return r.key; };
     L = L.slice().sort(function (a, b) { var x = key(a), y = key(b); if (x < y) return -S.dir; if (x > y) return S.dir; return b.key - a.key || (a.car < b.car ? -1 : 1); });
     var arrow = function (k) { return S.sort === k ? (S.dir > 0 ? ' ▲' : ' ▼') : ''; };
+    var hitCars = L.map(function (r) { return r.car; }).filter(function (c, i, a) { return a.indexOf(c) === i; }).sort();
     var h = '<div class="flt">' +
+      '<div style="flex:1 1 260px"><label>内容で検索（例：フロントガラス、エアーエレメント、80,000km）</label><input id="cm-fText" type="search" value="' + esc(S.fText) + '" placeholder="キーワードを入力" style="font:inherit;font-size:15px;width:100%;padding:6px 10px;border:1px solid #d0d7e2;border-radius:8px"></div>' +
       '<div><label>拠点</label><select id="cm-fBase">' + opts(bases.map(function (b) { return [b, b]; }), S.fBase, 'すべて') + '</select></div>' +
       '<div><label>号車</label><select id="cm-fCar">' + opts(DATA.cars.filter(function (c) { return !S.fBase || BASE[c.no] === S.fBase; }).map(function (c) { return [c.no, c.no + '号車']; }), S.fCar, 'すべて') + '</select></div>' +
       '<div><label>整備場所</label><select id="cm-fPlace">' + opts(places.map(function (p) { return [p, p]; }), S.fPlace, 'すべて') + '</select></div>' +
       '<div><label>月</label><select id="cm-fMonth">' + opts(months.map(function (m) { return [m, m.replace(/^(\d{4})-0?(\d+)$/, '$1年$2月')]; }), S.fMonth, 'すべて') + '</select></div>' +
       '<div><label>種類</label><select id="cm-fKind">' + opts(KINDS.map(function (k) { return [k, k]; }), S.fKind, 'すべて') + '</select></div>' +
       '<div><button class="ab" id="cm-clr">条件をクリア</button></div>' +
-      '<div class="meta2" style="align-self:center">' + L.length + '件／見出しを押すと並べ替え</div></div>';
+      '<div class="meta2" style="align-self:center">' + L.length + '件／見出しを押すと並べ替え</div></div>' +
+      (S.fText ? '<div class="stc" style="margin:0 0 8px"><span class="stl ok" style="background:#e8ecf5;color:#002c83">該当の号車 ' + hitCars.length + '台</span>' + (hitCars.length ? hitCars.map(function (c) { return '<a href="#" class="sc ok" style="text-decoration:none" data-go="' + esc(c) + '">' + esc(c) + '</a>'; }).join('') : '<span class="meta2">なし</span>') + '</div>' : '');
     h += '<div class="tw"><table><tr><th class="s" data-s="date">日付' + arrow('date') + '</th><th class="s" data-s="car">号車' + arrow('car') + '</th><th class="s" data-s="base">拠点' + arrow('base') + '</th><th class="s" data-s="kind">種類' + arrow('kind') + '</th><th class="s" data-s="place">整備場所' + arrow('place') + '</th><th class="s" data-s="info">内容・走行距離' + arrow('info') + '</th></tr>' +
       (L.length ? L.map(function (r) {
         return '<tr><td>' + esc(r.d) + '</td><td><a href="#" data-go="' + esc(r.car) + '">' + esc(r.car) + '</a></td><td>' + esc(r.base || '―') + '</td><td><span class="tag k-' + esc(r.kind) + '">' + esc(r.kind) + (r.label ? ' ' + esc(r.label) : '') + '</span></td><td>' + esc(r.place || '―') + '</td><td>' + esc(r.info) + (r.filter ? ' <span class="tag flt-on">オイルフィルター交換</span>' : '') + '</td></tr>';
@@ -208,7 +213,12 @@ window.carMaint = function (D, root) {
     Array.prototype.forEach.call(root.querySelectorAll('th.s'), function (th) { th.onclick = function () { if (S.sort === th.dataset.s) S.dir = -S.dir; else { S.sort = th.dataset.s; S.dir = th.dataset.s === 'date' ? -1 : 1; } draw(); }; });
     Array.prototype.forEach.call(root.querySelectorAll('a[data-go]'), function (a) { a.onclick = function (e) { e.preventDefault(); S.view = 'car'; S.car = a.dataset.go; draw(); root.scrollIntoView({ behavior: 'smooth' }); }; });
     [['cm-cBase', 'cBase'], ['cm-cSort', 'cSort'], ['cm-fBase', 'fBase'], ['cm-fCar', 'fCar'], ['cm-fPlace', 'fPlace'], ['cm-fMonth', 'fMonth'], ['cm-fKind', 'fKind']].forEach(function (p) { var el = document.getElementById(p[0]); if (el) el.onchange = function () { S[p[1]] = el.value; if (p[1] === 'fBase') S.fCar = ''; draw(); }; });
-    var clr = document.getElementById('cm-clr'); if (clr) clr.onclick = function () { S.fBase = S.fCar = S.fPlace = S.fMonth = S.fKind = ''; draw(); };
+    var ft = document.getElementById('cm-fText');
+    if (ft) {
+      var tm = 0;
+      ft.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { var pos = ft.selectionStart; S.fText = ft.value; draw(); var n = document.getElementById('cm-fText'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }, 250); };
+    }
+    var clr = document.getElementById('cm-clr'); if (clr) clr.onclick = function () { S.fText = ''; S.fBase = S.fCar = S.fPlace = S.fMonth = S.fKind = ''; draw(); };
     var rl = document.getElementById('cm-reload'); if (rl) rl.onclick = function () { load(true); };
   }
   function load(fresh) {
