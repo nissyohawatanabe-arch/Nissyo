@@ -155,8 +155,8 @@ button.tag:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .slist{list-style:none;margin:0;padding:0}
 .slist li{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 2px}
 .slist li+li{border-top:1px solid var(--line)}
-.slist .sdate{font-weight:900;color:var(--navy);min-width:7.5em}
-.slist .sloc{font-weight:700;flex:1}
+.slist .sdate{font-weight:900;color:var(--navy);flex:0 0 7.2em;line-height:1.35}
+.slist .sloc{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
 .slist .snote{font-size:13px;color:var(--sub)}
 .slist .now{font-size:12px;font-weight:900;color:#fff;background:var(--acc);border-radius:99px;padding:1px 8px}
 footer.band{padding-top:0;color:var(--sub);font-size:13px}
@@ -173,7 +173,7 @@ footer.band{padding-top:0;color:var(--sub);font-size:13px}
 .ankebox .ar{color:#b48044;font-size:22px;font-weight:900}
 .ankebox .big .at{font-size:19px}.ankebox .ad{display:block;font-size:13px;color:#333;margin-top:2px;font-weight:400}
 .ankebox .ab{background:#b48044;color:#fff;font-weight:900;border-radius:10px;padding:8px 12px;white-space:nowrap;font-size:14px}
-.sst{display:inline-block;white-space:nowrap;margin-top:3px;font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px}.sst.ok{background:#e3f3ea;color:#1d7a46}.sst.bad{background:#fde8eb;color:#c8102e}
+.sst{display:inline-block;white-space:normal;max-width:100%;line-height:1.5;margin-top:3px;font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px}.sst.ok{background:#e3f3ea;color:#1d7a46}.sst.bad{background:#fde8eb;color:#c8102e}
 </style>
 </head>
 <body>
@@ -386,7 +386,7 @@ window.onSeibi = function (all) {
   const f = function (s) { const p = s.split('-'); const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); return Number(p[1]) + '/' + Number(p[2]) + '(' + W.charAt(d.getDay()) + ')'; };
   const n = new Date(); const today = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
   document.getElementById('seibi').innerHTML = list.map(function (e) {
-    return '<li><span class="sdate">' + esc(f(e.start)) + (e.end && e.end !== e.start ? '〜' + esc(f(e.end)) : '') + '</span>' +
+    return '<li><span class="sdate">' + esc(f(e.start)) + (e.end && e.end !== e.start ? '〜<br>' + esc(f(e.end)) : '') + '</span>' +
       '<span class="sloc">' + esc(e.loc) + (e.tent ? '（仮）' : '') + (e.note ? '<br><span class="snote">' + esc(e.note) + '</span>' : '') +
       (Array.isArray(e.low) ? '<br><span class="sst ' + (e.low.length ? 'bad' : 'ok') + '">' + (e.low.length ? '整備品 要発注：' + esc(e.low.join('・')) : '整備品の在庫 問題なし') + '</span>' : '') + '</span>' +
       (e.start <= today ? '<span class="now">実施中</span>' : '') + '</li>';
