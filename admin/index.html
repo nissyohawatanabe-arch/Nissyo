@@ -233,6 +233,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <main class="wrap" id="app"></main>
 
 <script src="anke-admin.js?v=2"></script>
+<script src="ssd-admin.js?v=1"></script>
 <script src="car-maint.js?v=5"></script>
 <script>
 window.__main = function (__D) {
@@ -277,7 +278,7 @@ if (D.login) {
     '<button class="btn navy" type="submit">ログイン</button></form>' +
     (D.error ? '<div class="err">' + esc(D.error) + '</div>' : '') + '</section>';
 } else {
-  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['tenjo', '添乗記録'], ['runlog', '走行記録'], ['anke', 'アンケート'], ['carmaint', '車両整備記録'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
+  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['tenjo', '添乗記録'], ['runlog', '走行記録'], ['anke', 'アンケート'], ['carmaint', '車両整備記録'], ['ssd', 'SSD管理'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
   document.getElementById('tabs').innerHTML = TABS.map(function (t) {
     return form(hid('tab', t[0]) + '<button type="submit" class="' + (D.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>');
   }).join('') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
@@ -521,7 +522,7 @@ if (D.login) {
     h += '<nav class="bnav"><a href="#b-ssd">SSD管理</a><a href="#b-seibi">整備品在庫</a><a href="#b-stud">スタッドレス</a><a href="#b-code">予備コード</a></nav>';
     /* ② SSD管理 */
     h += '<section class="card" id="b-ssd"><h2>SSD管理</h2>' +
-      '<div class="links"><a class="btn navy" href="' + esc(D.links.ssd) + '" target="_blank" rel="noopener">SSD管理を開く</a></div></section>';
+      '<p class="meta" id="ssdFaxNote">FAX未対応を確認しています…</p><div class="links"><button class="btn navy" type="submit" form="goSsd">管理者画面で開く（SSD管理タブ）</button><a class="btn sub" href="' + esc(D.links.ssd) + '" target="_blank" rel="noopener">別の画面で開く</a></div></section>' + form(hid('tab', 'ssd'), ' id="goSsd" hidden');
     /* 整備品在庫（拠点ごとの発注状況＋アプリへのボタン） */
     const SL = D.seibiLow;
     h += '<section class="card" id="b-seibi"><h2>整備品在庫</h2>' +
@@ -599,6 +600,7 @@ if (D.login) {
 
   if (D.tab === 'anke') h += '<section class="card" id="ankeApp"></section>';
   if (D.tab === 'carmaint') h += '<section class="card" id="cmApp"></section>';
+  if (D.tab === 'ssd') h += '<div id="ssdApp"></div>';
 
   if (D.tab === 'kyujin') {
     h += '<section class="card"><h2>求人応募対応</h2>' +
@@ -644,6 +646,8 @@ if (D.login) {
   app.innerHTML = h;
   if (D.tab === 'anke' && window.ankeAdmin) window.ankeAdmin(D, document.getElementById('ankeApp'));
   if (D.tab === 'carmaint' && window.carMaint) window.carMaint(D, document.getElementById('cmApp'));
+  if (D.tab === 'ssd' && window.ssdAdmin) window.ssdAdmin(D, document.getElementById('ssdApp'));
+  if (window.ssdFaxBadge) window.ssdFaxBadge();
 
   if (D.tab === 'runlog') {
     const R = (D.runlog && D.runlog.rows) || [];
