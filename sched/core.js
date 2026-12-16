@@ -4,6 +4,8 @@
   var S = window.SCHED = {};
   S.ORDER = ['北海道', '東京', '神奈川', '静岡', '愛知', '大阪', '福岡'];
   S.WD = ['日', '月', '火', '水', '木', '金', '土'];
+  /* 表示は AM／PM（データの中は 1直／2直 のまま） */
+  S.SH = function (k) { return k === '1直' ? 'AM' : k === '2直' ? 'PM' : (k || ''); };
   S.load = function () {
     try { var t = localStorage.getItem(KEY); if (t) return JSON.parse(t); } catch (e) {}
     return JSON.parse(JSON.stringify(window.SCHED_SEED));

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=1"></script><script src="core.js?v=1"></script>
+<script src="data.js?v=1"></script><script src="core.js?v=2"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -111,13 +111,13 @@
     var dk = Object.keys(dup);
     if (dk.length) {
       var seen = {}; dk.forEach(function (k) { var d = k.split('|').pop(); seen[d + ' ' + dup[k]] = 1; });
-      h += '<div class="warn">⚠ 同じ日・同じ直に同じ号車が2人入っています（同乗以外）：' + Object.keys(seen).map(function (x) { var p = x.split(' '); return S.md(p[0]) + ' ' + p[1].replace('|', ' '); }).join('、') + '</div>';
+      h += '<div class="warn">⚠ 同じ日・同じAM/PMに同じ号車が2人入っています（同乗以外）：' + Object.keys(seen).map(function (x) { var p = x.split(' '); var q = p[1].split('|'); return S.md(p[0]) + ' ' + S.SH(q[0]) + ' ' + q[1]; }).join('、') + '</div>';
     }
     h += '<div class="grid"><table><thead><tr><th class="nm">名前</th><th class="cnt">勤務</th>' + days.map(function (d) {
       var wd = S.parse(d).getDay(); return '<th class="' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + (d === TODAY ? ' tdy' : '') + '" data-col="' + d + '">' + S.md(d).replace('（', '<br>（') + '</th>';
     }).join('') + '</tr></thead><tbody>';
     groups().forEach(function (g) {
-      h += '<tr class="shh"><td colspan="2">' + esc(g.k) + (st.base !== '北海道' && g.k !== 'その他' ? (g.k === '1直' ? '　朝 5:00〜15:00' : '　夜 15:00〜25:00') : '') + '</td><td colspan="' + days.length + '" style="position:static"></td></tr>';
+      h += '<tr class="shh"><td colspan="2">' + esc(S.SH(g.k)) + (st.base !== '北海道' && g.k !== 'その他' ? (g.k === '1直' ? '　5:00〜15:00' : '　15:00〜25:00') : '') + '</td><td colspan="' + days.length + '" style="position:static"></td></tr>';
       g.list.forEach(function (m) {
         var n = days.filter(function (d) { return !S.isOff(get(m.id, d)); }).length;
         h += '<tr><td class="nm" data-row="' + esc(m.id) + '">' + esc(m.name) + '<small>' + esc([m.role, m.note].filter(Boolean).join('・') || '　') + '</small></td><td class="cnt">' + n + '日</td>' + days.map(function (d) {
@@ -137,7 +137,7 @@
     var mem = B().members;
     h += '<h2 style="margin-top:16px">入力パターン</h2><div class="pat">' +
       '<section class="card"><h3>① 期間でまとめて入力</h3><p class="meta">同じ人が同じ号車を続けて担当するときに。曜日を外すと、その曜日は入れません。</p>' +
-      '<label>名前<select id="p1m">' + mem.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? (m.car || '') : m.shift) + '）</option>'; }).join('') + '</select></label>' +
+      '<label>名前<select id="p1m">' + mem.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? (m.car || '') : S.SH(m.shift)) + '）</option>'; }).join('') + '</select></label>' +
       '<div class="bar"><label style="flex:1">開始<input type="date" id="p1f" value="' + TODAY + '"></label><label style="flex:1">終了<input type="date" id="p1t" value="' + S.add(TODAY, 6) + '"></label></div>' +
       '<div class="wds">' + S.WD.map(function (w, i) { return '<label><input type="checkbox" class="p1w" value="' + i + '" checked>' + w + '</label>'; }).join('') + '</div>' +
       '<label>入れる内容<input type="text" id="p1v" placeholder="例：816／机上／夜"></label><div style="margin-top:8px"><button class="btn" id="p1go">入力する</button></div></section>' +
@@ -145,12 +145,12 @@
       '<label>コピー先の週（この日を含む週）<input type="date" id="p2d" value="' + S.add(TODAY, 7) + '"></label>' +
       '<label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px"><input type="checkbox" id="p2e" checked style="width:auto;display:inline">空いているマスだけに入れる（入力済みは残す）</label><div style="margin-top:8px"><button class="btn" id="p2go">コピーする</button></div></section>' +
       '<section class="card"><h3>③ 交代で入れる（例：2勤2休）</h3><p class="meta">勤務と休みを繰り返す人に。開始日から「勤務◯日→休み◯日」をくり返します。</p>' +
-      '<label>名前<select id="p3m">' + mem.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? (m.car || '') : m.shift) + '）</option>'; }).join('') + '</select></label>' +
+      '<label>名前<select id="p3m">' + mem.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? (m.car || '') : S.SH(m.shift)) + '）</option>'; }).join('') + '</select></label>' +
       '<div class="bar"><label style="flex:1">開始<input type="date" id="p3f" value="' + TODAY + '"></label><label style="flex:1">終了<input type="date" id="p3t" value="' + S.add(TODAY, 13) + '"></label></div>' +
       '<div class="bar"><label style="flex:1">勤務<input type="number" id="p3a" value="2" min="1" max="14" style="width:100%"></label><label style="flex:1">休み<input type="number" id="p3b" value="2" min="1" max="14" style="width:100%"></label></div>' +
       '<label>勤務の日に入れる内容<input type="text" id="p3v" placeholder="例：823"></label><div style="margin-top:8px"><button class="btn" id="p3go">入力する</button></div></section>' +
       '<section class="card"><h3>メンバーを追加</h3><label>名前<input type="text" id="amn"></label>' +
-      (st.base === '北海道' ? '<label>号車<select id="ams">' + carsOf('北海道').map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' : '<label>直<select id="ams"><option>1直</option><option>2直</option><option>その他</option></select></label>') +
+      (st.base === '北海道' ? '<label>号車<select id="ams">' + carsOf('北海道').map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' : '<label>AM／PM<select id="ams"><option value="1直">AM</option><option value="2直">PM</option><option value="その他">その他</option></select></label>') +
       '<label>役割（任意）<input type="text" id="amr" placeholder="例：A-1／事務/走行"></label><div style="margin-top:8px"><button class="btn sub" id="amgo">追加する</button></div></section></div>';
     return h;
   }
@@ -203,7 +203,7 @@
       var n = document.getElementById('amn').value.replace(/\s+/g, ''), s = document.getElementById('ams').value, r = document.getElementById('amr').value.trim();
       if (!n) return;
       var m = st.base === '北海道' ? { id: n, name: n, shift: '', role: r, car: s, note: '' } : { id: n + '|' + s, name: n, shift: s, role: r, car: '', note: '' };
-      if (B().members.some(function (x) { return x.id === m.id; })) { alert('同じ名前・直のメンバーがいます'); return; }
+      if (B().members.some(function (x) { return x.id === m.id; })) { alert('同じ名前・同じAM/PMのメンバーがいます'); return; }
       B().members.push(m); save(); drawKeep();
     };
   }
@@ -217,13 +217,13 @@
       return { m: m, c: c };
     });
     var max = Math.max.apply(null, rows.map(function (r) { return r.c.work; }).concat([1]));
-    var h = '<section class="card"><h2>' + esc(st.base) + '　' + st.ym.replace('-', '年') + '月の勤務日数（人ごと）</h2><p class="meta">勤務日数＝走行・同乗・事務・移動・研修等・その他の合計（休み・欠勤・有休は含みません）。</p><div style="overflow-x:auto"><table class="tbl"><tr><th>名前</th><th>直</th><th>勤務日数</th><th></th>' + kinds.map(function (k) { return '<th>' + k + '</th>'; }).join('') + '<th>欠勤</th><th>有休</th></tr>' +
-      rows.map(function (r) { return '<tr><td><b>' + esc(r.m.name) + '</b></td><td>' + esc(st.base === '北海道' ? r.m.car : r.m.shift) + '</td><td class="big">' + r.c.work + '日</td><td style="text-align:left;min-width:110px"><span class="bar2" style="width:' + Math.round(100 * r.c.work / max) + 'px"></span></td>' + kinds.map(function (k) { return '<td>' + (r.c[k] || '') + '</td>'; }).join('') + '<td style="color:var(--red)">' + (r.c.欠勤 || '') + '</td><td>' + (r.c.有休 || '') + '</td></tr>'; }).join('') + '</table></div></section>';
+    var h = '<section class="card"><h2>' + esc(st.base) + '　' + st.ym.replace('-', '年') + '月の勤務日数（人ごと）</h2><p class="meta">勤務日数＝走行・同乗・事務・移動・研修等・その他の合計（休み・欠勤・有休は含みません）。</p><div style="overflow-x:auto"><table class="tbl"><tr><th>名前</th><th>AM/PM</th><th>勤務日数</th><th></th>' + kinds.map(function (k) { return '<th>' + k + '</th>'; }).join('') + '<th>欠勤</th><th>有休</th></tr>' +
+      rows.map(function (r) { return '<tr><td><b>' + esc(r.m.name) + '</b></td><td>' + esc(st.base === '北海道' ? r.m.car : S.SH(r.m.shift)) + '</td><td class="big">' + r.c.work + '日</td><td style="text-align:left;min-width:110px"><span class="bar2" style="width:' + Math.round(100 * r.c.work / max) + 'px"></span></td>' + kinds.map(function (k) { return '<td>' + (r.c[k] || '') + '</td>'; }).join('') + '<td style="color:var(--red)">' + (r.c.欠勤 || '') + '</td><td>' + (r.c.有休 || '') + '</td></tr>'; }).join('') + '</table></div></section>';
     /* 号車ごと */
     var cars = carsOf(st.base), cc = {};
     cars.forEach(function (c) { cc[c] = { '1直': {}, '2直': {} }; });
     days.forEach(function (d) { B().members.forEach(function (m) { var v = get(m.id, d); if (S.kind(v) !== '走行' || /同乗/.test(v)) return; var c = S.carOf(st.base, m, v), sh = S.shiftOf(st.base, m, v); if (cc[c] && cc[c][sh]) cc[c][sh][d] = 1; }); });
-    h += '<section class="card"><h2>号車ごとの走行日数</h2><p class="meta">その号車にドライバー（同乗を除く）が入っている日数です。</p><table class="tbl"><tr><th>号車</th><th>1直</th><th>2直</th><th>どちらか走った日</th></tr>' +
+    h += '<section class="card"><h2>号車ごとの走行日数</h2><p class="meta">その号車にドライバー（同乗を除く）が入っている日数です。</p><table class="tbl"><tr><th>号車</th><th>AM</th><th>PM</th><th>どちらか走った日</th></tr>' +
       cars.map(function (c) { var a = Object.keys(cc[c]['1直']).length, b = Object.keys(cc[c]['2直']).length, u = Object.keys(Object.assign({}, cc[c]['1直'], cc[c]['2直'])).length; return '<tr><td><b>' + c + '号車</b></td><td>' + a + '日</td><td>' + b + '日</td><td class="big">' + u + '日</td></tr>'; }).join('') + '</table></section>';
     /* 全拠点 */
     h += '<section class="card"><h2>全拠点まとめ（' + st.ym.replace('-', '年') + '月）</h2><table class="tbl"><tr><th>拠点</th><th>メンバー</th><th>のべ勤務日数</th><th>1人あたり</th></tr>' + S.ORDER.map(function (b) {
@@ -236,9 +236,9 @@
   function tenkoView() {
     var days = monthDays(st.ym), names = {};
     Object.keys(D.tenko || {}).forEach(function (d) { Object.keys(D.tenko[d]).forEach(function (b) { ['1直', '2直'].forEach(function (s) { var t = D.tenko[d][b][s]; if (t) { if (t.start) names[t.start] = 1; if (t.mid) names[t.mid] = 1; } }); }); });
-    var h = '<section class="card"><h2>' + esc(st.base) + '　点呼表（始業・中間）</h2><p class="meta">入力すると自動で保存されます。ドライバー側では「本日の勤務」の各直に表示されます。</p>' +
+    var h = '<section class="card"><h2>' + esc(st.base) + '　点呼表（始業・中間）</h2><p class="meta">入力すると自動で保存されます。ドライバー側では「本日の勤務」のAM・PMそれぞれに表示されます。</p>' +
       '<div class="bar" style="margin-bottom:6px"><button class="btn sub small" id="tkfill">この月の空欄の「始業」に「相互」を入れる</button><button class="btn sub small" id="tkcopy">前の週をコピー（今週→来週）</button></div>' +
-      '<datalist id="tkn">' + Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><div style="overflow-x:auto"><table class="tbl tk"><tr><th>日付</th><th>1直 始業</th><th>1直 中間</th><th>2直 始業</th><th>2直 中間</th></tr>' +
+      '<datalist id="tkn">' + Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><div style="overflow-x:auto"><table class="tbl tk"><tr><th>日付</th><th>AM 始業</th><th>AM 中間</th><th>PM 始業</th><th>PM 中間</th></tr>' +
       days.map(function (d) {
         var t = S.tenko(D, st.base, d), wd = S.parse(d).getDay();
         var inp = function (s, f) { var v = (t[s] || {})[f] || ''; return '<td><input list="tkn" data-d="' + d + '" data-s="' + s + '" data-f="' + f + '" value="' + esc(v) + '"></td>'; };

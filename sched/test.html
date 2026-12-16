@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=1"></script><script src="core.js?v=1"></script>
+<script src="data.js?v=1"></script><script src="core.js?v=2"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -46,7 +46,7 @@
 .wk th,.wk td{border:1px solid #e1e7f0;padding:4px 5px;text-align:center;white-space:nowrap}
 .wk th{background:var(--navysoft);color:var(--navy)}
 .wk td.nm{text-align:left;font-weight:800;position:sticky;left:0;background:#fff}
-.wk tr.me td{background:#fff8d6}
+.wk td.me,.wk th.me{background:#fff8d6}.wk th small{font-weight:700;color:var(--sub)}.wk tr.td td{border-top:2px solid var(--acc);border-bottom:2px solid var(--acc)}.wk table{min-width:0}
 .seg{display:flex;gap:6px;margin:10px 0 4px}
 @media (max-width:520px){.cd{min-height:62px;padding:3px}.cd .c{font-size:10px}.cd .my{font-size:11px}}
 </style></head>
@@ -75,7 +75,7 @@
     return '<div class="tday"><b>' + esc(title) + '</b><span class="meta">' + esc(st.base) + '拠点</span></div><div class="shw">' + shifts.map(function (s) {
       var list = L[s[0]];
       if (st.only && st.name) list = list.filter(function (x) { return x.m.name === st.name; });
-      return '<div class="sh"><h3>' + s[0] + '<small>' + s[1] + (list.length ? '　' + list.length + '人' : '') + '</small></h3>' + (s[0] === 'その他' ? '' : tenkoHtml(iso, s[0])) +
+      return '<div class="sh"><h3>' + S.SH(s[0]) + '<small>' + s[1] + (list.length ? '　' + list.length + '人' : '') + '</small></h3>' + (s[0] === 'その他' ? '' : tenkoHtml(iso, s[0])) +
         (list.length ? '<ul class="pl">' + list.map(function (x) { return '<li class="' + (x.m.name === st.name ? 'me' : '') + '"><span>' + esc(x.m.name) + (x.m.role ? ' <span class="meta">' + esc(x.m.role) + '</span>' : '') + '</span>' + tagOf(x) + '</li>'; }).join('') + '</ul>' : '<p class="none">' + (st.only ? 'この直の勤務はありません' : '勤務者なし') + '</p>') + '</div>';
     }).join('') + '</div>';
   }
@@ -93,11 +93,11 @@
       if (st.only && st.name) {
         var my = myOn(iso);
         if (!my.length || my.every(function (x) { return S.isOff(x.v); })) cls += ' off';
-        body = my.map(function (x) { return '<span class="my k-' + esc(x.kind) + '">' + (S.isOff(x.v) ? '' : esc(x.sh) + ' ') + esc(x.label) + '</span>'; }).join('');
+        body = my.map(function (x) { return '<span class="my k-' + esc(x.kind) + '">' + (S.isOff(x.v) ? '' : esc(S.SH(x.sh)) + ' ') + esc(x.label) + '</span>'; }).join('');
       } else {
         var L = S.dayList(D, st.base, iso), a = L['1直'].length, b = L['2直'].length;
         var mine = st.name ? myOn(iso).filter(function (x) { return !S.isOff(x.v); }) : [];
-        body = (a || b ? '<span class="c"><b>1直</b> ' + a + '人<br><b>2直</b> ' + b + '人</span>' : '') + (mine.length ? '<span class="my k-' + esc(mine[0].kind) + '">自分 ' + esc(mine[0].sh) + '</span>' : '');
+        body = (a || b ? '<span class="c"><b>AM</b> ' + a + '人<br><b>PM</b> ' + b + '人</span>' : '') + (mine.length ? '<span class="my k-' + esc(mine[0].kind) + '">自分 ' + esc(S.SH(mine[0].sh)) + '</span>' : '');
         if (!a && !b) cls += ' off';
       }
       h += '<button class="cd' + cls + '" data-d="' + iso + '"><span class="n">' + d + '</span>' + body + '</button>';
@@ -108,9 +108,15 @@
     var start = S.add(st.sel, -S.parse(st.sel).getDay()), ds = []; for (var i = 0; i < 7; i++) ds.push(S.add(start, i));
     var B = D.bases[st.base];
     var mem = B.members.filter(function (m) { return !(st.only && st.name) || m.name === st.name; });
-    return '<div class="mh"><button id="pw">‹</button><b>' + S.md(ds[0]) + ' 〜 ' + S.md(ds[6]) + '</b><button id="nw">›</button></div><div class="wk"><table><tr><th>名前</th><th>直</th>' + ds.map(function (d) { return '<th>' + S.md(d) + '</th>'; }).join('') + '</tr>' +
-      mem.map(function (m) {
-        return '<tr class="' + (m.name === st.name ? 'me' : '') + '"><td class="nm">' + esc(m.name) + '</td><td>' + esc(m.shift || (m.car ? m.car : '')) + '</td>' + ds.map(function (d) { var v = (B.days[d] || {})[m.id] || ''; return '<td>' + (v ? '<span class="tag k-' + esc(S.kind(v)) + '">' + esc(S.label(st.base, m, v)) + '</span>' : '') + '</td>'; }).join('') + '</tr>';
+    var grp = function (m) { return st.base === '北海道' ? (m.car || '') : S.SH(m.shift); };
+    return '<div class="mh"><button id="pw">‹</button><b>' + S.md(ds[0]) + ' 〜 ' + S.md(ds[6]) + '</b><button id="nw">›</button></div><div class="wk"><table><tr><th class="dc">日付</th>' +
+      mem.map(function (m) { return '<th class="' + (m.name === st.name ? 'me' : '') + '">' + esc(m.name) + '<br><small>' + esc(grp(m)) + '</small></th>'; }).join('') + '</tr>' +
+      ds.map(function (d) {
+        var wd = S.parse(d).getDay();
+        return '<tr' + (d === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(d) + '</td>' + mem.map(function (m) {
+          var v = (B.days[d] || {})[m.id] || '';
+          return '<td class="' + (m.name === st.name ? 'me' : '') + '">' + (v ? '<span class="tag k-' + esc(S.kind(v)) + '">' + esc((st.base === '北海道' && /^(朝|夜)/.test(v) ? S.SH(S.shiftOf(st.base, m, v)) + ' ' : '') + S.label(st.base, m, v)) + '</span>' : '') + '</td>';
+        }).join('') + '</tr>';
       }).join('') + '</table></div>';
   }
   function draw() {
