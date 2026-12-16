@@ -69,6 +69,7 @@
 .ot{font-size:12px;color:var(--sub);border-top:1px dashed #e6eaf2;padding-top:4px;margin-top:2px;line-height:1.7}
 .ot .tag{font-size:11px;padding:0 5px}
 .lcol .me{background:#fff3b0;border-radius:4px;padding:0 3px}
+.cw2 td.cc{font-size:13px;font-weight:700;min-width:84px;text-align:left;vertical-align:top;white-space:normal}.cw2 td.cc .me{background:#fff3b0;border-radius:4px;padding:0 3px}.cw2 th.ap{font-size:11px;background:#f4f6fa}
 @media (max-width:520px){.lgrid{gap:5px}.lcol{padding:5px}.cr{font-size:13px}.ldd{width:34px;flex-basis:34px;font-size:17px}}
 @media (max-width:520px){.cd{min-height:62px;padding:3px}.cd .c{font-size:10px}.cd .my{font-size:11px}}
 </style></head>
@@ -173,6 +174,30 @@
     }
     return h;
   }
+  /* 号車ごと：縦＝日付、横＝号車（AM／PM） */
+  function carHtml() {
+    var p = st.ym.split('-').map(Number), n = new Date(p[0], p[1], 0).getDate(), ds = [];
+    for (var d = 1; d <= n; d++) ds.push(S.iso(new Date(p[0], p[1] - 1, d)));
+    var cars = {};
+    ds.forEach(function (iso) { var L = S.dayList(D, st.base, iso); ['1直', '2直'].forEach(function (k) { L[k].forEach(function (x) { if (x.car && (x.kind === '走行' || x.kind === '同乗')) cars[x.car] = 1; }); }); });
+    var all = Object.keys(cars).sort(), show = st.car && cars[st.car] ? [st.car] : all;
+    var h = '<div class="mh"><button id="pm">‹</button><b>' + p[0] + '年' + p[1] + '月</b><button id="nm">›</button></div>' +
+      '<div class="chips" style="margin-bottom:6px"><button class="chip' + (!st.car ? ' on' : '') + '" data-car="">全号車</button>' + all.map(function (c) { return '<button class="chip' + (st.car === c ? ' on' : '') + '" data-car="' + c + '">' + c + '</button>'; }).join('') + '</div>';
+    if (!all.length) return h + '<p class="none">この月の号車の割り当てはありません。</p>';
+    h += '<div class="wk cw2"><table><tr><th rowspan="2" class="dc">日付</th>' + show.map(function (c) { return '<th colspan="2">' + c + '号車</th>'; }).join('') + '</tr><tr>' + show.map(function () { return '<th class="ap">AM</th><th class="ap">PM</th>'; }).join('') + '</tr>' +
+      ds.map(function (iso) {
+        var L = S.dayList(D, st.base, iso), wd = S.parse(iso).getDay();
+        var cell = function (c, k) {
+          var a = L[k].filter(function (x) { return x.car === c && (x.kind === '走行' || x.kind === '同乗'); });
+          if (st.only && st.name && !a.some(function (x) { return x.m.name === st.name; })) a = a.length ? a : [];
+          var dv = a.filter(function (x) { return x.kind !== '同乗'; }), rd = a.filter(function (x) { return x.kind === '同乗'; });
+          var nm = function (x) { return '<span class="' + (x.m.name === st.name ? 'me' : '') + '">' + esc(x.m.name) + '</span>'; };
+          return '<td class="cc">' + dv.map(nm).join('<br>') + (rd.length ? '<span class="rd">同乗 ' + rd.map(nm).join('・') + '</span>' : '') + '</td>';
+        };
+        return '<tr' + (iso === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(iso) + '</td>' + show.map(function (c) { return cell(c, '1直') + cell(c, '2直'); }).join('') + '</tr>';
+      }).join('') + '</table></div><p class="meta">空欄はその直に割り当てなし（走行しない）です。</p>';
+    return h;
+  }
   function draw() {
     if (!st.base) {
       app.innerHTML = '<section class="card"><h2>拠点を選んでください</h2><p class="meta">選んだ拠点はこの端末に記憶されます（あとで変更できます）。</p><div class="chips">' + S.ORDER.map(function (b) { return '<button class="chip" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div></section>';
@@ -188,8 +213,8 @@
       '<p class="meta">拠点と名前はこの端末に記憶されます（PVT報告で固定した名前とは別に保存されます）。</p></section>';
     h += '<section class="card today">' + dayPanel(TODAY, '本日 ' + S.md(TODAY) + ' の勤務') + '</section>';
     h += '<section class="card"><h2>' + (st.only && st.name ? esc(st.name) + ' さんのスケジュール' : esc(st.base) + '拠点のスケジュール') + '</h2>' +
-      '<div class="seg"><button class="chip' + (st.view === 'cal' ? ' on' : '') + '" data-v="cal">カレンダー</button><button class="chip' + (st.view === 'long' ? ' on' : '') + '" data-v="long">1日ずつ（縦長）</button><button class="chip' + (st.view === 'week' ? ' on' : '') + '" data-v="week">週の一覧</button></div>' +
-      (st.view === 'cal' ? calHtml() : st.view === 'long' ? longHtml() : weekHtml()) + '</section>';
+      '<div class="seg"><button class="chip' + (st.view === 'cal' ? ' on' : '') + '" data-v="cal">カレンダー</button><button class="chip' + (st.view === 'long' ? ' on' : '') + '" data-v="long">1日ずつ（縦長）</button><button class="chip' + (st.view === 'week' ? ' on' : '') + '" data-v="week">週の一覧</button><button class="chip' + (st.view === 'car' ? ' on' : '') + '" data-v="car">号車ごと</button></div>' +
+      (st.view === 'cal' ? calHtml() : st.view === 'long' ? longHtml() : st.view === 'car' ? carHtml() : weekHtml()) + '</section>';
     if (st.view === 'cal' && st.sel !== TODAY) h += '<section class="card" id="dp">' + dayPanel(st.sel, S.md(st.sel) + ' の勤務') + '</section>';
     app.innerHTML = h;
     document.getElementById('sb').onchange = function () { st.base = this.value; LS('base', st.base); st.name = ''; st.only = false; LS('name', null); LS('only', '0'); draw(); };
@@ -199,6 +224,7 @@
     app.querySelectorAll('.cd[data-d]').forEach(function (b) { b.onclick = function () { st.sel = b.dataset.d; draw(); var p = document.getElementById('dp'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
     var mv = function (k) { var p = st.ym.split('-').map(Number), d = new Date(p[0], p[1] - 1 + k, 1); st.ym = S.iso(d).slice(0, 7); draw(); };
     var pm = document.getElementById('pm'), nm = document.getElementById('nm'); if (pm) pm.onclick = function () { mv(-1); }; if (nm) nm.onclick = function () { mv(1); };
+    app.querySelectorAll('[data-car]').forEach(function (b) { b.onclick = function () { st.car = b.dataset.car; draw(); }; });
     var pw = document.getElementById('pw'), nw = document.getElementById('nw'); if (pw) pw.onclick = function () { st.sel = S.add(st.sel, -7); draw(); }; if (nw) nw.onclick = function () { st.sel = S.add(st.sel, 7); draw(); };
   }
   draw();
