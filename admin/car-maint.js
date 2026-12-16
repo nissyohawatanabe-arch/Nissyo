@@ -80,21 +80,22 @@ window.carMaint = function (D, root) {
     '</style>';
   var KINDS = ['オイル交換', 'タイヤ交換', 'その他', 'リペア'];
   var KLABEL = { 'オイル交換': 'オイル交換', 'タイヤ交換': 'タイヤ交換', 'その他': 'その他（エアーエレメント・ワイパー等）', 'リペア': 'リペア（コンパウンド等）' };
-  // オイル交換からの距離：9,000km以上で黄色（そろそろ交換）、10,000km以上で赤（交換時期を超えた）
-  function oilLv(s) { var n = km(s); if (n == null || String(s || '').trim() === '') return ''; return n >= 10000 ? 'oilR' : n >= 9000 ? 'oilY' : ''; }
+  // オイル交換からの距離：9,000km以上で黄色（そろそろ交換）、10,000km以上で赤（交換時期を超えた）。愛知の車両は5,000kmから黄色
+  function yLine(base) { return /愛知/.test(String(base || '')) ? 5000 : 9000; }
+  function oilLv(s, base) { var n = km(s); if (n == null || String(s || '').trim() === '') return ''; return n >= 10000 ? 'oilR' : n >= yLine(base) ? 'oilY' : ''; }
   function km(s) { var n = Number(String(s || '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; }
 
   function viewCar() {
     var cs = DATA.cars, c = cs.filter(function (x) { return x.no === S.car; })[0];
-    var h = '<div class="lg"><span><i style="background:#fff6cc;border-color:#e0b400"></i>オイル交換から9,000km以上（そろそろ交換）</span><span><i style="background:#fde8eb;border-color:#e06a7d"></i>10,000km以上（交換時期を超えた）</span></div>';
+    var h = '<div class="lg"><span><i style="background:#fff6cc;border-color:#e0b400"></i>オイル交換から9,000km以上（愛知の車両は5,000km以上）＝そろそろ交換</span><span><i style="background:#fde8eb;border-color:#e06a7d"></i>10,000km以上（交換時期を超えた）</span></div>';
     h += '<div class="cars">' + cs.map(function (x) {
-      var lv = oilLv(x.oil);
+      var lv = oilLv(x.oil, x.base);
       return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span></button>';
     }).join('') + '</div>';
     if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>';
     h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(c.plate) + '）</span>' : '') + '</div>' +
       '<div class="kv"><div><span>拠点</span><b>' + esc(c.base || '―') + '</b></div><div><span>走行距離（ODOメーター）</span><b>' + esc(c.odo || '―') + '</b></div>' +
-      '<div><span>録画時間計</span><b>' + esc(c.rec || '―') + '</b></div><div class="' + oilLv(c.oil) + '"><span>オイル交換からの距離</span><b>' + esc(c.oil || '―') + '</b>' + (oilLv(c.oil) === 'oilR' ? '<span style="font-weight:900;color:#c8102e">10,000kmを超えています</span>' : oilLv(c.oil) === 'oilY' ? '<span style="font-weight:900;color:#8a6a00">まもなく10,000km</span>' : '') + '</div></div>';
+      '<div><span>録画時間計</span><b>' + esc(c.rec || '―') + '</b></div><div class="' + oilLv(c.oil, c.base) + '"><span>オイル交換からの距離</span><b>' + esc(c.oil || '―') + '</b>' + (oilLv(c.oil, c.base) === 'oilR' ? '<span style="font-weight:900;color:#c8102e">10,000kmを超えています</span>' : oilLv(c.oil, c.base) === 'oilY' ? '<span style="font-weight:900;color:#8a6a00">' + (yLine(c.base) === 5000 ? '5,000kmを超えました（愛知）' : 'まもなく10,000km') + '</span>' : '') + '</div></div>';
     KINDS.forEach(function (k) {
       var L = (c.sec[k] || []);
       h += '<h3>' + esc(KLABEL[k]) + '</h3>';
