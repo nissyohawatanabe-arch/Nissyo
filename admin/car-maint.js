@@ -3,7 +3,7 @@
 window.carMaint = function (D, root) {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var busyEl = document.getElementById('adbusy');
-  var S = { view: 'car', car: '', fCar: '', fBase: '', fPlace: '', fMonth: '', fKind: '', sort: 'date', dir: -1 };
+  var S = { view: 'car', car: '', fCar: '', fBase: '', cBase: '', cSort: 'no', fPlace: '', fMonth: '', fKind: '', sort: 'date', dir: -1 };
   try { var sv = JSON.parse(sessionStorage.getItem('cmState') || 'null'); if (sv) Object.keys(S).forEach(function (k) { if (sv[k] != null) S[k] = sv[k]; }); } catch (e) {}
   function keep() { try { sessionStorage.setItem('cmState', JSON.stringify(S)); } catch (e) {} }
   var DATA = null;
@@ -96,8 +96,25 @@ window.carMaint = function (D, root) {
   function km(s) { var n = Number(String(s || '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; }
 
   function viewCar() {
-    var cs = DATA.cars, c = cs.filter(function (x) { return x.no === S.car; })[0];
+    var c = DATA.cars.filter(function (x) { return x.no === S.car; })[0];
+    var bn = function (x) { return String(x.base || '').trim(); };
+    var bases = DATA.cars.map(bn).filter(function (p, i, a) { return p && a.indexOf(p) === i; });
+    var cs = DATA.cars.filter(function (x) { return !S.cBase || bn(x) === S.cBase; });
+    var oilN = function (x) { var n = km(x.oil); return String(x.oil || '').trim() === '' || n == null ? -1 : n; };
+    var lvN = function (x) { var l = oilLv(x.oil, x.base); return l === 'oilR' ? 2 : l === 'oilY' ? 1 : 0; };
+    var SORTS = [['no', '号車順'], ['base', '拠点順'], ['oil', 'オイル交換からの距離が長い順'], ['lv', '交換が近い順（赤→黄）'], ['odo', '走行距離が長い順']];
+    var cmpNo = function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; };
+    cs = cs.slice().sort(function (a, b) {
+      if (S.cSort === 'base') return (bases.indexOf(bn(a)) - bases.indexOf(bn(b))) || cmpNo(a, b);
+      if (S.cSort === 'oil') return (oilN(b) - oilN(a)) || cmpNo(a, b);
+      if (S.cSort === 'lv') return (lvN(b) - lvN(a)) || (oilN(b) - oilN(a)) || cmpNo(a, b);
+      if (S.cSort === 'odo') return ((km(b.odo) || 0) - (km(a.odo) || 0)) || cmpNo(a, b);
+      return cmpNo(a, b);
+    });
     var h = '<div class="lg"><span><i style="background:#fff6cc;border-color:#e0b400"></i>オイル交換から8,000km以上（愛知の車両は5,000km以上）＝そろそろ交換</span><span><i style="background:#fde8eb;border-color:#e06a7d"></i>10,000km以上（交換時期を超えた）</span></div>';
+    h += '<div class="flt"><div><label>拠点</label><select id="cm-cBase">' + opts(bases.map(function (b) { return [b, b]; }), S.cBase, 'すべて') + '</select></div>' +
+      '<div><label>並び順</label><select id="cm-cSort">' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === S.cSort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="meta2" style="align-self:center">' + cs.length + '台</div></div>';
     h += '<div class="cars">' + cs.map(function (x) {
       var lv = oilLv(x.oil, x.base);
       return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span></button>';
@@ -158,7 +175,7 @@ window.carMaint = function (D, root) {
     Array.prototype.forEach.call(root.querySelectorAll('.cb[data-car]'), function (b) { b.onclick = function () { S.car = S.car === b.dataset.car ? '' : b.dataset.car; draw(); }; });
     Array.prototype.forEach.call(root.querySelectorAll('th.s'), function (th) { th.onclick = function () { if (S.sort === th.dataset.s) S.dir = -S.dir; else { S.sort = th.dataset.s; S.dir = th.dataset.s === 'date' ? -1 : 1; } draw(); }; });
     Array.prototype.forEach.call(root.querySelectorAll('a[data-go]'), function (a) { a.onclick = function (e) { e.preventDefault(); S.view = 'car'; S.car = a.dataset.go; draw(); root.scrollIntoView({ behavior: 'smooth' }); }; });
-    [['cm-fBase', 'fBase'], ['cm-fCar', 'fCar'], ['cm-fPlace', 'fPlace'], ['cm-fMonth', 'fMonth'], ['cm-fKind', 'fKind']].forEach(function (p) { var el = document.getElementById(p[0]); if (el) el.onchange = function () { S[p[1]] = el.value; if (p[1] === 'fBase') S.fCar = ''; draw(); }; });
+    [['cm-cBase', 'cBase'], ['cm-cSort', 'cSort'], ['cm-fBase', 'fBase'], ['cm-fCar', 'fCar'], ['cm-fPlace', 'fPlace'], ['cm-fMonth', 'fMonth'], ['cm-fKind', 'fKind']].forEach(function (p) { var el = document.getElementById(p[0]); if (el) el.onchange = function () { S[p[1]] = el.value; if (p[1] === 'fBase') S.fCar = ''; draw(); }; });
     var clr = document.getElementById('cm-clr'); if (clr) clr.onclick = function () { S.fBase = S.fCar = S.fPlace = S.fMonth = S.fKind = ''; draw(); };
     var rl = document.getElementById('cm-reload'); if (rl) rl.onclick = function () { load(true); };
   }
