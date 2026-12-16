@@ -27,8 +27,15 @@ window.carMaint = function (D, root) {
     var y = mo < 4 ? 2027 : 2026;
     return { key: y * 10000 + mo * 100 + d, ym: y + '-' + ('0' + mo).slice(-2), label: mo + '/' + d };
   }
-  function parse(rows) {
+  // セルの色が凡例の色に近いか（シートの色は少しずつ違うことがあるので、近ければ同じとみなす）
+  function hex(c) { var m = String(c || '').match(/^#([0-9a-f]{6})$/i); if (!m) return null; var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function near(a, b) { a = hex(a); b = hex(b); if (!a || !b) return false; return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 24; }
+  function parse(rows, bg) {
+    bg = bg || [];
     var head = rows[0] || [], cars = [], recs = [];
+    // 凡例（A列）：「フィルター交換」の色＝緑。見つからなければ #e2efd9
+    var FILTER = '#e2efd9';
+    rows.forEach(function (r, i) { if (String((r || [])[0] || '').trim() === 'フィルター交換' && bg[i] && bg[i][0]) FILTER = bg[i][0]; });
     var sec = function (a) { a = String(a || '').trim(); if (a === 'オイル交換') return 'オイル交換'; if (a === 'その他') return 'その他'; if (a === 'タイヤ交換') return 'タイヤ交換'; if (a.indexOf('リペア') === 0) return 'リペア'; return ''; };
     // 号車の列（見出しが「707　(47-13)」の列。3列で1台）
     for (var j = 1; j < head.length; j++) {
@@ -49,6 +56,8 @@ window.carMaint = function (D, root) {
         // 対応場所の欄に走行距離（例：80,000km）が入っている行は、内容の前に回す
         if (cur !== 'オイル交換' && /^\d[\d,]*\s*km$/i.test(v[1])) { v[2] = v[1] + (v[2] ? '　' + v[2] : ''); v[1] = ''; }
         var rec = { car: c.no, kind: cur, label: cur === 'オイル交換' ? a : '', date: v[0], place: v[1], info: v[2] };
+        // オイル交換で緑の色が付いている行＝オイルフィルター交換も実施
+        if (cur === 'オイル交換') { var b = bg[i] || []; rec.filter = [b[c.col], b[c.col + 1], b[c.col + 2]].some(function (x) { return near(x, FILTER); }); }
         var p = pdate(v[0]); rec.key = p ? p.key : 0; rec.ym = p ? p.ym : ''; rec.d = p ? p.label : v[0];
         (c.sec[cur] = c.sec[cur] || []).push(rec);
         recs.push(rec);
@@ -76,6 +85,7 @@ window.carMaint = function (D, root) {
     '#cmApp .oilY{background:#fff6cc!important;border-color:#e0b400!important}#cmApp .oilY .oil b,#cmApp .kv .oilY b{color:#8a6a00}' +
     '#cmApp .oilR{background:#fde8eb!important;border-color:#e06a7d!important}#cmApp .oilR .oil b,#cmApp .kv .oilR b{color:#c8102e}' +
     '#cmApp .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#5f6878;margin:4px 0}#cmApp .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid #ccc}' +
+    '#cmApp .flt-on{background:#e2efd9;color:#2e6b1f;border:1px solid #a9d08e}' +
     '#cmApp .warn{color:#c62828;font-weight:900}#cmApp .tw{overflow-x:auto}' +
     '</style>';
   var KINDS = ['オイル交換', 'タイヤ交換', 'その他', 'リペア'];
@@ -100,8 +110,8 @@ window.carMaint = function (D, root) {
       var L = (c.sec[k] || []);
       h += '<h3>' + esc(KLABEL[k]) + '</h3>';
       if (!L.length) { h += '<p class="meta2">記録はありません</p>'; return; }
-      h += '<div class="tw"><table><tr>' + (k === 'オイル交換' ? '<th>回数</th><th>交換日</th><th>対応場所</th><th>走行距離</th>' : '<th>日付</th><th>対応場所</th><th>内容</th>') + '</tr>' +
-        L.map(function (r) { return '<tr>' + (k === 'オイル交換' ? '<td>' + esc(r.label) + '</td>' : '') + '<td>' + esc(r.date) + '</td><td>' + esc(r.place) + '</td><td>' + esc(r.info) + '</td></tr>'; }).join('') + '</table></div>';
+      h += '<div class="tw"><table><tr>' + (k === 'オイル交換' ? '<th>回数</th><th>交換日</th><th>対応場所</th><th>走行距離</th><th>作業</th>' : '<th>日付</th><th>対応場所</th><th>内容</th>') + '</tr>' +
+        L.map(function (r) { return '<tr>' + (k === 'オイル交換' ? '<td>' + esc(r.label) + '</td>' : '') + '<td>' + esc(r.date) + '</td><td>' + esc(r.place) + '</td><td>' + esc(r.info) + '</td>' + (k === 'オイル交換' ? '<td>' + (r.filter ? '<span class="tag flt-on">オイルフィルター交換</span>' : '<span class="meta2">オイル交換のみ</span>') + '</td>' : '') + '</tr>'; }).join('') + '</table></div>';
     });
     return h + '</div>';
   }
@@ -126,7 +136,7 @@ window.carMaint = function (D, root) {
       '<div class="meta2" style="align-self:center">' + L.length + '件／見出しを押すと並べ替え</div></div>';
     h += '<div class="tw"><table><tr><th class="s" data-s="date">日付' + arrow('date') + '</th><th class="s" data-s="car">号車' + arrow('car') + '</th><th class="s" data-s="kind">種類' + arrow('kind') + '</th><th class="s" data-s="place">整備場所' + arrow('place') + '</th><th class="s" data-s="info">内容・走行距離' + arrow('info') + '</th></tr>' +
       (L.length ? L.map(function (r) {
-        return '<tr><td>' + esc(r.d) + '</td><td><a href="#" data-go="' + esc(r.car) + '">' + esc(r.car) + '</a></td><td><span class="tag k-' + esc(r.kind) + '">' + esc(r.kind) + (r.label ? ' ' + esc(r.label) : '') + '</span></td><td>' + esc(r.place || '―') + '</td><td>' + esc(r.info) + '</td></tr>';
+        return '<tr><td>' + esc(r.d) + '</td><td><a href="#" data-go="' + esc(r.car) + '">' + esc(r.car) + '</a></td><td><span class="tag k-' + esc(r.kind) + '">' + esc(r.kind) + (r.label ? ' ' + esc(r.label) : '') + '</span></td><td>' + esc(r.place || '―') + '</td><td>' + esc(r.info) + (r.filter ? ' <span class="tag flt-on">オイルフィルター交換</span>' : '') + '</td></tr>';
       }).join('') : '<tr><td colspan="5" class="meta2">該当する記録はありません</td></tr>') + '</table></div>';
     return h;
   }
@@ -151,7 +161,7 @@ window.carMaint = function (D, root) {
   }
   function load(fresh) {
     DATA = null; draw();
-    run('carMaintApi', !!fresh).then(function (r) { var p = parse(r.rows || []); DATA = { cars: p.cars, recs: p.recs, at: r.at, url: r.url }; draw(); }, function (e) { root.innerHTML = CSS + '<h2>車両整備記録</h2><p class="warn">' + esc(e.message || e) + '</p>'; });
+    run('carMaintApi', !!fresh).then(function (r) { var p = parse(r.rows || [], r.bg || []); DATA = { cars: p.cars, recs: p.recs, at: r.at, url: r.url }; draw(); }, function (e) { root.innerHTML = CSS + '<h2>車両整備記録</h2><p class="warn">' + esc(e.message || e) + '</p>'; });
   }
   window.__carMaintParse = parse; // 確認用
   load(false);
