@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>【テスト】体温・PVT結果報告</title></head>
+<body style="margin:0;background:#f2f4f8"><p id="ld" style="font:16px system-ui,sans-serif;color:#5f6878;padding:24px;text-align:center">テスト画面を読み込み中…</p>
+<script src="patch-1216.js?v=1"></script>
+<script>
+/* テスト画面：本番の画面に 12/16 追加分を当てて表示する。
+   送信（報告・理由・走行できない連絡）は記録せず、送ったつもりの結果だけ返す。スマホの固定情報も本番とは別に保存する。 */
+(function () {
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
+  function SHIM(exec) {
+    var FAKE = {
+      submitReport: function (p) {
+        var d = new Date(Date.now() + 9 * 3600000), wd = d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0');
+        return { workDate: wd, shift: p.shift, name: p.name, car: p.car, retry: false, pvtNotes: ['業務開始：320.04ms／見逃し2回（合格）', '60分休憩後：305.50ms／見逃し1回（合格）', '10分休憩：未実施（その他（下に記入）／エラー対応のため、走行停止中）'], __note: p.note };
+      },
+      submitReason: function (p) {
+        var d = new Date(Date.now() + 9 * 3600000);
+        return { workDate: d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(), shift: p.shift, name: p.name };
+      },
+      driverFleetNote: function (p) { return { workDate: 'テスト', shift: p.shift, car: p.car, kind: p.kind, detail: p.detail, by: p.name }; }
+    };
+    var api = function (body) { return fetch(exec, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }); };
+    var runner = function (ok, ng) {
+      var base = { withSuccessHandler: function (f) { return runner(f, ng); }, withFailureHandler: function (f) { return runner(ok, f); }, withUserObject: function () { return runner(ok, ng); } };
+      return new Proxy(base, { get: function (t, k) {
+        if (k in t) return t[k];
+        if (typeof k !== 'string') return undefined;
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          if (FAKE[k]) {
+            console.log('[テスト] 送信内容（記録しません）', k, args[0]);
+            window.__lastTestSend = { fn: k, args: args };
+            setTimeout(function () { if (ok) ok(FAKE[k](args[0] || {})); }, 400);
+            return;
+          }
+          api({ __shell: 'api', fn: k, args: args }).then(function (r) {
+            if (r && r.ok) { if (ok) ok(r.result); } else if (ng) ng(new Error((r && r.error) || '通信に失敗しました'));
+          }, function () { if (ng) ng(new Error('通信に失敗しました')); });
+        };
+      } });
+    };
+    window.google = { script: { run: runner(null, null), host: { close: function () {} }, url: { getLocation: function (cb) { cb({ parameter: {}, parameters: {}, hash: '' }); } } } };
+    // スマホに覚える情報は本番と分ける
+    var ls = window.localStorage, gi = ls.getItem.bind(ls), si = ls.setItem.bind(ls), ri = ls.removeItem.bind(ls);
+    try {
+      Object.defineProperty(window, 'localStorage', { value: { getItem: function (k) { return gi('pvttest_' + k); }, setItem: function (k, v) { si('pvttest_' + k, v); }, removeItem: function (k) { ri('pvttest_' + k); } } });
+    } catch (e) {}
+  }
+  fetch(EXEC + '?__shell=1').then(function (r) { return r.json(); }).then(function (res) {
+    var html = res.html, miss = [];
+    (window.PVT_PATCH_1216 || []).forEach(function (p, i) {
+      if (!p[0].test(html)) { miss.push(i); return; }
+      html = html.replace(p[0], function () { var a = arguments; return p[1].replace(/\$1/g, function () { return a[1] || ''; }); });
+    });
+    var bar = '<div style="position:sticky;top:0;z-index:9999;background:#c8102e;color:#fff;font:700 13px/1.5 system-ui,sans-serif;padding:6px 10px;text-align:center">テスト画面です。送信しても記録されません（LINE用の文章までは確認できます）' + (miss.length ? '／未反映 ' + miss.join(',') : '') + '</div>';
+    var inj = '<meta name="viewport" content="width=device-width,initial-scale=1"><script>(' + SHIM.toString() + ')(' + JSON.stringify(EXEC) + ');<\/script>';
+    html = html.replace(/<head(\s[^>]*)?>/i, function (m) { return m + inj; }).replace(/<body([^>]*)>/i, function (m) { return m + bar; });
+    window.__patchMiss = miss;
+    document.open(); document.write(html); document.close();
+    document.title = '【テスト】体温・PVT結果報告';
+  }, function () { document.getElementById('ld').textContent = '読み込めませんでした。開き直してください。'; });
+})();
+</script>
+</body></html>
