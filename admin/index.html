@@ -519,10 +519,7 @@ if (D.login) {
     const tiso = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
     const opts = function (list, sel, blank) { return (blank ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
     const C = D.code, S = D.stud;
-    h += '<nav class="bnav"><a href="#b-ssd">SSD管理</a><a href="#b-seibi">整備品在庫</a><a href="#b-stud">スタッドレス</a><a href="#b-code">予備コード</a></nav>';
-    /* ② SSD管理 */
-    h += '<section class="card" id="b-ssd"><h2>SSD管理</h2>' +
-      '<p class="meta" id="ssdFaxNote">FAX未対応を確認しています…</p><div class="links"><button class="btn navy" type="submit" form="goSsd">管理者画面で開く（SSD管理タブ）</button><a class="btn sub" href="' + esc(D.links.ssd) + '" target="_blank" rel="noopener">別の画面で開く</a></div></section>' + form(hid('tab', 'ssd'), ' id="goSsd" hidden');
+    h += '<nav class="bnav"><a href="#b-seibi">整備品在庫</a><a href="#b-stud">スタッドレス</a><a href="#b-code">予備コード</a></nav>';
     /* 整備品在庫（拠点ごとの発注状況＋アプリへのボタン） */
     const SL = D.seibiLow;
     h += '<section class="card" id="b-seibi"><h2>整備品在庫</h2>' +
