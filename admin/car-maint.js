@@ -73,7 +73,7 @@ window.carMaint = function (D, root) {
     '#cmApp .meta2{font-size:12px;color:#5f6878}#cmApp .ab{font:inherit;font-weight:900;border-radius:10px;padding:6px 12px;cursor:pointer;border:2px solid #002c83;background:#fff;color:#002c83;font-size:13px}' +
     '#cmApp .cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:8px 0 12px}' +
     '#cmApp .cb{font:inherit;border:2px solid #d0d7e2;background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;text-align:center;line-height:1.25}#cmApp .cb b{display:block;font-size:18px;color:#002c83}#cmApp .cb small{display:block;font-size:11px;color:#5f6878}' +
-    '#cmApp .cb.on{border-color:#002c83;background:#e8eef9;box-shadow:0 0 0 2px #002c83 inset}#cmApp .cb.ftt{background:#f3f4f6}' +
+    '#cmApp .cb.on{border-color:#002c83;background:#e8eef9;box-shadow:0 0 0 2px #002c83 inset}#cmApp .cb.ftt{background:#dde1e8;border-color:#b8bfcb}' +
     '#cmApp .det{border:2px solid #002c83;border-radius:14px;padding:12px 14px;background:#fff}' +
     '#cmApp .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}#cmApp .kv div{background:#f4f7fc;border-radius:10px;padding:8px 10px}#cmApp .kv span{display:block;font-size:11px;color:#5f6878}#cmApp .kv b{font-size:17px}' +
     '#cmApp h3{font-size:15px;margin:14px 0 4px;color:#002c83;border-left:4px solid #b48044;padding-left:8px}' +
