@@ -38,7 +38,7 @@ window.PVT_PATCH_1216 = [
   [/(function done\(r\)\{\n\s*clearTimeout\(sendTimer\);)/, "$1\n  if (autoTen && !r.retry) sendAutoTen(autoTen);\n  autoTen = null;"],
   // 送信後のクリア
   [/\$\('alc2'\)\.value='';/, "$('alc2').value=''; $('ssdRemain').value=''; $('ssd60').value=''; $('ssd15').value=''; $('gasNo').checked=false; $('gasLeft').value=''; $('gasBox').classList.add('hidden');"],
-  [/\$\('note'\)\.value='';\n/, "$('note').value=''; $('noteChecks').querySelectorAll('input').forEach(x=>x.checked=false);\n"]
+  [/\$\('note'\)\.value='';\n/, "$('note').value=''; $('noteChecks').querySelectorAll('input').forEach(x=>x.checked=false);\n"],
   // 拠点待機：号車の代わりに「拠点待機」として送る
   [/function currentCar\(\)\{/, "function currentCar(){ if (standbyOn()) return '拠点待機'; "],
   // LINE文の号車表示（拠点待機は「拠点待機」）
