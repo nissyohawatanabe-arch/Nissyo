@@ -1,0 +1,68 @@
+/* 走行スケジュール・点呼表：共通処理（テスト版：データはこの端末のブラウザに保存） */
+(function () {
+  var KEY = 'schedtest_v1';
+  var S = window.SCHED = {};
+  S.ORDER = ['北海道', '東京', '神奈川', '静岡', '愛知', '大阪', '福岡'];
+  S.WD = ['日', '月', '火', '水', '木', '金', '土'];
+  S.load = function () {
+    try { var t = localStorage.getItem(KEY); if (t) return JSON.parse(t); } catch (e) {}
+    return JSON.parse(JSON.stringify(window.SCHED_SEED));
+  };
+  S.save = function (d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };
+  S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
+  S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  S.iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  S.parse = function (s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  S.add = function (s, n) { var d = S.parse(s); d.setDate(d.getDate() + n); return S.iso(d); };
+  S.md = function (s) { var d = S.parse(s); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + S.WD[d.getDay()] + '）'; };
+  /* 勤務日の判定 */
+  S.isOff = function (v) { v = String(v || '').trim(); return !v || /^(欠勤|有休|有給|公休|休み?|休日|ー|－|-|×)$/.test(v); };
+  S.kind = function (v) {
+    v = String(v || '');
+    if (S.isOff(v)) return /欠勤/.test(v) ? '欠勤' : /有休|有給/.test(v) ? '有休' : '休み';
+    if (/同乗/.test(v)) return '同乗';
+    if (/研修|トレ|教育|OJT|健康診断|入社|説明/.test(v)) return '研修等';
+    if (/移動/.test(v)) return '移動';
+    if (/机上|事務/.test(v)) return '事務';
+    if (/\d{3}/.test(v) || /^(朝|夜)/.test(v) || v === '〇') return '走行';
+    return 'その他';
+  };
+  /* 北海道は「朝／夜」で直が決まる（号車はメンバーの所属号車） */
+  S.shiftOf = function (base, m, v) {
+    if (base === '北海道') { v = String(v || ''); return /^朝/.test(v) ? '1直' : /^夜/.test(v) ? '2直' : (m.shift || '―'); }
+    return m.shift;
+  };
+  S.carOf = function (base, m, v) {
+    var x = String(v || '').match(/\d{3}/);
+    if (x) return x[0];
+    if (base === '北海道' && /^(朝|夜)/.test(String(v || ''))) return m.car || '';
+    return '';
+  };
+  S.label = function (base, m, v) {
+    v = String(v || '');
+    if (base === '北海道' && /^(朝|夜)/.test(v)) { var rest = v.replace(/^(朝|夜)\s*/, ''); return (m.car ? m.car + '号車' : '') + (rest ? ' ' + rest : ''); }
+    return v;
+  };
+  /* その日の勤務者（直ごと） */
+  S.dayList = function (D, base, iso) {
+    var B = D.bases[base], row = (B.days[iso] || {}), out = { '1直': [], '2直': [], 'その他': [] };
+    B.members.forEach(function (m) {
+      var v = row[m.id]; if (S.isOff(v)) return;
+      var sh = S.shiftOf(base, m, v); (out[sh] || out['その他']).push({ m: m, v: v, car: S.carOf(base, m, v), label: S.label(base, m, v), kind: S.kind(v) });
+    });
+    ['1直', '2直', 'その他'].forEach(function (k) { out[k].sort(function (a, b) { return (a.car || '999').localeCompare(b.car || '999') || (a.kind === '同乗') - (b.kind === '同乗'); }); });
+    return out;
+  };
+  S.tenko = function (D, base, iso) { return ((D.tenko || {})[iso] || {})[base] || {}; };
+  S.people = function (D, base) { var seen = {}, out = []; D.bases[base].members.forEach(function (m) { if (!seen[m.name]) { seen[m.name] = 1; out.push(m.name); } }); return out; };
+  S.CSS = ':root{--bg:#f2f4f8;--ink:#333;--card:#fff;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--navysoft:#e8ecf5;--acc:#b48044;--accsoft:#f7efe4;--red:#c8102e;--redsoft:#fde8eb;--ok:#1d7a46;--oksoft:#e3f3ea}' +
+    '*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}' +
+    '.hero{background:var(--navy);color:#fff}.hero .in,.wrap{max-width:1100px;margin:0 auto;padding:12px max(3vw,12px)}.brand{margin:0;font-size:12px;color:#c9d3ea;font-weight:700}h1{margin:2px 0 0;font-size:22px;font-weight:900}' +
+    '.test{display:inline-block;background:#ffd34d;color:#5a4300;font-size:12px;font-weight:900;border-radius:99px;padding:1px 10px;margin-left:8px;vertical-align:middle}' +
+    '.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}h2{margin:0 0 8px;font-size:17px;color:var(--navy)}h3{margin:10px 0 4px;font-size:14px;color:var(--navy)}' +
+    '.meta{font-size:12px;color:var(--sub);margin:4px 0}.chips{display:flex;flex-wrap:wrap;gap:6px}' +
+    '.chip{font:inherit;font-size:14px;font-weight:800;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:5px 14px;cursor:pointer}.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}' +
+    'select,input[type=text],input[type=date]{font:inherit;font-size:16px;padding:7px 10px;border:2px solid var(--line);border-radius:10px;background:#fff}' +
+    '.btn{font:inherit;font-weight:900;border:0;border-radius:10px;background:var(--acc);color:#fff;padding:8px 16px;cursor:pointer}.btn.sub{background:#fff;color:var(--navy);border:2px solid var(--navy)}.btn.small{padding:4px 10px;font-size:13px}' +
+    '.k-走行{background:#e8ecf5;color:#002c83}.k-同乗{background:#eef6ff;color:#1c5fa8}.k-事務{background:#f1ecfa;color:#5b3c99}.k-移動{background:#fff3df;color:#8a5300}.k-研修等{background:#e3f3ea;color:#1d7a46}.k-その他{background:#f3f4f6;color:#444}.k-欠勤,.k-有休,.k-休み{background:#fde8eb;color:#c8102e}';
+})();
