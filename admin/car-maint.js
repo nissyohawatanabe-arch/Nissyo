@@ -46,7 +46,9 @@ window.carMaint = function (D, root) {
       cars.forEach(function (c) {
         var v = [r[c.col], r[c.col + 1], r[c.col + 2]].map(function (x) { return String(x || '').trim(); });
         if (!v[0] && !v[1] && !v[2]) return;
-        var rec = { car: c.no, kind: cur, label: cur === 'オイル交換' ? a : '', date: v[0], place: v[1], info: cur === 'オイル交換' ? v[2] : v[2] };
+        // 対応場所の欄に走行距離（例：80,000km）が入っている行は、内容の前に回す
+        if (cur !== 'オイル交換' && /^\d[\d,]*\s*km$/i.test(v[1])) { v[2] = v[1] + (v[2] ? '　' + v[2] : ''); v[1] = ''; }
+        var rec = { car: c.no, kind: cur, label: cur === 'オイル交換' ? a : '', date: v[0], place: v[1], info: v[2] };
         var p = pdate(v[0]); rec.key = p ? p.key : 0; rec.ym = p ? p.ym : ''; rec.d = p ? p.label : v[0];
         (c.sec[cur] = c.sec[cur] || []).push(rec);
         recs.push(rec);
