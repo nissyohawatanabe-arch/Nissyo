@@ -46,7 +46,7 @@
 .wk th,.wk td{border:1px solid #e1e7f0;padding:4px 5px;text-align:center;white-space:nowrap}
 .wk th{background:var(--navysoft);color:var(--navy)}
 .wk td.nm{text-align:left;font-weight:800;position:sticky;left:0;background:#fff}
-.wk td.me,.wk th.me{background:#fff8d6}.wk th small{font-weight:700;color:var(--sub)}.wk tr.td td{border-top:2px solid var(--acc);border-bottom:2px solid var(--acc)}.wk table{min-width:0}
+.wk td.me,.wk th.me{background:#fff8d6}.wk th small{font-weight:700;color:var(--sub)}.wk tr.td td{border-top:2px solid var(--acc);border-bottom:2px solid var(--acc)}.wk table{min-width:0;width:auto}.wk th{font-size:12px;line-height:1.3;padding:4px 6px}.wk td{padding:3px 4px}.wk td.nm{min-width:84px}.wk .tag{font-size:12px;padding:1px 6px}
 .seg{display:flex;gap:6px;margin:10px 0 4px}
 @media (max-width:520px){.cd{min-height:62px;padding:3px}.cd .c{font-size:10px}.cd .my{font-size:11px}}
 </style></head>
@@ -108,14 +108,14 @@
     var start = S.add(st.sel, -S.parse(st.sel).getDay()), ds = []; for (var i = 0; i < 7; i++) ds.push(S.add(start, i));
     var B = D.bases[st.base];
     var mem = B.members.filter(function (m) { return !(st.only && st.name) || m.name === st.name; });
-    var grp = function (m) { return st.base === '北海道' ? (m.car || '') : S.SH(m.shift); };
+    var grp = function (m) { return st.base === '北海道' ? (m.car ? m.car + '号車' : '拠点管理') : S.SH(m.shift); };
     return '<div class="mh"><button id="pw">‹</button><b>' + S.md(ds[0]) + ' 〜 ' + S.md(ds[6]) + '</b><button id="nw">›</button></div><div class="wk"><table><tr><th class="dc">日付</th>' +
       mem.map(function (m) { return '<th class="' + (m.name === st.name ? 'me' : '') + '">' + esc(m.name) + '<br><small>' + esc(grp(m)) + '</small></th>'; }).join('') + '</tr>' +
       ds.map(function (d) {
         var wd = S.parse(d).getDay();
         return '<tr' + (d === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(d) + '</td>' + mem.map(function (m) {
           var v = (B.days[d] || {})[m.id] || '';
-          return '<td class="' + (m.name === st.name ? 'me' : '') + '">' + (v ? '<span class="tag k-' + esc(S.kind(v)) + '">' + esc((st.base === '北海道' && /^(朝|夜)/.test(v) ? S.SH(S.shiftOf(st.base, m, v)) + ' ' : '') + S.label(st.base, m, v)) + '</span>' : '') + '</td>';
+          return '<td class="' + (m.name === st.name ? 'me' : '') + '">' + (v ? '<span class="tag k-' + esc(S.kind(v)) + '">' + esc(st.base === '北海道' && /^(朝|夜)/.test(v) ? (S.SH(S.shiftOf(st.base, m, v)) + ' ' + v.replace(/^(朝|夜)\s*/, '')).trim() : v) + '</span>' : '') + '</td>';
         }).join('') + '</tr>';
       }).join('') + '</table></div>';
   }
