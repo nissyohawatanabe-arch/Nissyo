@@ -56,7 +56,20 @@
 .lc{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:14px}
 .lc > b{font-size:12px;background:var(--navy);color:#fff;border-radius:6px;padding:0 6px}
 .lt{font-size:11px;color:#7a4d16;background:var(--accsoft);border-radius:6px;padding:0 6px}
-.li{white-space:nowrap}.li.me{background:#fff3b0;border-radius:6px;padding:0 4px}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-column:1/-1}
+.lcol{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff}
+.lh{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-bottom:4px}
+.lh b{font-size:12px;background:var(--navy);color:#fff;border-radius:6px;padding:0 8px}
+.cr{display:flex;gap:6px;align-items:flex-start;padding:3px 0;border-top:1px dashed #e6eaf2;font-size:14px;line-height:1.35}
+.cr:first-of-type{border-top:0}
+.cn{flex:0 0 auto;font-weight:900;font-size:13px;color:#002c83;background:#e8ecf5;border-radius:6px;padding:0 6px}
+.cw{flex:1;font-weight:700}
+.rd{display:block;font-size:12px;color:#1c5fa8;font-weight:700}
+.nt{font-size:11px;color:var(--sub);margin-left:3px}
+.ot{font-size:12px;color:var(--sub);border-top:1px dashed #e6eaf2;padding-top:4px;margin-top:2px;line-height:1.7}
+.ot .tag{font-size:11px;padding:0 5px}
+.lcol .me{background:#fff3b0;border-radius:4px;padding:0 3px}
+@media (max-width:520px){.lgrid{gap:5px}.lcol{padding:5px}.cr{font-size:13px}.ldd{width:34px;flex-basis:34px;font-size:17px}}
 @media (max-width:520px){.cd{min-height:62px;padding:3px}.cd .c{font-size:10px}.cd .my{font-size:11px}}
 </style></head>
 <body>
@@ -134,12 +147,27 @@
       var iso = S.iso(new Date(p[0], p[1] - 1, d)), wd = S.parse(iso).getDay(), L = S.dayList(D, st.base, iso);
       var col = function (k) {
         var list = L[k]; if (st.only && st.name) list = list.filter(function (x) { return x.m.name === st.name; });
-        if (!list.length) return st.only ? '' : '<div class="lc"><b>' + S.SH(k) + '</b><span class="none">なし</span></div>';
         var t = S.tenko(D, st.base, iso)[k];
-        return '<div class="lc"><b>' + S.SH(k) + '</b>' + (t && (t.start || t.mid) && !st.only ? '<span class="lt">点呼 ' + esc(t.start || '―') + '／' + esc(t.mid || '―') + '</span>' : '') +
-          list.map(function (x) { return '<span class="li' + (x.m.name === st.name ? ' me' : '') + '">' + (st.only ? '' : esc(x.m.name) + ' ') + '<span class="tag k-' + esc(x.kind) + '">' + esc(x.label) + '</span></span>'; }).join('') + '</div>';
+        if (st.only) {
+          if (!list.length) return '';
+          return '<div class="lc"><b>' + S.SH(k) + '</b>' + list.map(function (x) { return '<span class="tag k-' + esc(x.kind) + '">' + esc(x.label) + '</span>'; }).join('') + '</div>';
+        }
+        /* 全員表示：号車ごとに1行（運転＋同乗）、号車のない予定（研修・移動など）は下にまとめる */
+        var cars = {}, order = [], other = [];
+        list.forEach(function (x) {
+          if (x.car && (x.kind === '走行' || x.kind === '同乗')) { if (!cars[x.car]) { cars[x.car] = { d: [], r: [] }; order.push(x.car); } (x.kind === '同乗' ? cars[x.car].r : cars[x.car].d).push(x); }
+          else other.push(x);
+        });
+        order.sort();
+        var nm = function (x) { return '<span class="' + (x.m.name === st.name ? 'me' : '') + '">' + esc(x.m.name) + '</span>'; };
+        var rest = function (x) { var r = x.label.replace(new RegExp('^' + x.car + '(号車)?\\s*'), '').replace(/同乗/, '').trim(); return r ? '<small class="nt">' + esc(r) + '</small>' : ''; };
+        return '<div class="lcol"><div class="lh"><b>' + S.SH(k) + '</b>' + (t && (t.start || t.mid) ? '<span class="lt">点呼 始業 ' + esc(t.start || '―') + '／中間 ' + esc(t.mid || '―') + '</span>' : '') + '</div>' +
+          (order.length || other.length ? '' : '<div class="none">勤務者なし</div>') +
+          order.map(function (c) { var g = cars[c]; return '<div class="cr"><span class="cn">' + c + '</span><span class="cw">' + g.d.map(function (x) { return nm(x) + rest(x); }).join('・') + (g.r.length ? '<span class="rd">同乗 ' + g.r.map(nm).join('・') + '</span>' : '') + '</span></div>'; }).join('') +
+          (other.length ? '<div class="ot">' + other.map(function (x) { return '<span class="tag k-' + esc(x.kind) + '">' + esc(x.label) + '</span> ' + nm(x); }).join('<br>') + '</div>' : '') + '</div>';
       };
       var body = col('1直') + col('2直') + (L['その他'].length ? col('その他') : '');
+      if (!st.only) body = '<div class="lgrid">' + body + '</div>';
       if (st.only && st.name && !body) body = '<span class="none">休み</span>';
       h += '<div class="ld' + (iso === TODAY ? ' tdy' : '') + '" id="ld-' + iso + '"><div class="ldd" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'var(--navy)') + '">' + d + '<small>' + S.WD[wd] + '</small></div><div class="ldb">' + body + '</div></div>';
     }
