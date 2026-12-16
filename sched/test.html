@@ -76,7 +76,7 @@
       var list = L[s[0]];
       if (st.only && st.name) list = list.filter(function (x) { return x.m.name === st.name; });
       return '<div class="sh"><h3>' + s[0] + '<small>' + s[1] + (list.length ? '　' + list.length + '人' : '') + '</small></h3>' + (s[0] === 'その他' ? '' : tenkoHtml(iso, s[0])) +
-        (list.length ? '<ul class="pl">' + list.map(function (x) { return '<li class="' + (x.m.name === st.name ? 'me' : '') + '"><span>' + esc(x.m.name) + (x.m.role ? ' <span class="meta">' + esc(x.m.role) + '</span>' : '') + '</span>' + tagOf(x) + '</li>'; }).join('') + '</ul>' : '<p class="none">' + (st.only ? 'この直の勤務はありません' : '勤務者なし') + '</p>');
+        (list.length ? '<ul class="pl">' + list.map(function (x) { return '<li class="' + (x.m.name === st.name ? 'me' : '') + '"><span>' + esc(x.m.name) + (x.m.role ? ' <span class="meta">' + esc(x.m.role) + '</span>' : '') + '</span>' + tagOf(x) + '</li>'; }).join('') + '</ul>' : '<p class="none">' + (st.only ? 'この直の勤務はありません' : '勤務者なし') + '</p>') + '</div>';
     }).join('') + '</div>';
   }
   function myOn(iso) {
