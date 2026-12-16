@@ -527,7 +527,7 @@ if (D.login) {
         const low = SL[loc];
         return '<span class="sst ' + (low.length ? 'ng' : 'ok') + '">' + esc(loc) + '：' + (low.length ? '要発注（' + esc(low.join('・')) + '）' : '問題なし') + '</span>';
       }).join('') + '</div>' : '<p class="meta">在庫の状況を読めませんでした。アプリで確認してください。</p>') +
-      '<div class="links"><a class="btn navy" href="' + esc(D.links.seibi) + '" target="_blank" rel="noopener">整備品在庫を開く</a></div></section>';
+      '<div class="links"><a class="btn navy" href="https://nissyohawatanabe-arch.github.io/Nissyo/seibi/" target="_blank" rel="noopener">整備品在庫を開く</a></div></section>';
     /* ③ スタッドレス（スプレッドシートのリンクだけ） */
     h += '<section class="card" id="b-stud"><h2>スタッドレスタイヤ</h2>' +
       '<div class="links"><a class="btn navy" href="' + esc(D.links.studSheet) + '" target="_blank" rel="noopener">スタッドレスタイヤ在庫表を開く</a></div></section>';
