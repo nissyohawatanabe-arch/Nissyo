@@ -40,6 +40,8 @@ window.gijiAdmin = function (D, root) {
     '.gj-t select{width:auto;margin:0;font-size:14px;padding:6px 8px;font-weight:700}' +
     '.gj-s-未完了{border-color:#e8a0aa!important;background:var(--redsoft)!important;color:var(--red)}.gj-s-対応中{border-color:#e3c398!important;background:var(--accsoft)!important;color:var(--acc)}.gj-s-完了{border-color:#9fcfb1!important;background:var(--oksoft)!important;color:var(--ok)}.gj-s-日商対応外,.gj-s-完了かと思われる{background:#eceef1!important;color:#555}' +
     '.gj-t.done .tx{color:#888;text-decoration:line-through}' +
+    '.gj-tn{border:1px dashed var(--line);background:#fff;border-radius:6px;padding:1px 8px;font:inherit;font-size:12px;font-weight:900;color:var(--ink);cursor:pointer}.gj-tn:hover{border-color:var(--navy);color:var(--navy)}' +
+    '.gj-te{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}.gj-te input{width:9em;margin:0;padding:3px 6px;font-size:14px;border-width:1px}.gj-te button{min-height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.gj-te button.ok{background:var(--navy);border-color:var(--navy);color:#fff}' +
     '.gj-cnt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.gj-cnt span{padding:3px 10px;border-radius:99px;font-size:13px;font-weight:900}' +
     '.gj-rec{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.gj-dot{width:14px;height:14px;border-radius:50%;background:var(--red);animation:gjb 1s infinite}@keyframes gjb{50%{opacity:.25}}' +
     '.gj-ed{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;background:#fafbfd}.gj-ed .row{grid-template-columns:8em minmax(0,1fr) auto;align-items:end}' +
@@ -62,7 +64,7 @@ window.gijiAdmin = function (D, root) {
   }
   function todoRow(t, withMeet) {
     var dn = !OPEN[t.status];
-    return '<div class="gj-t' + (dn ? ' done' : '') + '"><div><div class="tx">' + esc(t.todo) + '</div><div class="mt">担当：<b>' + esc(t.tanto || '―') + '</b>' +
+    return '<div class="gj-t' + (dn ? ' done' : '') + '"><div><div class="tx">' + esc(t.todo) + '</div><div class="mt">担当：<button type="button" class="gj-tn" data-tanto="' + t.row + '" title="担当を変える">' + esc(t.tanto || '未定') + ' ✎</button>' +
       (t.kigen ? '　期限：<span class="' + (!dn && late(t.kigen) ? 'late' : '') + '">' + esc(t.kigen) + (!dn && late(t.kigen) ? '（過ぎています）' : '') + '</span>' : '') +
       (withMeet ? '　<a href="#" data-meet="' + esc(t.meeting) + '">' + esc(t.meeting) + '</a>' : '') + '</div></div>' + stSel(t) + '</div>';
   }
@@ -254,6 +256,27 @@ window.gijiAdmin = function (D, root) {
         var t = DATA.todos.filter(function (x) { return x.row === +s.dataset.row; })[0]; if (!t) return;
         var old = t.status; s.disabled = true;
         run('todoSet', { row: t.row, todo: t.todo, status: s.value }, true).then(function () { t.status = s.value; draw(); }, function (e) { t.status = old; draw(); alert('保存できませんでした：' + e.message); });
+      };
+    });
+    /* TODOの担当を変える → 保存 */
+    root.querySelectorAll('button[data-tanto]').forEach(function (b) {
+      b.onclick = function () {
+        var t = DATA.todos.filter(function (x) { return x.row === +b.dataset.tanto; })[0]; if (!t) return;
+        var names = []; DATA.todos.forEach(function (x) { if (x.tanto && names.indexOf(x.tanto) < 0) names.push(x.tanto); });
+        var sp = document.createElement('span'); sp.className = 'gj-te';
+        sp.innerHTML = '<input type="text" list="gj-tl" value="' + esc(t.tanto) + '" placeholder="例：佐々木"><datalist id="gj-tl">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+          '<button type="button" class="ok">保存</button><button type="button">やめる</button>';
+        b.replaceWith(sp);
+        var inp = sp.querySelector('input'), bs = sp.querySelectorAll('button');
+        inp.focus(); inp.select();
+        var save = function () {
+          var v = inp.value.trim();
+          if (v === t.tanto) { draw(); return; }
+          bs[0].disabled = true; bs[0].textContent = '保存中…';
+          run('todoSet', { row: t.row, todo: t.todo, tanto: v }, true).then(function () { t.tanto = v; draw(); }, function (e) { draw(); alert('保存できませんでした：' + e.message); });
+        };
+        bs[0].onclick = save; bs[1].onclick = function () { draw(); };
+        inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') draw(); };
       };
     });
     /* 会議を追加 */
