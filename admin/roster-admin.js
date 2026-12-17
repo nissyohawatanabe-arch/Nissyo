@@ -130,9 +130,11 @@
         '<div><b>登録元</b>' + esc(r.src || '―') + '</div><div><b>最終更新</b>' + esc(r.upd || '―') + '</div></div>';
       return h + '</div></div></div></div>';
     }
+    var PC = {}; // 一度読んだ人の写真は覚えておく（開き直しが速い）
+    function fetchPerson(row) { if (!PC[row]) PC[row] = api('rosterApiPerson', [row]).then(function (p) { return p; }, function (e) { delete PC[row]; throw e; }); return PC[row]; }
     function openPerson(row) {
       st.sel = row; st.pi = 0; st.pload = true; st.person = null; draw();
-      api('rosterApiPerson', [row]).then(function (p) { st.pload = false; if (st.sel === row) { st.person = p; draw(); } }, function (e) { st.pload = false; st.err = e.message; draw(); });
+      fetchPerson(row).then(function (p) { st.pload = false; if (st.sel === row) { st.person = p; draw(); } }, function (e) { st.pload = false; st.err = e.message; draw(); });
     }
     function readImg(f) {
       return new Promise(function (ok, ng) {
@@ -167,7 +169,7 @@
         busy(true); st.err = ''; st.msg = '';
         Promise.all(fs.slice(0, 5).map(readImg)).then(function (files) {
           return api('rosterApiPhoto', [r.row, r.name, files, name.trim()]);
-        }).then(function (p) { busy(false); st.person = p; st.msg = (p.saved || []).join('、') + ' を保存しました。'; load(); }, function (e) { busy(false); st.err = e.message; draw(); });
+        }).then(function (p) { busy(false); st.person = p; PC[r.row] = Promise.resolve(p); st.msg = (p.saved || []).join('、') + ' を保存しました。'; load(); }, function (e) { busy(false); st.err = e.message; draw(); });
       };
     }
     function bindTop() {
@@ -186,7 +188,7 @@
         if (!confirm(sel.length + '人をまとめて離籍にしますか？\n\n' + sel.map(function (r) { return r.name; }).join('、') + '\n\n各アプリの名前の候補から消え、DMS提出者リストも「離籍」になります（過去の記録は残ります）。')) return;
         save('bulkGone', { rows: sel.map(function (r) { return { row: r.row, expect: r.name }; }) }, sel.length + '人を離籍にしました。').then(function () { st.chk = {}; draw(); }, function () {});
       };
-      root.querySelectorAll('[data-open]').forEach(function (x) { x.onclick = function () { openPerson(Number(x.dataset.open)); }; });
+      root.querySelectorAll('[data-open]').forEach(function (x) { x.onclick = function () { openPerson(Number(x.dataset.open)); }; x.onmouseenter = function () { fetchPerson(Number(x.dataset.open)).catch(function () {}); }; });
       root.querySelectorAll('[data-f]').forEach(function (x) { x.onclick = function () { st.f = x.dataset.f; keep(); draw(); }; });
       var qt = 0, qi = document.getElementById('rsQ');
       qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { var p = qi.selectionStart; st.q = qi.value; draw(); var n = document.getElementById('rsQ'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} }, 250); };
