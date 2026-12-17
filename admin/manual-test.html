@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>マニュアル編集（テスト）｜ウーブン走行業務</title>
+<style>
+:root{--bg:#f2f4f8;--ink:#333;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--acc:#b48044}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.hero{background:var(--navy);color:#fff}.hero .in,.wrap{max-width:1100px;margin:0 auto;padding:12px max(3vw,12px)}
+.hero p{margin:0;font-size:12px;color:#c9d3ea;font-weight:700}.hero h1{margin:2px 0 0;font-size:22px}
+.test{display:inline-block;background:#ffd34d;color:#5a4300;font-size:12px;font-weight:900;border-radius:99px;padding:1px 10px;margin-left:8px;vertical-align:middle}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}.card h2{margin:0 0 6px;color:var(--navy);font-size:18px}
+.meta{font-size:12px;color:var(--sub);margin:4px 0}
+.btn{font:inherit;font-weight:900;border:0;border-radius:10px;background:var(--acc);color:#fff;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-block}.btn.sub{background:#fff;color:var(--navy);border:2px solid var(--navy)}.btn.small{padding:3px 10px;font-size:13px}
+.warnbar{background:#fff6d6;border:1px solid #f0d27a;border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
+#adbusy{position:fixed;top:10px;right:10px;background:#002c83;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;z-index:99}
+</style></head>
+<body>
+<div class="hero"><div class="in"><p>株式会社日商　ウーブン走行業務　管理者サイト</p><h1>マニュアル編集<span class="test">テスト画面</span></h1></div></div>
+<div class="wrap"><div class="warnbar">テスト画面です。今のマニュアルの内容を読み込んで表示しています。<b>ここで保存・削除しても本物のマニュアルは変わりません</b>（この画面を開き直すと元に戻ります）。画像はアップロードの代わりに仮の表示になります。</div>
+<div id="mzApp"></div></div>
+<div id="adbusy" hidden>通信中…</div>
+<script>
+(function () {
+  var EXEC = 'https://script.google.com/macros/s/AKfycbwr4Lv8XIeNJpu6C8wc5cLviBPQQjOkI22voVL9xakikiqyOIToajYGXfpEsXBcIxNR0w/exec';
+  var DB = null;
+  function now() { var d = new Date(); return d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function loadDb() {
+    if (DB) return Promise.resolve(DB);
+    return fetch(EXEC + '?__shell=1').then(function (r) { return r.json(); }).then(function (j) {
+      var h = j.html, i0 = h.indexOf('const RAW = ') + 12, i1 = h.indexOf(';\n', i0);
+      var raw = JSON.parse(h.slice(i0, i1).replace(/\\x3c/g, '\\u003c'));
+      DB = { manuals: raw.manuals, body: raw.body.map(function (r, i) { return { row: i + 2, m: r[0], item: r[1], type: r[2], text: r[3], img: r[4] || '', date: r[5] || '', hidden: false, upd: '' }; }) };
+      return DB;
+    });
+  }
+  function out() { DB.body.forEach(function (b, i) { b.row = i + 2; }); return JSON.parse(JSON.stringify({ manuals: DB.manuals, body: DB.body, at: now(), url: '#' })); }
+  function idx(row) { return DB.body.findIndex(function (b) { return b.row === Number(row); }); }
+  var ops = {
+    manualApiData: function () { return loadDb().then(out); },
+    manualApiImage: function () { return Promise.resolve({ url: 'https://drive.google.com/file/d/1HorxFNwCa-imlLEUoFMlhBcNS8jEj2sr/view' }); },
+    manualApiSave: function (op, p, by) {
+      var st = by + ' ' + now(), B = DB.body, d = now().slice(0, 10), i;
+      if (op === 'update') { i = idx(p.row); Object.assign(B[i], { type: p.type, text: p.text, img: p.img, upd: st }); if (p.stampDate) B[i].date = d; }
+      else if (op === 'insert') {
+        var nb = { m: p.m, item: p.item, type: p.type, text: p.text, img: p.img, date: d, hidden: false, upd: st };
+        if (p.after) i = idx(p.after); else { i = -1; B.forEach(function (b, k) { if (b.m === p.m && b.item === p.item) i = k; }); if (i < 0) B.forEach(function (b, k) { if (b.m === p.m) i = k; }); }
+        B.splice(i + 1, 0, nb);
+      }
+      else if (op === 'move') { i = idx(p.row); var j = i + (p.dir < 0 ? -1 : 1); if (!B[j] || B[j].item !== B[i].item || B[j].m !== B[i].m) return Promise.reject(new Error('これ以上動かせません（同じ項目の中だけで並べ替えできます）')); var t = B[i]; B[i] = B[j]; B[j] = t; }
+      else if (op === 'hide') { i = idx(p.row); B[i].hidden = !!p.hidden; B[i].upd = st; }
+      else if (op === 'delete') { B.splice(idx(p.row), 1); }
+      else if (op === 'renameItem') { B.forEach(function (b) { if (b.m === p.m && b.item === p.item) { b.item = p.to; b.upd = st; } }); }
+      else if (op === 'hideItem') { B.forEach(function (b) { if (b.m === p.m && b.item === p.item) b.hidden = !!p.hidden; }); }
+      else if (op === 'moveItem') {
+        var order = []; B.forEach(function (b) { if (b.m === p.m && order.indexOf(b.item) < 0) order.push(b.item); });
+        var k = order.indexOf(p.item), k2 = k + (p.dir < 0 ? -1 : 1); if (k2 < 0 || k2 >= order.length) return Promise.reject(new Error('これ以上動かせません'));
+        var t2 = order[k]; order[k] = order[k2]; order[k2] = t2;
+        var mine = B.filter(function (b) { return b.m === p.m; }), first = B.findIndex(function (b) { return b.m === p.m; }), sorted = [];
+        order.forEach(function (it) { mine.forEach(function (b) { if (b.item === it) sorted.push(b); }); });
+        B.splice.apply(B, [first, mine.length].concat(sorted));
+      }
+      else if (op === 'notice') { /* テストでは何もしない */ }
+      return Promise.resolve(out());
+    }
+  };
+  window.__api = function (body) {
+    var a = (body.args || []).slice(1);
+    return new Promise(function (r) { setTimeout(r, 250); }).then(function () { return ops[body.api].apply(null, a); })
+      .then(function (res) { return { ok: true, result: res }; }, function (e) { return { ok: false, error: e.message }; });
+  };
+})();
+</script>
+<script src="manual-admin.js?v=1"></script>
+<script>window.manualAdmin({ token: 'test' }, document.getElementById('mzApp'));</script>
+</body></html>
