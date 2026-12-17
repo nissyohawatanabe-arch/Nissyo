@@ -49,7 +49,11 @@
     function load() { busy(true); api('rosterApiData', []).then(function (d) { busy(false); st.data = d; draw(); }, function (e) { busy(false); st.err = e.message; draw(); }); }
     function save(op, p, ok) {
       var name = (document.getElementById('rsBy') || {}).value || by();
-      if (!String(name).trim()) { st.err = '上の「編集者名」に名前を入れてください'; st.msg = ''; draw(); return Promise.reject(new Error('no by')); }
+      if (!String(name).trim()) {
+        st.err = '先に、いちばん上の「編集者名」にあなたの名前を入れてください（だれが直したかを残すためです）'; st.msg = ''; draw();
+        var bi = document.getElementById('rsBy'); if (bi) { bi.style.borderColor = '#c8102e'; bi.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { bi.focus(); }, 300); }
+        return Promise.reject(new Error('no by'));
+      }
       try { localStorage.setItem('mzBy', name.trim()); } catch (e) {}
       busy(true); st.err = ''; st.msg = '';
       return api('rosterApiSave', [op, p, name.trim()]).then(function (d) { busy(false); st.data = d; st.msg = ok; draw(); }, function (e) { busy(false); st.err = e.message; draw(); throw e; });
@@ -96,7 +100,8 @@
           (r.st === 'gone' ? '<button class="rs-btn" data-act="back">在籍に戻す</button>' : '<button class="rs-btn red" data-act="gone">今すぐ離籍</button>') + '</td></tr>';
       }).join('') + '</table></div>';
       h += '<div class="rs-add"><b style="width:100%;color:#002c83">＋ 新しい人を追加（入社予定の人など）</b><label>氏名<input id="rsAN" placeholder="例：山田 太郎"></label><label>フリガナ<input id="rsAY" placeholder="ヤマダタロウ"></label><label>入社日<input type="date" id="rsAJ"></label><button class="btn" type="button" id="rsAdd">追加する</button></div>';
-      root.innerHTML = h + '</section>';
+      root.innerHTML = h + '</section>' + (st.msg || st.err ? '<div id="rsToast" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;max-width:92vw;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);color:#fff;background:' + (st.err ? '#c8102e' : '#1d7a46') + '">' + esc(st.err || st.msg) + '</div>' : '');
+      var tt = document.getElementById('rsToast'); if (tt) setTimeout(function () { if (tt.parentNode) tt.parentNode.removeChild(tt); }, 6000);
       bindTop(); bind();
     }
     function bindTop() {
