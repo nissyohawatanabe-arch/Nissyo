@@ -236,6 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=1"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
+<script src="gijiroku-admin.js?v=1"></script>
 <script>
 window.__main = function (__D) {
 const D = __D;
@@ -279,10 +280,14 @@ if (D.login) {
     '<button class="btn navy" type="submit">ログイン</button></form>' +
     (D.error ? '<div class="err">' + esc(D.error) + '</div>' : '') + '</section>';
 } else {
+  /* 12/17 追加：「議事録・TODO」タブは画面側だけで切り替える（サーバーのタブ一覧に無くても開けるように） */
+  let GIJI = false;
+  try { GIJI = !D.fk && sessionStorage.getItem('admGiji') === '1'; } catch (e) {}
+  if (GIJI) D.tab = 'giji';
   const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['tenjo', '添乗記録'], ['runlog', '走行記録'], ['anke', 'アンケート'], ['carmaint', '車両整備記録'], ['manual', 'マニュアル編集'], ['ssd', 'SSD管理'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
   document.getElementById('tabs').innerHTML = TABS.map(function (t) {
     return form(hid('tab', t[0]) + '<button type="submit" class="' + (D.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>');
-  }).join('') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
+  }).join('') + (D.fk ? '' : '<form><button type="button" id="gijiTab" class="' + (GIJI ? 'on' : '') + '">議事録・TODO</button></form>') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', GIJI ? 'notice' : D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
 
   let h = '';
   if (D.error) h += '<div class="err">' + esc(D.error) + '</div>';
@@ -600,6 +605,7 @@ if (D.login) {
   if (D.tab === 'carmaint') h += '<section class="card" id="cmApp"></section>';
   if (D.tab === 'manual') h += '<div id="mzApp"></div>';
   if (D.tab === 'ssd') h += '<div id="ssdApp"></div>';
+  if (D.tab === 'giji') h += '<section class="card" id="gijiApp"></section>';
 
   if (D.tab === 'kyujin') {
     h += '<section class="card"><h2>求人応募対応</h2>' +
@@ -647,6 +653,13 @@ if (D.login) {
   if (D.tab === 'carmaint' && window.carMaint) window.carMaint(D, document.getElementById('cmApp'));
   if (D.tab === 'manual' && window.manualAdmin) window.manualAdmin(D, document.getElementById('mzApp'));
   if (D.tab === 'ssd' && window.ssdAdmin) window.ssdAdmin(D, document.getElementById('ssdApp'));
+  if (D.tab === 'giji' && window.gijiAdmin) window.gijiAdmin(D, document.getElementById('gijiApp'));
+  (function () {
+    const gb = document.getElementById('gijiTab');
+    if (gb) gb.onclick = function () { try { sessionStorage.setItem('admGiji', '1'); } catch (e) {} location.reload(); };
+    /* ほかのタブを押したら「議事録・TODO」を閉じる */
+    document.querySelectorAll('#tabs form').forEach(function (f) { if (!f.querySelector('#gijiTab') && !f.classList.contains('rlf')) f.addEventListener('submit', function () { try { sessionStorage.removeItem('admGiji'); } catch (e) {} }, true); });
+  })();
   if (window.ssdFaxBadge) window.ssdFaxBadge();
 
   if (D.tab === 'runlog') {
