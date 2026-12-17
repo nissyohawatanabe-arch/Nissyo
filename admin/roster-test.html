@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>在籍者（テスト）｜ウーブン走行業務</title>
+<style>
+:root{--bg:#f2f4f8;--ink:#333;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--acc:#b48044}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.hero{background:var(--navy);color:#fff}.hero .in,.wrap{max-width:1200px;margin:0 auto;padding:12px max(3vw,12px)}
+.hero p{margin:0;font-size:12px;color:#c9d3ea;font-weight:700}.hero h1{margin:2px 0 0;font-size:22px}
+.test{display:inline-block;background:#ffd34d;color:#5a4300;font-size:12px;font-weight:900;border-radius:99px;padding:1px 10px;margin-left:8px;vertical-align:middle}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}.card h2{margin:0 0 6px;color:var(--navy);font-size:18px}
+.meta{font-size:12px;color:var(--sub);margin:4px 0}
+.btn{font:inherit;font-weight:900;border:0;border-radius:10px;background:var(--acc);color:#fff;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-block}.btn.sub{background:#fff;color:var(--navy);border:2px solid var(--navy)}.btn.small{padding:3px 10px;font-size:13px}
+.warnbar{background:#fff6d6;border:1px solid #f0d27a;border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
+#adbusy{position:fixed;top:10px;right:10px;background:#002c83;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;z-index:99}
+</style></head>
+<body>
+<div class="hero"><div class="in"><p>株式会社日商　ウーブン走行業務　管理者サイト</p><h1>在籍者<span class="test">テスト画面</span></h1></div></div>
+<div class="wrap"><div class="warnbar">テスト画面です。今の名簿（PVT報告の名前）を読み込んで表示しています。<b>ここで保存・離籍・追加しても本物の名簿は変わりません</b>（開き直すと元に戻ります）。拠点・最近の報告は本番では報告データから自動で出ます（テストでは一部だけ仮で入れています）。</div>
+<div id="rsApp"></div></div>
+<div id="adbusy" hidden>通信中…</div>
+<script>
+(function () {
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
+  var BASES = ['北海道', '東京', '神奈川', '静岡', '愛知', '大阪', '福岡'];
+  var FRESH = { '米田健康': '2026/12/09 16:20', '森田拓': '2026/12/10 15:35', '小野拓巳': '2026/12/10 16:07' };
+  var SAMPLE = { '遠藤豪': ['2026-12-16', '北海道', '827'], '鈴木雄大': ['2026-12-16', '神奈川', '710'], '手塚慶太': ['2026-12-17', '東京', '811'], '吉川真規': ['2026-12-17', '福岡', '709'], '矢野　聖弥': ['2026-12-17', '静岡', '825'] };
+  var DB = null;
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function load() {
+    if (DB) return Promise.resolve(DB);
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'getDriverInit', args: [] }) }).then(function (r) { return r.json(); }).then(function (j) {
+      var ro = j.result.roster || [];
+      DB = ro.map(function (m, i) { var s = SAMPLE[m.n]; return { row: i + 2, name: m.n, yomi: m.y || '', base: '', active: true, retire: '', confirmed: !FRESH[m.n], src: FRESH[m.n] ? 'アプリから新規登録 ' + FRESH[m.n] : 'AppSheet Users', last: s ? { date: s[0], base: s[1], car: s[2] } : null }; });
+      return DB;
+    });
+  }
+  function out() { return JSON.parse(JSON.stringify({ rows: DB, bases: BASES, today: today(), url: '#' })); }
+  var ops = {
+    rosterApiData: function () { return load().then(out); },
+    rosterApiSave: function (op, p) {
+      if (op === 'add') {
+        if (DB.some(function (r) { return r.name.replace(/\s/g, '') === p.name.replace(/\s/g, ''); })) return Promise.reject(new Error('同じ名前の人がすでにいます'));
+        DB.push({ row: DB.length + 2, name: p.name, yomi: p.yomi, base: p.base, active: true, retire: '', confirmed: true, src: '管理者が追加', last: null });
+      } else {
+        var r = DB.filter(function (x) { return x.row === p.row; })[0];
+        Object.assign(r, { name: p.name, yomi: p.yomi, base: p.base, retire: p.retire });
+        if (p.confirm) r.confirmed = true;
+        if (p.active === false) r.active = false;
+        if (p.active === true) r.active = true;
+      }
+      return Promise.resolve(out());
+    }
+  };
+  window.__api = function (body) {
+    var a = (body.args || []).slice(1);
+    return new Promise(function (r) { setTimeout(r, 200); }).then(function () { return ops[body.api].apply(null, a); })
+      .then(function (res) { return { ok: true, result: res }; }, function (e) { return { ok: false, error: e.message }; });
+  };
+})();
+</script>
+<script src="roster-admin.js?v=1"></script>
+<script>window.rosterAdmin({ token: 'test' }, document.getElementById('rsApp'));</script>
+</body></html>
