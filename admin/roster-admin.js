@@ -180,7 +180,7 @@
       root.querySelectorAll('input.yo,input.ck,#rsAY,#rsDY').forEach(function (x) { x.addEventListener('change', function () { x.value = kata(x.value); }); });
       root.querySelectorAll('.rsC').forEach(function (x) { x.onchange = function () { if (x.checked) st.chk[x.dataset.c] = true; else delete st.chk[x.dataset.c]; draw(); }; });
       var all = document.getElementById('rsAll');
-      if (all) { var cs = Array.prototype.filter.call(root.querySelectorAll('.rsC'), function (x) { return x.closest('tr').style.display !== 'none'; }); all.checked = cs.length > 0 && cs.every(function (x) { return x.checked; }); all.onchange = function () { cs.forEach(function (x) { if (all.checked) st.chk[x.dataset.c] = true; else delete st.chk[x.dataset.c]; }); draw(); }; }
+      if (all) { var cs = Array.prototype.filter.call(root.querySelectorAll('.rsC'), function (x) { return x.closest('tr').style.display !== 'none'; }); all.checked = cs.length > 0 && cs.every(function (x) { return x.checked; }); all.onchange = function () { cs = Array.prototype.filter.call(root.querySelectorAll('.rsC'), function (x) { return x.closest('tr').style.display !== 'none'; }); cs.forEach(function (x) { if (all.checked) st.chk[x.dataset.c] = true; else delete st.chk[x.dataset.c]; }); draw(); }; }
       var bc = document.getElementById('rsBC'); if (bc) bc.onclick = function () { st.chk = {}; draw(); };
       var bg = document.getElementById('rsBG'); if (bg) bg.onclick = function () {
         var sel = st.data.rows.filter(function (r) { return st.chk[r.row]; });
