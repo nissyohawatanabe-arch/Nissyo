@@ -58,6 +58,9 @@
         order.forEach(function (it) { mine.forEach(function (b) { if (b.item === it) sorted.push(b); }); });
         B.splice.apply(B, [first, mine.length].concat(sorted));
       }
+      else if (op === 'moveManual') { var M = DB.manuals, k3 = M.findIndex(function (m) { return m[0] === p.name; }), k4 = k3 + (p.dir < 0 ? -1 : 1); if (k4 < 0 || k4 >= M.length) return Promise.reject(new Error('これ以上動かせません')); var t3 = M[k3]; M[k3] = M[k4]; M[k4] = t3; }
+      else if (op === 'addManual') { if (DB.manuals.some(function (m) { return m[0] === p.row[0]; })) return Promise.reject(new Error('同じ名前のマニュアルがあります')); DB.manuals.push(p.row); }
+      else if (op === 'updateManual') { var k5 = DB.manuals.findIndex(function (m) { return m[0] === p.name; }); DB.manuals[k5] = p.row; if (p.row[0] !== p.name) B.forEach(function (b) { if (b.m === p.name) b.m = p.row[0]; }); }
       else if (op === 'notice') { /* テストでは何もしない */ }
       return Promise.resolve(out());
     }
@@ -69,6 +72,6 @@
   };
 })();
 </script>
-<script src="manual-admin.js?v=1"></script>
+<script src="manual-admin.js?v=2"></script>
 <script>window.manualAdmin({ token: 'test' }, document.getElementById('mzApp'));</script>
 </body></html>

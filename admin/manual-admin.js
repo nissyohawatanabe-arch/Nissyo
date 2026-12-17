@@ -45,9 +45,11 @@
     '#mzApp .mz-form select,#mzApp .mz-form input[type=text],#mzApp .mz-form textarea{display:block;width:100%;font:inherit;font-size:15px;padding:6px 8px;border:2px solid #d9dfea;border-radius:8px;background:#fff;margin-top:2px}#mzApp .mz-form textarea{min-height:110px;resize:vertical}' +
     '#mzApp .mz-help{font-size:12px;color:#5f6878;margin-top:2px}#mzApp .mz-pv{border:1px solid #d9dfea;border-radius:8px;background:#fff;padding:6px 8px;margin-top:6px}' +
     '#mzApp .mz-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#mzApp .mz-err{color:#c8102e;font-weight:800;font-size:13px}#mzApp .mz-ok{color:#1d7a46;font-weight:800;font-size:13px}' +
+    '#mzApp .mz-mlist{border:1px solid #d9dfea;border-radius:12px;overflow:hidden}#mzApp .mz-mrow{display:flex;align-items:center;gap:6px;padding:6px 10px;border-top:1px solid #e6eaf2;background:#fff}#mzApp .mz-mrow:first-child{border-top:0}#mzApp .mz-mrow.on{background:#eef2fb;box-shadow:inset 4px 0 0 #002c83}' +
+    '#mzApp .mz-mi{width:1.6em;text-align:center;font-weight:900;color:#5f6878}#mzApp .mz-mname{flex:1;text-align:left;font:inherit;font-weight:900;font-size:15px;color:#002c83;background:none;border:0;cursor:pointer;padding:4px 0}#mzApp .mz-mname small{margin-left:8px;font-size:12px;color:#5f6878;font-weight:700}#mzApp .mz-sp{display:inline-block;width:26px}' +
     '#mzApp .mz-by{font:inherit;font-size:15px;padding:5px 8px;border:2px solid #d9dfea;border-radius:8px;width:9em}';
   window.manualAdmin = function (D, root) {
-    var st = { data: null, m: '', open: {}, edit: null, msg: '', err: '', showHidden: true };
+    var st = { data: null, m: '', open: {}, edit: null, medit: null, msg: '', err: '', showHidden: true };
     try { var s0 = JSON.parse(sessionStorage.getItem('mzState') || '{}'); st.m = s0.m || ''; st.open = s0.open || {}; } catch (e) {}
     function keep() { try { sessionStorage.setItem('mzState', JSON.stringify({ m: st.m, open: st.open })); } catch (e) {} }
     function by() { try { return localStorage.getItem('mzBy') || ''; } catch (e) { return ''; } }
@@ -65,7 +67,7 @@
       var name = (document.getElementById('mzBy') || {}).value || by();
       if (!String(name).trim()) { st.err = '上の「編集者名」に名前を入れてください'; draw(); return Promise.reject(); }
       busy(true); st.err = ''; st.msg = '';
-      return api('manualApiSave', [op, p, name.trim()]).then(function (d) { busy(false); st.data = d; st.edit = null; st.msg = okMsg || '保存しました。ポータルのマニュアルに反映されています。'; draw(); }, function (e) { busy(false); st.err = e.message; draw(); throw e; });
+      return api('manualApiSave', [op, p, name.trim()]).then(function (d) { busy(false); st.data = d; st.edit = null; if (!/^(addManual|updateManual)$/.test(op)) st.medit = null; st.msg = okMsg || '保存しました。ポータルのマニュアルに反映されています。'; draw(); }, function (e) { busy(false); st.err = e.message; draw(); throw e; });
     }
     function items() {
       var order = [], by = {};
@@ -84,6 +86,16 @@
         '<label style="display:flex;align-items:center;gap:6px;font-size:14px;color:#333"><input type="checkbox" id="mzNotice">マニュアルの「お知らせ（更新情報）」にも載せる</label>' +
         '<div id="mzNoticeBox" hidden><label>お知らせのタイトル<input type="text" id="mzNTitle" placeholder="例：ワイパー設定の固定を追加"></label><label>お知らせの内容（短く）<input type="text" id="mzNText" placeholder="例：走行前点検でAUTO・感度3/4を確認してください。"></label></div>' +
         '<div class="mz-row"><button class="mz-b main" id="mzSave" style="font-size:14px;padding:6px 16px">保存する</button><button class="mz-b" id="mzCancel" style="font-size:14px;padding:6px 14px">やめる</button><span class="mz-err" id="mzFErr"></span></div></div>';
+    }
+    var ICONS = [['doc', '書類'], ['book', '本'], ['shield', '安全'], ['alert', '注意'], ['car', '車'], ['tool', '工具'], ['ssd', 'SSD']];
+    function mformHtml(f) {
+      return '<div class="mz-form" id="mzMForm">' + '<label>マニュアル名<input type="text" id="mzMName" value="' + esc(f.d[0] || '') + '"></label>' +
+        '<label>アイコン<select id="mzMIcon">' + ICONS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (f.d[1] || 'doc') ? ' selected' : '') + '>' + x[1] + '（' + x[0] + '）</option>'; }).join('') + '</select></label>' +
+        '<label>説明（一覧に出る1〜2行）<input type="text" id="mzMLead" value="' + esc(f.d[2] || '') + '"></label>' +
+        '<label>元資料の名前（任意）<input type="text" id="mzMSrc" value="' + esc(f.d[3] || '') + '"></label>' +
+        '<label>元資料のリンク（任意・PDFやドライブ）<input type="text" id="mzMLink" value="' + esc(f.d[4] || '') + '"></label>' +
+        (f.mode === 'edit' ? '<div class="mz-help">マニュアル名を変えると、中の項目・お知らせの名前もまとめて変わります。</div>' : '<div class="mz-help">追加すると一覧の一番下に入ります。そのあと「② 項目を編集する」で中身を追加してください。</div>') +
+        '<div class="mz-row"><button class="mz-b main" id="mzMSave" style="font-size:14px;padding:6px 16px">保存する</button><button class="mz-b" id="mzMCancel" style="font-size:14px;padding:6px 14px">やめる</button><span class="mz-err" id="mzMErr"></span></div></div>';
     }
     function blockHtml(b, i, n) {
       var isNew = b.date && b.date >= (function () { var d = new Date(Date.now() - 7 * 864e5); return d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2); })();
@@ -107,7 +119,15 @@
         '<label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="mzHid"' + (st.showHidden ? ' checked' : '') + '>非表示の内容も出す</label></div>' +
         (st.msg ? '<p class="mz-ok">' + esc(st.msg) + '</p>' : '') + (st.err ? '<p class="mz-err">' + esc(st.err) + '</p>' : '');
       if (!d) { root.innerHTML = h + '<p class="meta">' + (st.err ? '' : '読み込んでいます…') + '</p></section>'; bindTop(); return; }
-      h += '<div class="mz-chips">' + d.manuals.map(function (m) { var n = d.body.filter(function (b) { return b.m === m[0]; }).length; return '<button class="mz-chip' + (m[0] === st.m ? ' on' : '') + '" data-m="' + esc(m[0]) + '">' + esc(m[0]) + ' <small>' + n + '</small></button>'; }).join('') + '</div>';
+      h += '<h3 style="margin:12px 0 4px;color:#002c83">① マニュアルを選ぶ・並べ替える</h3><p class="meta">マニュアル・資料のページに出る順番です。名前を押すと、下にそのマニュアルの項目が出て編集できます。</p><div class="mz-mlist">' +
+        d.manuals.map(function (m, i) {
+          var n = d.body.filter(function (b) { return b.m === m[0]; }), its = {}; n.forEach(function (b) { its[b.item] = 1; });
+          var ed = st.medit && st.medit.name === m[0];
+          return '<div class="mz-mrow' + (m[0] === st.m ? ' on' : '') + '"><span class="mz-mi">' + (i + 1) + '</span><button class="mz-mname" data-m="' + esc(m[0]) + '">' + esc(m[0]) + '<small>項目 ' + Object.keys(its).length + '</small></button>' +
+            (i > 0 ? '<button class="mz-b" data-mact="up" data-mn="' + esc(m[0]) + '" title="上へ">↑</button>' : '<span class="mz-sp"></span>') + (i < d.manuals.length - 1 ? '<button class="mz-b" data-mact="down" data-mn="' + esc(m[0]) + '" title="下へ">↓</button>' : '<span class="mz-sp"></span>') +
+            '<button class="mz-b" data-mact="info" data-mn="' + esc(m[0]) + '">説明などを直す</button></div>' + (ed ? mformHtml(st.medit) : '');
+        }).join('') + '</div>' + (st.medit && st.medit.mode === 'add' ? mformHtml(st.medit) : '<div class="mz-row"><button class="btn sub small" type="button" id="mzAddM">＋ 新しいマニュアルを追加</button></div>') +
+        '<h3 style="margin:16px 0 4px;color:#002c83">② 「' + esc(st.m) + '」の項目を編集する</h3>';
       var its = items();
       h += '<p class="meta">項目 ' + its.length + '件（見出しを押すと開きます）</p>';
       its.forEach(function (it, ii) {
@@ -136,7 +156,7 @@
     }
     function find(row) { row = Number(row); return st.data.body.filter(function (b) { return b.row === row; })[0]; }
     function bind() {
-      root.querySelectorAll('[data-m]').forEach(function (x) { x.onclick = function () { st.m = x.dataset.m; st.edit = null; st.msg = ''; keep(); draw(); }; });
+      root.querySelectorAll('[data-m]').forEach(function (x) { x.onclick = function () { st.m = x.dataset.m; st.edit = null; st.medit = null; st.msg = ''; keep(); draw(); var t = root.querySelector('.mz-item'); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); }; });
       root.querySelectorAll('[data-tog]').forEach(function (x) { x.onclick = function (e) { if (e.target.closest('button')) return; var k = x.dataset.tog; if (st.open[k]) delete st.open[k]; else st.open[k] = 1; keep(); draw(); }; });
       root.querySelectorAll('[data-act]').forEach(function (x) {
         x.onclick = function () {
@@ -156,6 +176,26 @@
           if (a === 'rename') { var nn = prompt('新しい項目名', it); if (nn && nn.trim() && nn.trim() !== it) save('renameItem', { m: st.m, item: it, to: nn.trim() }, '項目名を変えました。').then(function () { st.open[st.m + '|' + nn.trim()] = 1; keep(); draw(); }, function () {}); }
         };
       });
+      root.querySelectorAll('[data-mact]').forEach(function (x) {
+        x.onclick = function () {
+          var nm = x.dataset.mn, a = x.dataset.mact; st.msg = '';
+          if (a === 'up' || a === 'down') { save('moveManual', { name: nm, dir: a === 'up' ? -1 : 1 }, 'マニュアルの順番を変えました。'); return; }
+          if (a === 'info') { var row = st.data.manuals.filter(function (m) { return m[0] === nm; })[0]; st.medit = { mode: 'edit', name: nm, d: row.slice() }; draw(); }
+        };
+      });
+      var am = document.getElementById('mzAddM'); if (am) am.onclick = function () { st.medit = { mode: 'add', d: ['', 'doc', '', '', ''] }; draw(); var f = document.getElementById('mzMName'); if (f) f.focus(); };
+      var mf = document.getElementById('mzMForm');
+      if (mf) {
+        mf.scrollIntoView({ block: 'nearest' });
+        document.getElementById('mzMCancel').onclick = function () { st.medit = null; draw(); };
+        document.getElementById('mzMSave').onclick = function () {
+          var g = function (id) { return document.getElementById(id).value.trim(); };
+          var row = [g('mzMName'), g('mzMIcon'), g('mzMLead'), g('mzMSrc'), g('mzMLink')];
+          if (!row[0]) { document.getElementById('mzMErr').textContent = 'マニュアル名を入れてください'; return; }
+          var E = st.medit;
+          save(E.mode === 'add' ? 'addManual' : 'updateManual', { name: E.name || '', row: row }, E.mode === 'add' ? 'マニュアルを追加しました。続けて項目を追加してください。' : 'マニュアルの説明などを保存しました。').then(function () { st.medit = null; st.m = row[0]; keep(); draw(); }, function () {});
+        };
+      }
       var ni = document.getElementById('mzNewItem'); if (ni) ni.onclick = function () { st.edit = { mode: 'newItem', type: '文章', text: '', img: '', item: '' }; draw(); var f = document.getElementById('mzItem'); if (f) f.focus(); };
       bindForm();
     }
