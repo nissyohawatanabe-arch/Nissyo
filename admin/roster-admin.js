@@ -34,9 +34,14 @@
     '#rsApp .rs-btn{font:inherit;font-size:12px;font-weight:800;border:1px solid #c9d1df;background:#fff;border-radius:7px;padding:3px 9px;cursor:pointer;white-space:nowrap}#rsApp .rs-btn.main{background:#b48044;border-color:#b48044;color:#fff}#rsApp .rs-btn.red{color:#c8102e;border-color:#f0a3b0}' +
     '#rsApp .rs-last{font-size:12px;color:#5f6878;white-space:nowrap}#rsApp .rs-msg{font-weight:800;font-size:13px;margin:6px 0}#rsApp .rs-msg.ok{color:#1d7a46}#rsApp .rs-msg.ng{color:#c8102e}' +
     '#rsApp .rs-add{border:2px dashed #c9d1df;border-radius:12px;padding:10px;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:end}#rsApp .rs-add label{font-size:12px;font-weight:800;color:#5f6878}#rsApp .rs-add input,#rsApp .rs-add select{display:block;font:inherit;font-size:15px;padding:5px 8px;border:2px solid #d9dfea;border-radius:8px;margin-top:2px}' +
+    '#rsApp .rs-ov{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:40;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px}#rsApp .rs-md{background:#fff;border-radius:16px;max-width:860px;width:100%;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}' +
+    '#rsApp .rs-md h3{margin:0;color:#002c83;font-size:20px}#rsApp .rs-dg{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-top:10px}@media(max-width:700px){#rsApp .rs-dg{grid-template-columns:1fr}}' +
+    '#rsApp .rs-ph{width:100%;aspect-ratio:3/4;background:#eef1f6;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#8a93a3;font-weight:800}#rsApp .rs-ph img{width:100%;height:100%;object-fit:cover}' +
+    '#rsApp .rs-thumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#rsApp .rs-thumbs a{font-size:12px}#rsApp .rs-fm label{display:block;font-size:12px;font-weight:800;color:#5f6878;margin:0 0 8px}#rsApp .rs-fm input,#rsApp .rs-fm textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:6px 8px;border:2px solid #d9dfea;border-radius:8px;margin-top:2px}' +
+    '#rsApp .rs-kv{font-size:13px;color:#3b4456;line-height:1.7}#rsApp .rs-kv b{color:#5f6878;display:inline-block;min-width:6.5em}#rsApp .rs-nmb{font:inherit;font-weight:800;color:#002c83;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;font-size:12px}' +
     '#rsApp .rs-by{font:inherit;font-size:15px;padding:5px 8px;border:2px solid #d9dfea;border-radius:8px;width:8em}';
   window.rosterAdmin = function (D, root) {
-    var st = { data: null, f: 'now', q: '', msg: '', err: '' };
+    var st = { data: null, f: 'now', q: '', msg: '', err: '', sel: 0, person: null, pload: false };
     try { var s0 = JSON.parse(sessionStorage.getItem('rsState') || '{}'); if (s0.f) st.f = s0.f;  } catch (e) {}
     function keep() { try { sessionStorage.setItem('rsState', JSON.stringify({ f: st.f })); } catch (e) {} }
     function by() { try { return localStorage.getItem('mzBy') || ''; } catch (e) { return ''; } }
@@ -91,20 +96,80 @@
           '<td class="rs-last">' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '<span style="color:#c8102e">未提出</span>') + (r.dms.status && r.dms.status !== '在籍' ? '（' + esc(r.dms.status) + '）' : '') : '<span style="color:#9aa3b2">リストになし</span>') + '</td>' +
           '<td class="rs-last" style="text-align:center">' + r.tj.html + '</td>' +
           '<td class="rs-last">' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.base || '') + ' ' + esc(r.last.car || '') : '―') + '</td>' +
-          '<td style="white-space:nowrap"><button class="rs-btn main" data-act="save">保存</button> ' +
+          '<td style="white-space:nowrap"><button class="rs-btn" data-open="' + r.row + '">詳細・顔写真</button> <button class="rs-btn main" data-act="save">保存</button> ' +
           (r.st === 'fresh' ? '<button class="rs-btn" data-act="ok">確認済みにする</button> ' : '') +
           (r.st === 'gone' ? '<button class="rs-btn" data-act="back">在籍に戻す</button>' : '<button class="rs-btn red" data-act="gone">今すぐ離籍</button>') + '</td></tr>';
       }).join('') + '</table></div>';
       h += '<div class="rs-add"><b style="width:100%;color:#002c83">＋ 新しい人を追加（入社予定の人など）</b><label>氏名<input id="rsAN" placeholder="例：山田 太郎"></label><label>フリガナ<input id="rsAY" placeholder="ヤマダタロウ"></label><label>入社日<input type="date" id="rsAJ"></label><button class="btn" type="button" id="rsAdd">追加する</button></div>';
+      if (st.sel) h += modal(rows.filter(function (y) { return y.row === st.sel; })[0], today);
       root.innerHTML = h + '</section>' + (st.msg || st.err ? '<div id="rsToast" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;max-width:92vw;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);color:#fff;background:' + (st.err ? '#c8102e' : '#1d7a46') + '">' + esc(st.err || st.msg) + '</div>' : '');
       var tt = document.getElementById('rsToast'); if (tt) setTimeout(function () { if (tt.parentNode) tt.parentNode.removeChild(tt); }, 6000);
-      bindTop(); bind();
+      bindTop(); bind(); bindModal();
+    }
+    function modal(r, today) {
+      if (!r) { st.sel = 0; return ''; }
+      var P = st.person && st.person.row === r.row ? st.person : null, ph = P && P.photos[0];
+      var h = '<div class="rs-ov" id="rsOv"><div class="rs-md"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>' + esc(r.name) + ' <span class="rs-b ' + r.st + '" style="font-size:13px;vertical-align:middle">' + ST[r.st] + '</span></h3><button class="btn sub small" type="button" id="rsCl">✕ 閉じる</button></div>';
+      h += '<div class="rs-dg"><div>';
+      h += '<div class="rs-ph">' + (st.pload ? '読み込み中…' : ph && ph.img ? '<a href="' + esc(ph.url) + '" target="_blank" rel="noopener"><img src="' + ph.img + '" alt="顔写真"></a>' : ph ? '<a href="' + esc(ph.url) + '" target="_blank" rel="noopener">写真を開く</a>' : '顔写真なし') + '</div>';
+      if (P && P.photos.length) h += '<div class="rs-thumbs">' + P.photos.map(function (x) { return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" title="' + esc(x.folder) + '">' + esc(x.name) + '（' + esc(x.date) + '）</a>'; }).join('<br>') + (P.count > P.photos.length ? '<br><span class="rs-last">ほか ' + (P.count - P.photos.length) + '枚</span>' : '') + '</div>';
+      h += '<div style="margin-top:10px;border:2px dashed #c9d1df;border-radius:10px;padding:8px"><b style="font-size:13px;color:#002c83">顔写真をアップロード</b><p class="rs-last" style="white-space:normal;margin:4px 0">DMS登録用 顔写真のフォルダに「' + esc(String(r.name).replace(/[\s\u3000]/g, '')) + '　' + esc(r.yomi || 'フリガナ') + '」の名前で保存します（2枚以上は後ろに番号）。DMS提出者リストの格納日も入ります。</p><input type="file" id="rsPf" accept="image/*" multiple style="font-size:13px;max-width:100%"><button class="rs-btn main" type="button" id="rsPu" style="margin-top:6px">アップロード</button>' + (P ? ' <a class="rs-last" href="' + esc(P.folderUrl) + '" target="_blank" rel="noopener">フォルダを開く</a>' : '') + '</div>';
+      h += '</div><div class="rs-fm">';
+      h += '<label>氏名<input id="rsDN" value="' + esc(r.name) + '"></label><label>フリガナ<input id="rsDY" value="' + esc(r.yomi || '') + '" placeholder="例：ヤマダタロウ"></label>' +
+        '<div style="display:flex;gap:8px"><label style="flex:1">入社日<input type="date" id="rsDJ" value="' + normD(r.join) + '"></label><label style="flex:1">退職日<input type="date" id="rsDR" value="' + normD(r.retire) + '"></label></div>' +
+        '<label>メモ（連絡事項・経歴など）<textarea id="rsDM" rows="4">' + esc(r.memo || '') + '</textarea></label>' +
+        '<button class="btn" type="button" id="rsDS">保存する</button>';
+      h += '<div class="rs-kv" style="margin-top:12px"><div><b>DMS顔写真</b>' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '未提出') + '（' + esc(r.dms.status || '') + '）' : 'リストになし') + '</div>' +
+        '<div><b>添乗記録</b>' + (r.tenjo ? '〇' + (r.tenjo.last ? '（最終 ' + esc(md(r.tenjo.last)) + '）' : '') : '記録なし') + '</div>' +
+        '<div><b>最近の報告</b>' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.car || '') : '―') + '</div>' +
+        '<div><b>登録元</b>' + esc(r.src || '―') + '</div><div><b>最終更新</b>' + esc(r.upd || '―') + '</div></div>';
+      return h + '</div></div></div></div>';
+    }
+    function openPerson(row) {
+      st.sel = row; st.pload = true; st.person = null; draw();
+      api('rosterApiPerson', [row]).then(function (p) { st.pload = false; if (st.sel === row) { st.person = p; draw(); } }, function (e) { st.pload = false; st.err = e.message; draw(); });
+    }
+    function readImg(f) {
+      return new Promise(function (ok, ng) {
+        var fr = new FileReader();
+        fr.onerror = function () { ng(new Error('写真を読み込めませんでした')); };
+        fr.onload = function () {
+          var url = fr.result;
+          if (f.size <= 8 * 1024 * 1024) return ok({ name: f.name, mime: f.type || 'image/jpeg', b64: String(url).split(',')[1] });
+          var im = new Image(); im.onload = function () { var k = Math.min(1, 2400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok({ name: f.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.9).split(',')[1] }); };
+          im.onerror = function () { ng(new Error('写真を読み込めませんでした（HEICの場合はJPEGにしてください）')); }; im.src = url;
+        };
+        fr.readAsDataURL(f);
+      });
+    }
+    function bindModal() {
+      var ov = document.getElementById('rsOv'); if (!ov) return;
+      document.getElementById('rsCl').onclick = function () { st.sel = 0; st.person = null; draw(); };
+      ov.onclick = function (e) { if (e.target === ov) { st.sel = 0; st.person = null; draw(); } };
+      var r = st.data.rows.filter(function (y) { return y.row === st.sel; })[0];
+      document.getElementById('rsDS').onclick = function () {
+        var v = { name: document.getElementById('rsDN').value.trim(), yomi: document.getElementById('rsDY').value.trim(), join: document.getElementById('rsDJ').value, retire: document.getElementById('rsDR').value, memo: document.getElementById('rsDM').value };
+        if (!v.name) { st.err = '氏名を入れてください'; draw(); return; }
+        save('update', Object.assign({ row: r.row, expect: r.name }, v), v.name + ' さんを保存しました。').catch(function () {});
+      };
+      document.getElementById('rsPu').onclick = function () {
+        var fs = Array.prototype.slice.call(document.getElementById('rsPf').files || []);
+        if (!fs.length) { st.err = '写真を選んでください'; draw(); return; }
+        var name = (document.getElementById('rsBy') || {}).value || by();
+        if (!String(name).trim()) { save('x', {}, '').catch(function () {}); return; }
+        if (!r.yomi) { st.err = '先にフリガナを入れて「保存する」を押してください（ファイル名に使います）'; draw(); return; }
+        busy(true); st.err = ''; st.msg = '';
+        Promise.all(fs.slice(0, 5).map(readImg)).then(function (files) {
+          return api('rosterApiPhoto', [r.row, r.name, files, name.trim()]);
+        }).then(function (p) { busy(false); st.person = p; st.msg = (p.saved || []).join('、') + ' を保存しました。'; load(); }, function (e) { busy(false); st.err = e.message; draw(); });
+      };
     }
     function bindTop() {
       var r = document.getElementById('rsRe'); if (r) r.onclick = function () { st.msg = ''; load(); };
       var b = document.getElementById('rsBy'); if (b) b.onchange = function () { try { localStorage.setItem('mzBy', b.value.trim()); } catch (e) {} };
     }
     function bind() {
+      root.querySelectorAll('[data-open]').forEach(function (x) { x.onclick = function () { openPerson(Number(x.dataset.open)); }; });
       root.querySelectorAll('[data-f]').forEach(function (x) { x.onclick = function () { st.f = x.dataset.f; keep(); draw(); }; });
       var qt = 0, qi = document.getElementById('rsQ');
       qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { var p = qi.selectionStart; st.q = qi.value; draw(); var n = document.getElementById('rsQ'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} }, 250); };

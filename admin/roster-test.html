@@ -44,13 +44,15 @@
   function out() { var have = {}; DB.forEach(function (r) { have[nk(r.name)] = 1; }); return JSON.parse(JSON.stringify({ rows: DB, bases: BASES, today: today(), url: '#', cands: CANDS.filter(function (c) { return !have[nk(c.name)]; }) })); }
   var ops = {
     rosterApiData: function () { return load().then(out); },
+    rosterApiPerson: function (row) { return new Promise(function (ok) { setTimeout(function () { ok({ row: row, name: '', folderUrl: '#', photos: [], count: 0 }); }, 400); }); },
+    rosterApiPhoto: function (row, expect, files) { return new Promise(function (ok) { setTimeout(function () { var sv = files.map(function (f, i) { return expect.replace(/\s/g, '') + '\u3000テスト' + (files.length > 1 ? i + 1 : '') + '.jpg'; }); ok({ row: row, name: expect, folderUrl: '#', photos: files.map(function (f, i) { return { id: 'x' + i, name: sv[i], folder: '（いちばん上）', date: '2026/12/17', url: '#', img: 'data:' + f.mime + ';base64,' + f.b64 }; }), count: files.length, saved: sv }); }, 600); }); },
     rosterApiSave: function (op, p) {
       if (op === 'add') {
         if (DB.some(function (r) { return r.name.replace(/\s/g, '') === p.name.replace(/\s/g, ''); })) return Promise.reject(new Error('同じ名前の人がすでにいます'));
         DB.push({ row: DB.length + 2, name: p.name, yomi: p.yomi, join: p.join || '', active: true, retire: '', confirmed: true, src: '管理者が追加', last: null, dms: { kana: p.yomi, status: '在籍', stored: '' } });
       } else {
         var r = DB.filter(function (x) { return x.row === p.row; })[0];
-        Object.assign(r, { name: p.name, yomi: p.yomi, join: p.join, retire: p.retire });
+        Object.assign(r, { name: p.name, yomi: p.yomi, join: p.join, retire: p.retire }); if (p.memo !== undefined) r.memo = p.memo; r.upd = 'テスト ' + today();
         if (p.confirm && !r.dms) r.dms = { kana: p.yomi, status: '在籍', stored: '' };
         if (r.dms) { r.dms.kana = p.yomi; var gone = r.active === false || p.active === false || (p.retire && p.retire < today()); r.dms.status = (p.active === true) ? '在籍' : gone ? '離籍' : r.dms.status; }
         if (p.confirm) r.confirmed = true;
@@ -67,6 +69,6 @@
   };
 })();
 </script>
-<script src="roster-admin.js?v=6"></script>
+<script src="roster-admin.js?v=9"></script>
 <script>window.rosterAdmin({ token: 'test' }, document.getElementById('rsApp'));</script>
 </body></html>
