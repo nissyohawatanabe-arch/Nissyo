@@ -1,0 +1,92 @@
+/* ===== 在籍者の詳細：DMS登録用 顔写真の表示とアップロード（12/17） ===== */
+function rosterPhotoKey_(fileName) { return rosterKey_(String(fileName || '').replace(/\.[^.]+$/, '').replace(/[\u30a0-\u30ff\uff66-\uff9f]/g, '').replace(/[0-9０-９]/g, '')); }
+/* 顔写真フォルダ（下の階層も2段まで）の写真一覧を作って6時間覚えておく（毎回フォルダを全部見ると遅いため） */
+function rosterPhotoIndex_(fresh) {
+  const c = CacheService.getScriptCache(), K = 'rsPhotoIdx_v1';
+  if (!fresh) { const v = c.get(K); if (v) return JSON.parse(v); }
+  const idx = {};
+  const walk = function (folder, path, depth) {
+    const it = folder.getFiles();
+    while (it.hasNext()) {
+      const f = it.next();
+      if (!/^image\//.test(f.getMimeType())) continue;
+      const k = rosterPhotoKey_(f.getName()); if (!k) continue;
+      (idx[k] = idx[k] || []).push({ id: f.getId(), name: f.getName(), folder: path, t: f.getDateCreated().getTime() });
+    }
+    if (depth < 2) { const fs = folder.getFolders(); while (fs.hasNext()) { const ch = fs.next(); walk(ch, (path ? path + ' / ' : '') + ch.getName(), depth + 1); } }
+  };
+  walk(DriveApp.getFolderById(ROSTER.PHOTO_ROOT), '', 0);
+  try { c.put(K, JSON.stringify(idx), 21600); } catch (e) {}
+  return idx;
+}
+function rosterPhotos_(name, fresh) {
+  const list = (rosterPhotoIndex_(fresh)[rosterKey_(name)] || []).slice();
+  list.sort(function (a, b) { return b.t - a.t; });
+  return list.map(function (p) { p.date = Utilities.formatDate(new Date(p.t), 'Asia/Tokyo', 'yyyy/MM/dd'); return p; });
+}
+/* 表示用の小さい画像（幅240px）。まとめて取りに行き、6時間覚えておく */
+function rosterThumbs_(ids) {
+  const c = CacheService.getScriptCache(), keys = ids.map(function (id) { return 'rsTh_' + id; }), got = c.getAll(keys), out = {}, miss = [];
+  ids.forEach(function (id) { if (got['rsTh_' + id]) out[id] = got['rsTh_' + id]; else miss.push(id); });
+  if (miss.length) {
+    const tok = ScriptApp.getOAuthToken();
+    let res = [];
+    try { res = UrlFetchApp.fetchAll(miss.map(function (id) { return { url: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w240', headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true }; })); } catch (e) {}
+    miss.forEach(function (id, i) {
+      let img = '';
+      const r = res[i];
+      if (r && r.getResponseCode() === 200 && /^image\//.test(String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || ''))) img = 'data:image/jpeg;base64,' + Utilities.base64Encode(r.getContent());
+      if (!img) { try { const b = DriveApp.getFileById(id).getThumbnail(); if (b) img = 'data:' + (b.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) {} }
+      out[id] = img;
+      if (img && img.length < 95000) { try { c.put('rsTh_' + id, img, 21600); } catch (e) {} }
+    });
+  }
+  return out;
+}
+function rosterPerson_(row, fresh) {
+  const sh = rosterSheet_(), name = String(sh.getRange(Number(row), 1).getDisplayValue()).trim();
+  if (!name) throw new Error('行の指定が正しくありません');
+  const ph = rosterPhotos_(name, fresh), top = ph.slice(0, 6), th = rosterThumbs_(top.map(function (p) { return p.id; }));
+  return { row: Number(row), name: name, folderUrl: 'https://drive.google.com/drive/folders/' + ROSTER.PHOTO_ROOT,
+    photos: top.map(function (p) { return { id: p.id, name: p.name, folder: p.folder || '（いちばん上）', date: p.date, url: 'https://drive.google.com/file/d/' + p.id + '/view', img: th[p.id] || '' }; }), count: ph.length };
+}
+function rosterApiPerson(t, row) { tenjoAuth_(t); return rosterPerson_(row); }
+/* 顔写真をアップロード：ファイル名は「氏名 フリガナ」（半角スペース。例：城石 光英 シロイシ ミツヒデ）。2枚目からは後ろに番号。DMS提出者リストの格納日（2回目からは再提出日）も入れる */
+function rosterApiPhoto(t, row, expect, files, by) {
+  tenjoAuth_(t);
+  by = String(by || '').trim().slice(0, 20);
+  if (!by) throw new Error('編集者名を入れてください');
+  if (!Array.isArray(files) || !files.length) throw new Error('写真を選んでください');
+  if (files.length > 5) throw new Error('一度に送れるのは5枚までです');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const sh = rosterSheet_(), r = Number(row);
+    const name = String(sh.getRange(r, 1).getDisplayValue()).trim();
+    if (!name || name !== String(expect || '').trim()) throw new Error('名簿の並びが変わっていたため保存しませんでした。「↻ 最新にする」を押してからもう一度やり直してください。');
+    const dsh = rosterDmsSheet_(), dms = rosterDms_(dsh), d = dms[rosterKey_(name)];
+    const yomi = rosterKana_(String(sh.getRange(r, 4).getDisplayValue()).trim() || (d ? d.kana : ''));
+    if (!yomi) throw new Error('先にフリガナを入れて保存してください（ファイル名に使います）');
+    const base = name.replace(/[\s\u3000]+/g, ' ').trim() + ' ' + yomi; // 例：城石 光英 シロイシ ミツヒデ（半角スペース）
+    const already = rosterPhotos_(name, true).length;
+    const folder = DriveApp.getFolderById(ROSTER.PHOTO_ROOT), saved = [];
+    files.forEach(function (x, i) {
+      const mime = String(x.mime || '');
+      if (!/^image\//.test(mime)) throw new Error('画像ファイルを選んでください');
+      const bytes = Utilities.base64Decode(String(x.b64 || ''));
+      if (bytes.length > 15 * 1024 * 1024) throw new Error('写真が大きすぎます（15MBまで）');
+      const ext = (String(x.name || '').match(/\.([A-Za-z0-9]{2,5})$/) || [, mime === 'image/png' ? 'png' : 'jpg'])[1];
+      const total = already + files.length, no = total > 1 ? String(already + i + 1) : '';
+      const fn = base + no + '.' + ext;
+      folder.createFile(Utilities.newBlob(bytes, mime, fn));
+      saved.push(fn);
+    });
+    const today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd');
+    if (d) { if (!String(d.stored).trim()) dsh.getRange(d.row, 5).setValue(today); else dsh.getRange(d.row, 6).setValue(today); }
+    else { const n = dsh.getLastRow(), no2 = n >= 2 ? Number(dsh.getRange(n, 1).getValue()) || (n - 1) : 0; dsh.appendRow([no2 + 1, name, yomi, '在籍', today, '', '在籍者から写真アップロード']); }
+    sh.getRange(r, 9).setValue(by + ' ' + rosterNow_() + '（顔写真）');
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove('rsPhotoIdx_v1');
+    const p = rosterPerson_(r, true); p.saved = saved; return p;
+  } finally { lock.releaseLock(); }
+}
+['rosterApiPerson', 'rosterApiPhoto'].forEach(function (k) { API_FUNCS[k] = function (a) { return globalThis[k].apply(null, a); }; });
