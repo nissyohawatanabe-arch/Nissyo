@@ -47,6 +47,7 @@
     rosterApiPerson: function (row) { return new Promise(function (ok) { setTimeout(function () { ok({ row: row, name: '', folderUrl: '#', photos: [], count: 0 }); }, 400); }); },
     rosterApiPhoto: function (row, expect, files) { return new Promise(function (ok) { setTimeout(function () { var sv = files.map(function (f, i) { return expect.replace(/\s/g, '') + '\u3000テスト' + (files.length > 1 ? i + 1 : '') + '.jpg'; }); ok({ row: row, name: expect, folderUrl: '#', photos: files.map(function (f, i) { return { id: 'x' + i, name: sv[i], folder: '（いちばん上）', date: '2026/12/17', url: '#', img: 'data:' + f.mime + ';base64,' + f.b64 }; }), count: files.length, saved: sv }); }, 600); }); },
     rosterApiSave: function (op, p) {
+      if (op === 'bulkGone') { p.rows.forEach(function (x) { var r = DB.filter(function (y) { return y.row === x.row; })[0]; if (r) { r.active = false; if (r.dms) r.dms.status = '離籍'; } }); return Promise.resolve(out()); }
       if (op === 'add') {
         if (DB.some(function (r) { return r.name.replace(/\s/g, '') === p.name.replace(/\s/g, ''); })) return Promise.reject(new Error('同じ名前の人がすでにいます'));
         DB.push({ row: DB.length + 2, name: p.name, yomi: p.yomi, join: p.join || '', active: true, retire: '', confirmed: true, src: '管理者が追加', last: null, dms: { kana: p.yomi, status: '在籍', stored: '' } });
@@ -69,6 +70,6 @@
   };
 })();
 </script>
-<script src="roster-admin.js?v=12"></script>
+<script src="roster-admin.js?v=13"></script>
 <script>window.rosterAdmin({ token: 'test' }, document.getElementById('rsApp'));</script>
 </body></html>
