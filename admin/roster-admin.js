@@ -91,14 +91,14 @@
       list.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || String(a.yomi || 'ン').localeCompare(String(b.yomi || 'ン'), 'ja') || a.name.localeCompare(b.name, 'ja'); });
       h += '<p class="meta">' + list.length + '人表示（フリガナ順）。名前・フリガナ・退職日を直したら「保存」を押してください。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
       h += '<div style="overflow-x:auto"><table class="rs-tbl"><tr><th>状態</th><th>氏名</th><th>フリガナ</th><th>入社日</th><th>退職日</th><th>DMS顔写真</th><th>添乗記録</th><th>最近の報告</th><th></th></tr>' + list.map(function (r) {
-        return '<tr class="' + r.st + '" data-row="' + r.row + '"><td><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span>' + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
+        return '<tr class="' + r.st + '" data-row="' + r.row + '"><td style="white-space:nowrap"><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span> <button class="rs-btn" data-open="' + r.row + '">詳細</button>' + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
           '<td><input class="nm" value="' + esc(r.name) + '"></td><td><input class="yo" value="' + esc(r.yomi || '') + '" placeholder="例：ヤマダ タロウ"></td>' +
           '<td><input type="date" class="jn" value="' + normD(r.join) + '"></td>' +
           '<td><input type="date" class="rt" value="' + normD(r.retire) + '"></td>' +
           '<td class="rs-last">' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '<span style="color:#c8102e">未提出</span>') + (r.dms.status && r.dms.status !== '在籍' ? '（' + esc(r.dms.status) + '）' : '') : '<span style="color:#9aa3b2">リストになし</span>') + '</td>' +
           '<td class="rs-last" style="text-align:center">' + r.tj.html + '</td>' +
           '<td class="rs-last">' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.base || '') + ' ' + esc(r.last.car || '') : '―') + '</td>' +
-          '<td style="white-space:nowrap"><button class="rs-btn" data-open="' + r.row + '">詳細・顔写真</button> <button class="rs-btn main" data-act="save">保存</button> ' +
+          '<td style="white-space:nowrap"><button class="rs-btn main" data-act="save">保存</button> ' +
           (r.st === 'fresh' ? '<button class="rs-btn" data-act="ok">確認済みにする</button> ' : '') +
           (r.st === 'gone' ? '<button class="rs-btn" data-act="back">在籍に戻す</button>' : '<button class="rs-btn red" data-act="gone">今すぐ離籍</button>') + '</td></tr>';
       }).join('') + '</table></div>';
@@ -110,11 +110,12 @@
     }
     function modal(r, today) {
       if (!r) { st.sel = 0; return ''; }
-      var P = st.person && st.person.row === r.row ? st.person : null, ph = P && P.photos[0];
+      var P = st.person && st.person.row === r.row ? st.person : null, pi = P ? Math.min(st.pi || 0, Math.max(0, P.photos.length - 1)) : 0, ph = P && P.photos[pi];
       var h = '<div class="rs-ov" id="rsOv"><div class="rs-md"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>' + esc(r.name) + ' <span class="rs-b ' + r.st + '" style="font-size:13px;vertical-align:middle">' + ST[r.st] + '</span></h3><button class="btn sub small" type="button" id="rsCl">✕ 閉じる</button></div>';
       h += '<div class="rs-dg"><div>';
       h += '<div class="rs-ph">' + (st.pload ? '読み込み中…' : ph && ph.img ? '<a href="' + esc(ph.url) + '" target="_blank" rel="noopener"><img src="' + ph.img + '" alt="顔写真"></a>' : ph ? '<a href="' + esc(ph.url) + '" target="_blank" rel="noopener">写真を開く</a>' : '顔写真なし') + '</div>';
-      if (P && P.photos.length) h += '<div class="rs-thumbs">' + P.photos.map(function (x) { return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" title="' + esc(x.folder) + '">' + esc(x.name) + '（' + esc(x.date) + '）</a>'; }).join('<br>') + (P.count > P.photos.length ? '<br><span class="rs-last">ほか ' + (P.count - P.photos.length) + '枚</span>' : '') + '</div>';
+      if (P && P.photos.length > 1) h += '<div style="display:flex;gap:6px;justify-content:center;margin-top:6px">' + P.photos.map(function (x, i) { return '<button type="button" class="rs-btn' + (i === pi ? ' main' : '') + '" data-pi="' + i + '" style="min-width:2.4em;font-size:14px">' + (i + 1) + '</button>'; }).join('') + '</div>';
+      if (ph) h += '<div class="rs-last" style="white-space:normal;text-align:center;margin-top:4px">' + esc(ph.name) + '（' + esc(ph.date) + '）<br>' + esc(ph.folder) + (P.count > P.photos.length ? '／ほか ' + (P.count - P.photos.length) + '枚' : '') + '</div>';
       h += '<div style="margin-top:10px;border:2px dashed #c9d1df;border-radius:10px;padding:8px"><b style="font-size:13px;color:#002c83">顔写真をアップロード</b><p class="rs-last" style="white-space:normal;margin:4px 0">DMS登録用 顔写真のフォルダに「<b>' + esc(fname(r.name, r.yomi)) + '</b>」の名前で保存します（2枚以上は後ろに番号）。姓と名の間はスペースで区切ってください（例：城石 光英 シロイシ ミツヒデ）。DMS提出者リストの格納日も入ります。</p><input type="file" id="rsPf" accept="image/*" multiple style="font-size:13px;max-width:100%"><button class="rs-btn main" type="button" id="rsPu" style="margin-top:6px">アップロード</button>' + (P ? ' <a class="rs-last" href="' + esc(P.folderUrl) + '" target="_blank" rel="noopener">フォルダを開く</a>' : '') + '</div>';
       h += '</div><div class="rs-fm">';
       h += '<label>氏名<input id="rsDN" value="' + esc(r.name) + '"></label><label>フリガナ<input id="rsDY" value="' + esc(r.yomi || '') + '" placeholder="例：ヤマダ タロウ"></label>' +
@@ -128,7 +129,7 @@
       return h + '</div></div></div></div>';
     }
     function openPerson(row) {
-      st.sel = row; st.pload = true; st.person = null; draw();
+      st.sel = row; st.pi = 0; st.pload = true; st.person = null; draw();
       api('rosterApiPerson', [row]).then(function (p) { st.pload = false; if (st.sel === row) { st.person = p; draw(); } }, function (e) { st.pload = false; st.err = e.message; draw(); });
     }
     function readImg(f) {
@@ -146,6 +147,7 @@
     }
     function bindModal() {
       var ov = document.getElementById('rsOv'); if (!ov) return;
+      ov.querySelectorAll('[data-pi]').forEach(function (x) { x.onclick = function () { st.pi = Number(x.dataset.pi); draw(); }; });
       document.getElementById('rsCl').onclick = function () { st.sel = 0; st.person = null; draw(); };
       ov.onclick = function (e) { if (e.target === ov) { st.sel = 0; st.person = null; draw(); } };
       var r = st.data.rows.filter(function (y) { return y.row === st.sel; })[0];
