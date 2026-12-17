@@ -138,15 +138,18 @@ window.gijiAdmin = function (D, root) {
   function viewAdd() {
     var types = DATA.types || [];
     var dr = DRAFT;
-    var h = '<p class="meta">ボイスメモ（この画面で録音、またはスマホのボイスメモ等の音声ファイル）か、文字起こしの文章から、AIが議事録とTODOの下書きを作ります。下書きを確認・修正してから「保存」すると、スプレッドシート（議事録・会議内容編集／TODO／会議ごとのタブ）に追加されます。</p>' +
+    var h = '<p class="meta">ボイスメモの文字起こしを貼り付けると、AIが議事録とTODOの下書きを作ります。下書きを確認・修正してから「保存」すると、スプレッドシート（議事録・会議内容編集／TODO／会議ごとのタブ）に追加されます。</p>' +
       (DATA.ai ? '' : '<div class="err">AIの設定（Gemini の APIキー）がまだです。設定するまでは、下の「手で入力する」で追加できます。</div>') +
       '<div class="row"><label>会議の日付<input type="date" id="gj-d" value="' + esc(dr ? dr.date : META ? META.date : today()) + '"></label>' +
       '<label>会議の種類<select id="gj-k">' + types.map(function (t) { return '<option' + ((dr ? dr.type : META ? META.type : S.addType) === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label></div>';
     if (!dr) {
-      h += '<h3>① ボイスメモを録音する</h3><div class="gj-rec" id="gj-recbox">' + recUi() + '</div>' +
-        '<h3>② または、音声ファイルを選ぶ</h3><label class="photoadd" style="margin-top:0">🎙 音声ファイルを選ぶ（m4a・mp3・wav など）<input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm" id="gj-file"></label>' +
-        '<h3>③ または、文字起こしの文章を貼り付ける</h3><textarea id="gj-tx" style="min-height:120px" placeholder="Teams などの文字起こしを貼り付けてください"></textarea>' +
-        '<button type="button" class="btn navy" id="gj-txgo"' + (DATA.ai ? '' : ' disabled') + '>文字起こしからAIで下書きを作る</button>' +
+      h += '<h3>ボイスメモの文字起こしを貼り付ける</h3>' +
+        '<p class="meta" style="margin:0 0 4px">ボイスメモの「メモ（文字起こし）」をコピーして、そのまま貼り付けてください。</p>' +
+        '<textarea id="gj-tx" style="min-height:200px" placeholder="ここに文字起こしを貼り付け"></textarea>' +
+        '<button type="button" class="btn navy" id="gj-txgo"' + (DATA.ai ? '' : ' disabled') + '>AIで議事録とTODOの下書きを作る</button>' +
+        '<details style="margin-top:16px"' + (REC ? ' open' : '') + '><summary>音声から作る（この画面で録音／音声ファイル）</summary>' +
+        '<h3>この画面で録音する</h3><div class="gj-rec" id="gj-recbox">' + recUi() + '</div>' +
+        '<h3>音声ファイルを選ぶ</h3><label class="photoadd" style="margin-top:0">🎙 音声ファイルを選ぶ（m4a・mp3・wav など）<input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm" id="gj-file"></label></details>' +
         '<p class="meta" style="margin-top:16px">AIを使わずに追加する場合：<button type="button" class="btn sub small" id="gj-manual">手で入力する</button></p>';
       return h;
     }
