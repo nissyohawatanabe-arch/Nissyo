@@ -7,6 +7,7 @@
   function md(s) { var p = normD(s).split('-'); return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : ''; }
   function kata(s) { return String(s || '').replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); }).replace(/[\s\u3000]+/g, ' ').trim(); }
   function fname(n, y) { return String(n || '').replace(/[\s\u3000]+/g, ' ').trim() + ' ' + (kata(y) || 'フリガナ'); }
+  function qkey(s) { return String(s || '').normalize('NFKC').replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); }).replace(/[\s\u3000]+/g, '').toLowerCase(); }
   var ST = { active: '在籍', leaving: '退職予定', gone: '離籍', fresh: '新規（未確認）', coming: '入社予定' };
   function statusOf(r, today) {
     var rt = normD(r.retire);
@@ -78,22 +79,22 @@
         h += '<div class="rs-cand"><h3>採用リストから追加（' + cand.length + '人）</h3><p class="meta" style="margin:0 0 6px">「求人応募者 対応状況」の対応中リストで「採否：採用」になっていて、まだ在籍者にいない人です。名前・フリガナを確認し、<b>入社日</b>を入れて「追加」を押してください。入社日までは「入社予定」で、入社日から各アプリの名前の候補に出ます。</p><table>' +
           cand.map(function (c, i) { return '<tr data-ci="' + i + '"><td><input class="cn" value="' + esc(c.name) + '" style="width:9em;font-weight:800"></td><td><input class="ck" value="' + esc(c.kana || '') + '" placeholder="フリガナ（カタカナ）" style="width:11em"></td><td style="white-space:nowrap"><label style="font-size:12px;font-weight:800;color:#5f6878">入社日 <input type="date" class="cj"></label></td><td class="rs-last nt">' + esc(c.note || '') + '</td><td><button class="rs-btn main" data-cadd="' + i + '">追加</button></td></tr>'; }).join('') + '</table></div>';
       }
-      h += '<div class="rs-flt"><label>名前・フリガナで探す<input type="search" id="rsQ" value="' + esc(st.q) + '" placeholder="名前・よみ"></label></div>';
-      var q = st.q.replace(/\s+/g, '').toLowerCase();
+      h += '<div class="rs-flt"><label>名前・フリガナで探す<input type="search" id="rsQ" value="' + esc(st.q) + '" placeholder="名前・よみ（例：ヤマダ）" autocomplete="off"></label> <button class="btn sub small" type="button" id="rsQC">クリア</button></div>';
+      var q = qkey(st.q);
       var list = rows.filter(function (r) {
         if (st.f === 'now' && r.st === 'gone') return false;
         if (st.f === 'tenjo') { if (r.st === 'gone' || !r.tj.need) return false; }
         else if (st.f !== 'now' && st.f !== 'all' && r.st !== st.f) return false;
-        if (q && (r.name + (r.yomi || '')).replace(/\s+/g, '').toLowerCase().indexOf(q) < 0) return false;
+        if (q && qkey(r.name + (r.yomi || '')).indexOf(q) < 0) return false;
         return true;
       });
       var ord = { fresh: 0, coming: 1, leaving: 2, active: 3, gone: 4 };
       list.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || String(a.yomi || 'ン').localeCompare(String(b.yomi || 'ン'), 'ja') || a.name.localeCompare(b.name, 'ja'); });
-      h += '<p class="meta">' + list.length + '人表示（フリガナ順）。名前・退職日を直したら「保存」を押してください（フリガナ・メモ・顔写真は「詳細」から）。左のチェックで選んで、まとめて離籍にもできます。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
+      h += '<p class="meta"><b id="rsCnt">' + list.length + '</b>人表示（フリガナ順）。名前・退職日を直したら「保存」を押してください（フリガナ・メモ・顔写真は「詳細」から）。左のチェックで選んで、まとめて離籍にもできます。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
       var nChk = Object.keys(st.chk).filter(function (k) { return st.chk[k]; }).length;
       h += '<div id="rsBulk" style="position:sticky;top:0;z-index:5;margin:6px 0;padding:8px 10px;border-radius:10px;background:#fdf0f2;border:2px solid #f0a3b0;display:' + (nChk ? 'flex' : 'none') + ';gap:10px;align-items:center;flex-wrap:wrap"><b style="color:#c8102e">' + nChk + '人を選択中</b><button class="rs-btn red" type="button" id="rsBG">選んだ人をまとめて離籍にする</button><button class="rs-btn" type="button" id="rsBC">選択を解除</button></div>';
       h += '<div style="overflow-x:auto"><table class="rs-tbl"><tr><th><input type="checkbox" id="rsAll" title="表示中の人をすべて選ぶ"></th><th>状態</th><th>氏名</th><th>入社日</th><th>退職日</th><th>DMS顔写真</th><th>添乗記録</th><th>最近の報告</th><th></th></tr>' + list.map(function (r) {
-        return '<tr class="' + r.st + '" data-row="' + r.row + '"><td>' + (r.st === 'gone' ? '' : '<input type="checkbox" class="rsC" data-c="' + r.row + '"' + (st.chk[r.row] ? ' checked' : '') + '>') + '</td><td style="white-space:nowrap"><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span> <button class="rs-btn" data-open="' + r.row + '">詳細</button>' + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
+        return '<tr class="' + r.st + '" data-row="' + r.row + '" data-k="' + esc(qkey(r.name + ' ' + (r.yomi || ''))) + '"><td>' + (r.st === 'gone' ? '' : '<input type="checkbox" class="rsC" data-c="' + r.row + '"' + (st.chk[r.row] ? ' checked' : '') + '>') + '</td><td style="white-space:nowrap"><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span> <button class="rs-btn" data-open="' + r.row + '">詳細</button>' + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
           '<td><input class="nm" value="' + esc(r.name) + '"></td>' +
           '<td><input type="date" class="jn" value="' + normD(r.join) + '"></td>' +
           '<td><input type="date" class="rt" value="' + normD(r.retire) + '"></td>' +
@@ -190,8 +191,17 @@
       };
       root.querySelectorAll('[data-open]').forEach(function (x) { x.onclick = function () { openPerson(Number(x.dataset.open)); }; x.onmouseenter = function () { fetchPerson(Number(x.dataset.open)).catch(function () {}); }; });
       root.querySelectorAll('[data-f]').forEach(function (x) { x.onclick = function () { st.f = x.dataset.f; keep(); draw(); }; });
-      var qt = 0, qi = document.getElementById('rsQ');
-      qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { var p = qi.selectionStart; st.q = qi.value; draw(); var n = document.getElementById('rsQ'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} }, 250); };
+      /* 検索：画面を描き直さず、その場で行を絞る（日本語入力の途中は待つ） */
+      var qi = document.getElementById('rsQ'), comp = false;
+      function applyQ() {
+        st.q = qi.value; var q = qkey(st.q), n = 0;
+        root.querySelectorAll('.rs-tbl tr[data-k]').forEach(function (tr) { var hit = !q || tr.dataset.k.indexOf(q) >= 0; tr.style.display = hit ? '' : 'none'; if (hit) n++; });
+        var c = document.getElementById('rsCnt'); if (c) c.textContent = n;
+      }
+      qi.addEventListener('compositionstart', function () { comp = true; });
+      qi.addEventListener('compositionend', function () { comp = false; applyQ(); });
+      qi.addEventListener('input', function () { if (!comp) applyQ(); });
+      document.getElementById('rsQC').onclick = function () { qi.value = ''; applyQ(); qi.focus(); };
       root.querySelectorAll('[data-act]').forEach(function (x) {
         x.onclick = function () {
           var tr = x.closest('tr'), row = Number(tr.dataset.row), r = st.data.rows.filter(function (y) { return y.row === row; })[0]; if (!r) return;
