@@ -9,6 +9,7 @@
   function statusOf(r, today) {
     var rt = normD(r.retire);
     if (!r.active) return 'gone';
+    if (r.dms && r.dms.status === '離籍') return 'gone';
     if (rt && rt < today) return 'gone';
     if (rt) return 'leaving';
     if (!r.confirmed && /アプリから新規登録/.test(r.src || '')) return 'fresh';
