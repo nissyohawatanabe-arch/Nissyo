@@ -89,14 +89,13 @@
       });
       var ord = { fresh: 0, coming: 1, leaving: 2, active: 3, gone: 4 };
       list.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || String(a.yomi || 'ン').localeCompare(String(b.yomi || 'ン'), 'ja') || a.name.localeCompare(b.name, 'ja'); });
-      h += '<p class="meta"><b id="rsCnt">' + list.filter(function (r) { return !q || qkey(r.name + (r.yomi || '')).indexOf(q) >= 0; }).length + '</b>人表示（フリガナ順）。名前・退職日を直したら「保存」を押してください（フリガナ・メモ・顔写真は「詳細」から）。左のチェックで選んで、まとめて離籍にもできます。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
+      h += '<p class="meta"><b id="rsCnt">' + list.filter(function (r) { return !q || qkey(r.name + (r.yomi || '')).indexOf(q) >= 0; }).length + '</b>人表示（フリガナ順）。名前を直したら「保存」を押してください（入社日・退職日・フリガナ・メモ・顔写真は「詳細」から）。左のチェックで選んで、まとめて離籍にもできます。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
       var nChk = Object.keys(st.chk).filter(function (k) { return st.chk[k]; }).length;
       h += '<div id="rsBulk" style="position:sticky;top:0;z-index:5;margin:6px 0;padding:8px 10px;border-radius:10px;background:#fdf0f2;border:2px solid #f0a3b0;display:' + (nChk ? 'flex' : 'none') + ';gap:10px;align-items:center;flex-wrap:wrap"><b style="color:#c8102e">' + nChk + '人を選択中</b><button class="rs-btn red" type="button" id="rsBG">選んだ人をまとめて離籍にする</button><button class="rs-btn" type="button" id="rsBC">選択を解除</button></div>';
-      h += '<div style="overflow-x:auto"><table class="rs-tbl"><tr><th><input type="checkbox" id="rsAll" title="表示中の人をすべて選ぶ"></th><th>状態</th><th>氏名</th><th>入社日</th><th>退職日</th><th>DMS顔写真</th><th>添乗記録</th><th>最近の報告</th><th></th></tr>' + list.map(function (r) {
+      h += '<div style="overflow-x:auto"><table class="rs-tbl"><tr><th><input type="checkbox" id="rsAll" title="表示中の人をすべて選ぶ"></th><th>状態</th><th>氏名</th><th>退職日</th><th>DMS顔写真</th><th>添乗記録</th><th>最近の報告</th><th></th></tr>' + list.map(function (r) {
         return '<tr class="' + r.st + '" data-row="' + r.row + '" data-k="' + esc(qkey(r.name + ' ' + (r.yomi || ''))) + '"' + (q && qkey(r.name + (r.yomi || '')).indexOf(q) < 0 ? ' style="display:none"' : '') + '><td>' + (r.st === 'gone' ? '' : '<input type="checkbox" class="rsC" data-c="' + r.row + '"' + (st.chk[r.row] ? ' checked' : '') + '>') + '</td><td style="white-space:nowrap"><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span> <button class="rs-btn" data-open="' + r.row + '">詳細</button>' + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
           '<td><input class="nm" value="' + esc(r.name) + '"></td>' +
-          '<td><input type="date" class="jn" value="' + normD(r.join) + '"></td>' +
-          '<td><input type="date" class="rt" value="' + normD(r.retire) + '"></td>' +
+          '<td class="rs-last">' + (r.retire ? '<span style="font-weight:800;color:' + (r.st === 'gone' ? '#8a93a3' : '#c8102e') + '">' + esc(md(r.retire)) + '</span>' : '―') + '</td>' +
           '<td class="rs-last">' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '<span style="color:#c8102e">未提出</span>') + (r.dms.status && r.dms.status !== '在籍' ? '（' + esc(r.dms.status) + '）' : '') : '<span style="color:#9aa3b2">リストになし</span>') + '</td>' +
           '<td class="rs-last" style="text-align:center">' + r.tj.html + '</td>' +
           '<td class="rs-last">' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.base || '') + ' ' + esc(r.last.car || '') : '―') + '</td>' +
@@ -204,7 +203,7 @@
       root.querySelectorAll('[data-act]').forEach(function (x) {
         x.onclick = function () {
           var tr = x.closest('tr'), row = Number(tr.dataset.row), r = st.data.rows.filter(function (y) { return y.row === row; })[0]; if (!r) return;
-          var v = { name: tr.querySelector('.nm').value.trim(), yomi: r.yomi || '', join: tr.querySelector('.jn').value, retire: tr.querySelector('.rt').value };
+          var v = { name: tr.querySelector('.nm').value.trim(), yomi: r.yomi || '', join: normD(r.join), retire: normD(r.retire) };
           var p = { row: row, expect: r.name };
           var a = x.dataset.act;
           if (a === 'save') { if (!v.name) { st.err = '氏名を入れてください'; draw(); return; } save('update', Object.assign(p, v), r.name + ' さんを保存しました' + (v.retire ? '（退職日 ' + md(v.retire) + '：この日を過ぎると候補から消えます）' : '') + '。').catch(function () {}); }
