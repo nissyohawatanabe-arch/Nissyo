@@ -17,14 +17,12 @@
     if (!r.confirmed && /アプリから新規登録/.test(r.src || '')) return 'fresh';
     return 'active';
   }
-  /* 添乗記録：記録なし・未実施・6か月経過は要対応 */
+  /* 添乗記録：記録なし・次の回が未実施は要対応 */
   function tenjoOf(r, today) {
     var t = r.tenjo;
     if (!t) return { need: true, html: '<span style="color:#c8102e;font-weight:800">記録なし</span>' };
-    var lim = new Date(today + 'T00:00:00'); lim.setMonth(lim.getMonth() - 6); var limS = iso(lim);
     var base = t.last ? '最終 ' + esc(md(t.last)) + '（' + t.times + '回）' : (t.unknown ? '日付不明（' + t.times + '回）' : '');
     if (t.pending) return { need: true, html: base + '<br><span style="color:#b26a00;font-weight:800">' + (t.times + 1) + '回目 未実施</span>' };
-    if (t.last && t.last < limS) return { need: true, html: base + '<br><span style="color:#b26a00;font-weight:800">6か月経過</span>' };
     if (!t.last) return { need: true, html: base };
     return { need: false, html: base };
   }
@@ -59,7 +57,7 @@
     function draw() {
       var d = st.data, today = d ? d.today : iso(new Date());
       var h = '<style>' + CSS + '</style><section class="card"><h2>在籍者</h2>' +
-        '<p class="meta">PVT報告・アンケートなど、名前を入れるアプリ共通の在籍者リストです。<b>退職日を入れておくと、その日を過ぎた時点で自動で「離籍」になり</b>、各アプリの名前の候補から消えます（過去の報告・記録は残ります）。添乗記録は「添乗記録 確認リスト」から自動で出します（記録なし・次の回が未実施・最後の添乗から6か月以上は「添乗 要対応」）。ドライバーが新しい名前で報告すると「新規（未確認）」として自動で追加されるので、名前とフリガナを確認して「確認済み」にしてください（DMSの提出者リストにも追加されます）。</p>' +
+        '<p class="meta">PVT報告・アンケートなど、名前を入れるアプリ共通の在籍者リストです。<b>退職日を入れておくと、その日を過ぎた時点で自動で「離籍」になり</b>、各アプリの名前の候補から消えます（過去の報告・記録は残ります）。添乗記録は「添乗記録 確認リスト」から自動で出します（記録なし・次の回が未実施は「添乗 要対応」）。ドライバーが新しい名前で報告すると「新規（未確認）」として自動で追加されるので、名前とフリガナを確認して「確認済み」にしてください（DMSの提出者リストにも追加されます）。</p>' +
         '<div class="rs-top"><label style="font-size:13px;font-weight:800">編集者名 <input class="rs-by" id="rsBy" value="' + esc(by()) + '" placeholder="例：渡辺"></label><button class="btn sub small" type="button" id="rsRe">↻ 最新にする</button>' + (d && d.url ? '<a class="btn sub small" href="' + esc(d.url) + '" target="_blank" rel="noopener">シートを開く</a>' : '') + '</div>' +
         (st.msg ? '<p class="rs-msg ok">' + esc(st.msg) + '</p>' : '') + (st.err ? '<p class="rs-msg ng">' + esc(st.err) + '</p>' : '');
       if (!d) { root.innerHTML = h + '<p class="meta">' + (st.err ? '' : '読み込んでいます…') + '</p></section>'; bindTop(); return; }
