@@ -17,14 +17,10 @@
     if (!r.confirmed && /アプリから新規登録/.test(r.src || '')) return 'fresh';
     return 'active';
   }
-  /* 添乗記録：記録なし・次の回が未実施は要対応 */
-  function tenjoOf(r, today) {
-    var t = r.tenjo;
-    if (!t) return { need: true, html: '<span style="color:#c8102e;font-weight:800">記録なし</span>' };
-    var base = t.last ? '最終 ' + esc(md(t.last)) + '（' + t.times + '回）' : (t.unknown ? '日付不明（' + t.times + '回）' : '');
-    if (t.pending) return { need: true, html: base + '<br><span style="color:#b26a00;font-weight:800">' + (t.times + 1) + '回目 未実施</span>' };
-    if (!t.last) return { need: true, html: base };
-    return { need: false, html: base };
+  /* 添乗記録：記録があれば〇、なければ「記録なし」（要対応） */
+  function tenjoOf(r) {
+    if (!r.tenjo) return { need: true, html: '<span style="color:#c8102e;font-weight:800">記録なし</span>' };
+    return { need: false, html: '<span style="color:#1d7a46;font-weight:900;font-size:16px">〇</span>' };
   }
   var CSS = '#rsApp .rs-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
     '#rsApp .rs-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#rsApp .rs-sum button{font:inherit;font-size:13px;font-weight:800;border:2px solid #d9dfea;background:#fff;border-radius:99px;padding:3px 12px;cursor:pointer}#rsApp .rs-sum button.on{background:#002c83;border-color:#002c83;color:#fff}' +
@@ -61,7 +57,7 @@
     function draw() {
       var d = st.data, today = d ? d.today : iso(new Date());
       var h = '<style>' + CSS + '</style><section class="card"><h2>在籍者</h2>' +
-        '<p class="meta">PVT報告・アンケートなど、名前を入れるアプリ共通の在籍者リストです。<b>退職日を入れておくと、その日を過ぎた時点で自動で「離籍」になり</b>、各アプリの名前の候補から消えます（過去の報告・記録は残ります）。添乗記録は「添乗記録 確認リスト」から自動で出します（記録なし・次の回が未実施は「添乗 要対応」）。ドライバーが新しい名前で報告すると「新規（未確認）」として自動で追加されるので、名前とフリガナを確認して「確認済み」にしてください（DMSの提出者リストにも追加されます）。</p>' +
+        '<p class="meta">PVT報告・アンケートなど、名前を入れるアプリ共通の在籍者リストです。<b>退職日を入れておくと、その日を過ぎた時点で自動で「離籍」になり</b>、各アプリの名前の候補から消えます（過去の報告・記録は残ります）。添乗記録は「添乗記録 確認リスト」から自動で出します（記録があれば〇、記録がない人は「添乗 要対応」）。ドライバーが新しい名前で報告すると「新規（未確認）」として自動で追加されるので、名前とフリガナを確認して「確認済み」にしてください（DMSの提出者リストにも追加されます）。</p>' +
         '<div class="rs-top"><label style="font-size:13px;font-weight:800">編集者名 <input class="rs-by" id="rsBy" value="' + esc(by()) + '" placeholder="例：渡辺"></label><button class="btn sub small" type="button" id="rsRe">↻ 最新にする</button>' + (d && d.url ? '<a class="btn sub small" href="' + esc(d.url) + '" target="_blank" rel="noopener">シートを開く</a>' : '') + '</div>' +
         (st.msg ? '<p class="rs-msg ok">' + esc(st.msg) + '</p>' : '') + (st.err ? '<p class="rs-msg ng">' + esc(st.err) + '</p>' : '');
       if (!d) { root.innerHTML = h + '<p class="meta">' + (st.err ? '' : '読み込んでいます…') + '</p></section>'; bindTop(); return; }
@@ -93,7 +89,7 @@
           '<td><input type="date" class="jn" value="' + normD(r.join) + '"></td>' +
           '<td><input type="date" class="rt" value="' + normD(r.retire) + '"></td>' +
           '<td class="rs-last">' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '<span style="color:#c8102e">未提出</span>') + (r.dms.status && r.dms.status !== '在籍' ? '（' + esc(r.dms.status) + '）' : '') : '<span style="color:#9aa3b2">リストになし</span>') + '</td>' +
-          '<td class="rs-last" style="white-space:normal;min-width:7em">' + r.tj.html + '</td>' +
+          '<td class="rs-last" style="text-align:center">' + r.tj.html + '</td>' +
           '<td class="rs-last">' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.base || '') + ' ' + esc(r.last.car || '') : '―') + '</td>' +
           '<td style="white-space:nowrap"><button class="rs-btn main" data-act="save">保存</button> ' +
           (r.st === 'fresh' ? '<button class="rs-btn" data-act="ok">確認済みにする</button> ' : '') +
