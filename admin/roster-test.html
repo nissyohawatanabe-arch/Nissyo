@@ -15,7 +15,7 @@
 </style></head>
 <body>
 <div class="hero"><div class="in"><p>株式会社日商　ウーブン走行業務　管理者サイト</p><h1>在籍者<span class="test">テスト画面</span></h1></div></div>
-<div class="wrap"><div class="warnbar">テスト画面です。今の名簿（PVT報告の名前）と「DMS登録用 顔写真 提出者リスト」（12/17時点）を読み込んで表示しています。<b>ここで保存・離籍・追加しても本物の名簿は変わりません</b>（開き直すと元に戻ります）。最近の報告は本番では報告データから自動で出ます（テストでは一部だけ仮で入れています）。</div>
+<div class="wrap"><div class="warnbar">テスト画面です。今の名簿（PVT報告の名前）と「DMS登録用 顔写真 提出者リスト」（12/17時点）を読み込んで表示しています。<b>ここで保存・離籍・追加しても本物の名簿は変わりません</b>（開き直すと元に戻ります）。「採用リストから追加」は、求人応募者 対応状況の「採否：採用」の人を本番で自動で出します（テストでは12/17時点の5人を入れています）。最近の報告は本番では報告データから自動で出ます（テストでは一部だけ仮で入れています）。</div>
 <div id="rsApp"></div></div>
 <div id="adbusy" hidden>通信中…</div>
 <script>
@@ -37,16 +37,17 @@
       return DB;
     });
   }
-  function out() { return JSON.parse(JSON.stringify({ rows: DB, bases: BASES, today: today(), url: '#' })); }
+  var CANDS = [{ name: '吉田 岳人', note: '応募 12/9' }, { name: '富成 勇斗', note: '応募 12/7' }, { name: '小松崎 真司', note: '応募 11/16' }, { name: '岡本 幸治', note: '応募 11/10' }, { name: '池上慎一', note: '' }];
+  function out() { var have = {}; DB.forEach(function (r) { have[nk(r.name)] = 1; }); return JSON.parse(JSON.stringify({ rows: DB, bases: BASES, today: today(), url: '#', cands: CANDS.filter(function (c) { return !have[nk(c.name)]; }) })); }
   var ops = {
     rosterApiData: function () { return load().then(out); },
     rosterApiSave: function (op, p) {
       if (op === 'add') {
         if (DB.some(function (r) { return r.name.replace(/\s/g, '') === p.name.replace(/\s/g, ''); })) return Promise.reject(new Error('同じ名前の人がすでにいます'));
-        DB.push({ row: DB.length + 2, name: p.name, yomi: p.yomi, active: true, retire: '', confirmed: true, src: '管理者が追加', last: null, dms: { kana: p.yomi, status: '在籍', stored: '' } });
+        DB.push({ row: DB.length + 2, name: p.name, yomi: p.yomi, join: p.join || '', active: true, retire: '', confirmed: true, src: '管理者が追加', last: null, dms: { kana: p.yomi, status: '在籍', stored: '' } });
       } else {
         var r = DB.filter(function (x) { return x.row === p.row; })[0];
-        Object.assign(r, { name: p.name, yomi: p.yomi, retire: p.retire });
+        Object.assign(r, { name: p.name, yomi: p.yomi, join: p.join, retire: p.retire });
         if (p.confirm && !r.dms) r.dms = { kana: p.yomi, status: '在籍', stored: '' };
         if (r.dms) { r.dms.kana = p.yomi; var gone = r.active === false || p.active === false || (p.retire && p.retire < today()); r.dms.status = (p.active === true) ? '在籍' : gone ? '離籍' : r.dms.status; }
         if (p.confirm) r.confirmed = true;
@@ -63,6 +64,6 @@
   };
 })();
 </script>
-<script src="roster-admin.js?v=3"></script>
+<script src="roster-admin.js?v=4"></script>
 <script>window.rosterAdmin({ token: 'test' }, document.getElementById('rsApp'));</script>
 </body></html>
