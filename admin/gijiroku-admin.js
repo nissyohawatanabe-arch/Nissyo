@@ -40,6 +40,7 @@ window.gijiAdmin = function (D, root) {
     '.gj-t select{width:auto;margin:0;font-size:14px;padding:6px 8px;font-weight:700}' +
     '.gj-s-未完了{border-color:#e8a0aa!important;background:var(--redsoft)!important;color:var(--red)}.gj-s-対応中{border-color:#e3c398!important;background:var(--accsoft)!important;color:var(--acc)}.gj-s-完了{border-color:#9fcfb1!important;background:var(--oksoft)!important;color:var(--ok)}.gj-s-日商対応外,.gj-s-完了かと思われる{background:#eceef1!important;color:#555}' +
     '.gj-t.done .tx{color:#888;text-decoration:line-through}' +
+    '.gj-rp{border:1px solid var(--line);background:var(--navysoft);border-radius:10px;padding:10px 12px;margin:8px 0 10px}.gj-rp .meta{font-size:12px}.gj-rpr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.gj-rpr input{width:12em;margin:0;padding:6px 8px;font-size:14px}.gj-rpr .btn{margin:0}' +
     '.gj-tn{border:1px dashed var(--line);background:#fff;border-radius:6px;padding:1px 8px;font:inherit;font-size:12px;font-weight:900;color:var(--ink);cursor:pointer}.gj-tn:hover{border-color:var(--navy);color:var(--navy)}' +
     '.gj-te{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}.gj-te input{width:9em;margin:0;padding:3px 6px;font-size:14px;border-width:1px}.gj-te button{min-height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.gj-te button.ok{background:var(--navy);border-color:var(--navy);color:#fff}' +
     '.gj-cnt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.gj-cnt span{padding:3px 10px;border-radius:99px;font-size:13px;font-weight:900}' +
@@ -94,7 +95,7 @@ window.gijiAdmin = function (D, root) {
     var ts = DATA.todos.filter(function (t) { return t.meeting === m.name; });
     var kak = m.items.filter(function (i) { return i.kubun === '要確認'; });
     var openT = ts.filter(function (t) { return OPEN[t.status]; });
-    h += '<div class="card" style="margin-top:12px"><h2 style="margin-bottom:2px">' + esc(m.name) + '</h2><p class="meta" style="margin:0">' + esc(m.date) + '　<span class="gj-kind">' + esc(m.type) + '</span></p>';
+    h += '<div class="card" style="margin-top:12px"><h2 style="margin-bottom:2px">' + esc(m.name) + '</h2><p class="meta" style="margin:0">' + esc(m.date) + '　<span class="gj-kind">' + esc(m.type) + '</span>　<button type="button" class="btn navy small" id="gj-edit" style="margin-left:6px">✎ この会議を編集</button></p>';
     /* 課題（要確認＋まだ終わっていないTODO） */
     if (kak.length || openT.length) {
       h += '<div class="gj-kd"><h3>課題（' + (openT.length + kak.length) + '件）</h3>' +
@@ -155,7 +156,13 @@ window.gijiAdmin = function (D, root) {
         '<p class="meta" style="margin-top:16px">AIを使わずに追加する場合：<button type="button" class="btn sub small" id="gj-manual">手で入力する</button></p>';
       return h;
     }
-    h += '<h3>下書きを確認・修正してください</h3>' + (dr.note ? '<p class="meta">' + esc(dr.note) + '</p>' : '') + '<div id="gj-items">' + dr.items.map(function (i, k) {
+    return h + editorHtml(dr);
+  }
+  function editorHtml(dr) {
+    var h = (dr.edit ? '' : '<h3>下書きを確認・修正してください</h3>') + (dr.note ? '<p class="meta">' + esc(dr.note) + '</p>' : '') +
+      '<div class="gj-rp"><b>言葉をまとめて置き換える</b><span class="meta">（名前の間違いなど。この会議の議題・内容・TODO・担当が全部変わります）</span><div class="gj-rpr">' +
+      '<input type="text" id="gj-rf" placeholder="直す前（例：西田）"><span>→</span><input type="text" id="gj-rt" placeholder="直した後（例：西山）"><button type="button" class="btn navy small" id="gj-rgo">置き換える</button></div></div>' +
+      '<div id="gj-items">' + dr.items.map(function (i, k) {
       return '<div class="gj-ed"><div class="row"><label>区分<select data-f="kubun" data-k="' + k + '">' + ['参加者', '議事内容', '決定事項', '要確認'].map(function (x) { return '<option' + (x === i.kubun ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
         '<label>議題<input type="text" data-f="title" data-k="' + k + '" value="' + esc(i.title) + '"></label><button type="button" class="gj-x" data-delitem="' + k + '">削除</button></div>' +
         '<label>内容<textarea data-f="body" data-k="' + k + '">' + esc(i.body) + '</textarea></label></div>';
@@ -167,9 +174,15 @@ window.gijiAdmin = function (D, root) {
         '<label>状況<select data-t="status" data-k="' + k + '">' + (DATA.statuses || []).map(function (s) { return '<option' + (s === t.status ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
         '<button type="button" class="gj-x" data-deltodo="' + k + '">削除</button></div>';
     }).join('') + '</div><button type="button" class="btn sub small" id="gj-addtodo" style="margin-top:8px">＋ TODOを追加</button>';
-    h += '<div class="links" style="margin-top:16px"><button type="button" class="btn" id="gj-save">保存（スプレッドシートに追加）</button><button type="button" class="btn sub" id="gj-cancel">やめる</button></div>' +
-      '<p class="meta">「NXT定例_議事録」への追記は、これまで通り別に行ってください（日商 MTG は不要）。</p>';
+    h += '<div class="links" style="margin-top:16px"><button type="button" class="btn" id="gj-save">' + (dr.edit ? '直した内容を保存' : '保存（スプレッドシートに追加）') + '</button><button type="button" class="btn sub" id="gj-cancel">やめる</button></div>' +
+      '<p class="meta">' + (dr.edit ? '保存すると、スプレッドシートの「議事録・会議内容編集」と「TODO」のこの会議の行が、ここの内容に置き換わります。会議ごとのタブにも反映されます。「NXT定例_議事録」は別に直してください。' : '「NXT定例_議事録」への追記は、これまで通り別に行ってください（日商 MTG は不要）。') + '</p>';
     return h;
+  }
+  /* ---------- 会議を編集 ---------- */
+  function viewEdit() {
+    var dr = DRAFT;
+    if (!dr || !dr.edit) { S.view = 'meet'; return viewMeet(); }
+    return '<div class="card" style="margin-top:0"><h2 style="margin-bottom:2px">✎ ' + esc(dr.edit) + ' を編集</h2><p class="meta" style="margin:0 0 8px">' + esc(dr.dateLabel) + '　<span class="gj-kind">' + esc(dr.type) + '</span></p>' + editorHtml(dr) + '</div>';
   }
   function recUi() {
     if (REC && REC.on) return '<span class="gj-dot"></span><b id="gj-sec">録音中 ' + fmt(REC.sec) + '</b><button type="button" class="btn navy small" id="gj-stop">■ 録音を止めてAIで下書き</button><button type="button" class="btn sub small" id="gj-abort">録音をやめる</button>';
@@ -239,11 +252,11 @@ window.gijiAdmin = function (D, root) {
   function draw() {
     keep();
     if (!DATA) { root.innerHTML = CSS + '<h2>議事録・TODO</h2><p class="meta">読み込んでいます…</p>'; return; }
-    root.innerHTML = head() + '<div id="gj-body">' + (S.view === 'todo' ? viewTodo() : S.view === 'add' ? viewAdd() : viewMeet()) + '</div>';
+    root.innerHTML = head() + '<div id="gj-body">' + (S.view === 'todo' ? viewTodo() : S.view === 'add' ? viewAdd() : S.view === 'edit' ? viewEdit() : viewMeet()) + '</div>';
     bind();
   }
   function bind() {
-    root.querySelectorAll('.gj-sub button[data-v]').forEach(function (b) { b.onclick = function () { if (REC) return; S.view = b.dataset.v; draw(); window.scrollTo(0, root.offsetTop - 10); }; });
+    root.querySelectorAll('.gj-sub button[data-v]').forEach(function (b) { b.onclick = function () { if (REC) return; if (DRAFT && DRAFT.edit) { if (!confirm('編集中の内容を保存せずに閉じますか？')) return; DRAFT = null; } S.view = b.dataset.v; draw(); window.scrollTo(0, root.offsetTop - 10); }; });
     var re = root.querySelector('#gj-re'); if (re) re.onclick = function () { if (!REC) load(); };
     root.querySelectorAll('[data-meet]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); S.meet = a.dataset.meet; S.view = 'meet'; draw(); }; });
     var ty = root.querySelector('#gj-type'); if (ty) ty.onchange = function () { S.type = ty.value; S.meet = ''; draw(); };
@@ -279,6 +292,24 @@ window.gijiAdmin = function (D, root) {
         inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') draw(); };
       };
     });
+    /* 会議を編集 */
+    var ed = root.querySelector('#gj-edit'); if (ed) ed.onclick = function () {
+      var m = DATA.meetings.filter(function (x) { return x.name === S.meet; })[0]; if (!m) return;
+      DRAFT = { edit: m.name, dateLabel: m.date, type: m.type, note: '',
+        items: m.items.map(function (i) { return { kubun: i.kubun, title: i.title, body: i.body }; }),
+        todos: DATA.todos.filter(function (t) { return t.meeting === m.name; }).map(function (t) { return { todo: t.todo, tanto: t.tanto, kigen: t.kigen, status: t.status }; }) };
+      S.view = 'edit'; draw(); window.scrollTo(0, root.offsetTop - 10);
+    };
+    var rg = root.querySelector('#gj-rgo'); if (rg) rg.onclick = function () {
+      var f = root.querySelector('#gj-rf').value, t = root.querySelector('#gj-rt').value;
+      if (!f) { alert('「直す前」の言葉を入れてください。'); return; }
+      collect();
+      var n = 0, rep = function (v) { v = String(v || ''); var c = v.split(f).length - 1; n += c; return c ? v.split(f).join(t) : v; };
+      DRAFT.items.forEach(function (i) { i.title = rep(i.title); i.body = rep(i.body); });
+      DRAFT.todos.forEach(function (x) { x.todo = rep(x.todo); x.tanto = rep(x.tanto); });
+      DRAFT.note = n ? '「' + f + '」を「' + t + '」に ' + n + ' か所置き換えました。まだ保存されていません。下の「' + (DRAFT.edit ? '直した内容を保存' : '保存') + '」を押してください。' : '「' + f + '」は見つかりませんでした。';
+      draw();
+    };
     /* 会議を追加 */
     var st = root.querySelector('#gj-start'); if (st) st.onclick = function () { grab(); startRec(); };
     var sp = root.querySelector('#gj-stop'); if (sp) sp.onclick = function () { stopRec(false); };
@@ -293,11 +324,20 @@ window.gijiAdmin = function (D, root) {
     var at = root.querySelector('#gj-addtodo'); if (at) at.onclick = function () { collect(); DRAFT.todos.push({ todo: '', tanto: '', kigen: '', status: '未完了' }); draw(); };
     root.querySelectorAll('[data-delitem]').forEach(function (b) { b.onclick = function () { collect(); DRAFT.items.splice(+b.dataset.delitem, 1); draw(); }; });
     root.querySelectorAll('[data-deltodo]').forEach(function (b) { b.onclick = function () { collect(); DRAFT.todos.splice(+b.dataset.deltodo, 1); draw(); }; });
-    var cc = root.querySelector('#gj-cancel'); if (cc) cc.onclick = function () { if (confirm('下書きを消してやめますか？')) { DRAFT = null; draw(); } };
+    var cc = root.querySelector('#gj-cancel'); if (cc) cc.onclick = function () { if (confirm(DRAFT.edit ? '直した内容を保存せずにやめますか？' : '下書きを消してやめますか？')) { if (DRAFT.edit) S.view = 'meet'; DRAFT = null; draw(); } };
     var sv = root.querySelector('#gj-save'); if (sv) sv.onclick = function () {
       collect();
       var items = DRAFT.items.filter(function (i) { return (i.title || '').trim() || (i.body || '').trim(); });
       var todos = DRAFT.todos.filter(function (t) { return (t.todo || '').trim(); });
+      if (DRAFT.edit) {
+        if (!items.length) { alert('議題が1つもありません。'); return; }
+        var nm = DRAFT.edit;
+        run('update', { name: nm, items: items, todos: todos }).then(function () {
+          DRAFT = null; S.view = 'meet'; S.meet = nm; load();
+          setTimeout(function () { alert('「' + nm + '」を直しました。'); }, 300);
+        }, function (e) { alert('保存できませんでした：' + e.message); });
+        return;
+      }
       if (!DRAFT.date || !DRAFT.type || !items.length) { alert('日付・種類・議題を入れてください。'); return; }
       run('save', { date: DRAFT.date, type: DRAFT.type, items: items, todos: todos }).then(function (o) {
         DRAFT = null; S.view = 'meet'; S.type = ''; S.meet = o.name; load();
