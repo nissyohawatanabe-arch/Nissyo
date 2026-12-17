@@ -1,0 +1,1 @@
+[["&sz=w480'", "&sz=w240'"], ["img: i < 3 ? rosterThumb_(p.f) : ''", "img: rosterThumb_(p.f)"]]
