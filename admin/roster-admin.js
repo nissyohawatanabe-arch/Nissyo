@@ -17,6 +17,17 @@
     if (!r.confirmed && /アプリから新規登録/.test(r.src || '')) return 'fresh';
     return 'active';
   }
+  /* 添乗記録：記録なし・未実施・6か月経過は要対応 */
+  function tenjoOf(r, today) {
+    var t = r.tenjo;
+    if (!t) return { need: true, html: '<span style="color:#c8102e;font-weight:800">記録なし</span>' };
+    var lim = new Date(today + 'T00:00:00'); lim.setMonth(lim.getMonth() - 6); var limS = iso(lim);
+    var base = t.last ? '最終 ' + esc(md(t.last)) + '（' + t.times + '回）' : (t.unknown ? '日付不明（' + t.times + '回）' : '');
+    if (t.pending) return { need: true, html: base + '<br><span style="color:#b26a00;font-weight:800">' + (t.times + 1) + '回目 未実施</span>' };
+    if (t.last && t.last < limS) return { need: true, html: base + '<br><span style="color:#b26a00;font-weight:800">6か月経過</span>' };
+    if (!t.last) return { need: true, html: base };
+    return { need: false, html: base };
+  }
   var CSS = '#rsApp .rs-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
     '#rsApp .rs-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#rsApp .rs-sum button{font:inherit;font-size:13px;font-weight:800;border:2px solid #d9dfea;background:#fff;border-radius:99px;padding:3px 12px;cursor:pointer}#rsApp .rs-sum button.on{background:#002c83;border-color:#002c83;color:#fff}' +
     '#rsApp .rs-sum .fresh{border-color:#e0a800;color:#7a5200}#rsApp .rs-sum .fresh.on{background:#e0a800;color:#fff}' +
@@ -48,14 +59,14 @@
     function draw() {
       var d = st.data, today = d ? d.today : iso(new Date());
       var h = '<style>' + CSS + '</style><section class="card"><h2>在籍者</h2>' +
-        '<p class="meta">PVT報告・アンケートなど、名前を入れるアプリ共通の在籍者リストです。<b>退職日を入れておくと、その日を過ぎた時点で自動で「離籍」になり</b>、各アプリの名前の候補から消えます（過去の報告・記録は残ります）。ドライバーが新しい名前で報告すると「新規（未確認）」として自動で追加されるので、名前とフリガナを確認して「確認済み」にしてください（DMSの提出者リストにも追加されます）。</p>' +
+        '<p class="meta">PVT報告・アンケートなど、名前を入れるアプリ共通の在籍者リストです。<b>退職日を入れておくと、その日を過ぎた時点で自動で「離籍」になり</b>、各アプリの名前の候補から消えます（過去の報告・記録は残ります）。添乗記録は「添乗記録 確認リスト」から自動で出します（記録なし・次の回が未実施・最後の添乗から6か月以上は「添乗 要対応」）。ドライバーが新しい名前で報告すると「新規（未確認）」として自動で追加されるので、名前とフリガナを確認して「確認済み」にしてください（DMSの提出者リストにも追加されます）。</p>' +
         '<div class="rs-top"><label style="font-size:13px;font-weight:800">編集者名 <input class="rs-by" id="rsBy" value="' + esc(by()) + '" placeholder="例：渡辺"></label><button class="btn sub small" type="button" id="rsRe">↻ 最新にする</button>' + (d && d.url ? '<a class="btn sub small" href="' + esc(d.url) + '" target="_blank" rel="noopener">シートを開く</a>' : '') + '</div>' +
         (st.msg ? '<p class="rs-msg ok">' + esc(st.msg) + '</p>' : '') + (st.err ? '<p class="rs-msg ng">' + esc(st.err) + '</p>' : '');
       if (!d) { root.innerHTML = h + '<p class="meta">' + (st.err ? '' : '読み込んでいます…') + '</p></section>'; bindTop(); return; }
       var rows = d.rows.map(function (r) { r.st = statusOf(r, today); return r; });
-      var cnt = { now: 0, active: 0, fresh: 0, leaving: 0, gone: 0, coming: 0, all: rows.length };
-      rows.forEach(function (r) { cnt[r.st]++; if (r.st !== 'gone') cnt.now++; });
-      var F = [['now', '在籍中（全員）'], ['fresh', '新規（未確認）'], ['coming', '入社予定'], ['leaving', '退職予定'], ['gone', '離籍'], ['all', 'すべて']];
+      var cnt = { now: 0, active: 0, fresh: 0, leaving: 0, gone: 0, coming: 0, tenjo: 0, all: rows.length };
+      rows.forEach(function (r) { r.tj = tenjoOf(r, today); cnt[r.st]++; if (r.st !== 'gone') { cnt.now++; if (r.tj.need) cnt.tenjo++; } });
+      var F = [['now', '在籍中（全員）'], ['fresh', '新規（未確認）'], ['coming', '入社予定'], ['leaving', '退職予定'], ['gone', '離籍'], ['tenjo', '添乗 要対応'], ['all', 'すべて']];
       h += '<div class="rs-sum">' + F.map(function (f) { return '<button type="button" class="' + (f[0] === 'fresh' ? 'fresh ' : '') + (st.f === f[0] ? 'on' : '') + '" data-f="' + f[0] + '">' + f[1] + ' ' + cnt[f[0]] + '人</button>'; }).join('') + '</div>';
       var cand = d.cands || [];
       if (cand.length) {
@@ -66,19 +77,21 @@
       var q = st.q.replace(/\s+/g, '').toLowerCase();
       var list = rows.filter(function (r) {
         if (st.f === 'now' && r.st === 'gone') return false;
-        if (st.f !== 'now' && st.f !== 'all' && r.st !== st.f) return false;
+        if (st.f === 'tenjo') { if (r.st === 'gone' || !r.tj.need) return false; }
+        else if (st.f !== 'now' && st.f !== 'all' && r.st !== st.f) return false;
         if (q && (r.name + (r.yomi || '')).replace(/\s+/g, '').toLowerCase().indexOf(q) < 0) return false;
         return true;
       });
       var ord = { fresh: 0, coming: 1, leaving: 2, active: 3, gone: 4 };
       list.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || String(a.yomi || 'ン').localeCompare(String(b.yomi || 'ン'), 'ja') || a.name.localeCompare(b.name, 'ja'); });
       h += '<p class="meta">' + list.length + '人表示（フリガナ順）。名前・フリガナ・退職日を直したら「保存」を押してください。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
-      h += '<div style="overflow-x:auto"><table class="rs-tbl"><tr><th>状態</th><th>氏名</th><th>フリガナ</th><th>入社日</th><th>退職日</th><th>DMS顔写真</th><th>最近の報告</th><th></th></tr>' + list.map(function (r) {
+      h += '<div style="overflow-x:auto"><table class="rs-tbl"><tr><th>状態</th><th>氏名</th><th>フリガナ</th><th>入社日</th><th>退職日</th><th>DMS顔写真</th><th>添乗記録</th><th>最近の報告</th><th></th></tr>' + list.map(function (r) {
         return '<tr class="' + r.st + '" data-row="' + r.row + '"><td><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span>' + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
           '<td><input class="nm" value="' + esc(r.name) + '"></td><td><input class="yo" value="' + esc(r.yomi || '') + '" placeholder="例：ヤマダタロウ"></td>' +
           '<td><input type="date" class="jn" value="' + normD(r.join) + '"></td>' +
           '<td><input type="date" class="rt" value="' + normD(r.retire) + '"></td>' +
           '<td class="rs-last">' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '<span style="color:#c8102e">未提出</span>') + (r.dms.status && r.dms.status !== '在籍' ? '（' + esc(r.dms.status) + '）' : '') : '<span style="color:#9aa3b2">リストになし</span>') + '</td>' +
+          '<td class="rs-last" style="white-space:normal;min-width:7em">' + r.tj.html + '</td>' +
           '<td class="rs-last">' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.base || '') + ' ' + esc(r.last.car || '') : '―') + '</td>' +
           '<td style="white-space:nowrap"><button class="rs-btn main" data-act="save">保存</button> ' +
           (r.st === 'fresh' ? '<button class="rs-btn" data-act="ok">確認済みにする</button> ' : '') +
