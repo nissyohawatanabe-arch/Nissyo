@@ -128,12 +128,41 @@
         '<div><b>添乗記録</b>' + (r.tenjo ? '〇' + (r.tenjo.last ? '（最終 ' + esc(md(r.tenjo.last)) + '）' : '') : '記録なし') + '</div>' +
         '<div><b>最近の報告</b>' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.car || '') : '―') + '</div>' +
         '<div><b>登録元</b>' + esc(r.src || '―') + '</div><div><b>最終更新</b>' + esc(r.upd || '―') + '</div></div>';
-      return h + '</div></div></div></div>';
+      return h + '</div></div>' + tjHtml(r) + '</div></div>';
     }
     var PC = {}; // 一度読んだ人の写真は覚えておく（開き直しが速い）
     function fetchPerson(row) { if (!PC[row]) PC[row] = api('rosterApiPerson', [row]).then(function (p) { return p; }, function (e) { delete PC[row]; throw e; }); return PC[row]; }
+    /* 添乗記録（確認リスト）をこの画面で確認・訂正する（12/18） */
+    function tjHtml(r) {
+      var T = st.tj && st.tj.who === r.name ? st.tj : null;
+      var h = '<div style="margin-top:14px;border-top:2px solid #e6eaf2;padding-top:10px"><b style="color:#002c83;font-size:16px">添乗記録</b> <span class="rs-last">（「添乗記録 確認リスト」と同じ内容です。ここで直すと確認リストも変わります）</span>';
+      if (!T) return h + '<p class="rs-last">' + (st.tjLoad ? '読み込み中…' : '') + '</p></div>';
+      var opt = function (list, v) { return list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
+      if (!T.mine.length) h += '<p style="color:#c8102e;font-weight:800;margin:6px 0">記録なし</p>';
+      T.mine.forEach(function (x, i) {
+        h += '<div class="rs-fm" data-tj="' + i + '" style="border:1px solid #d9dfea;border-radius:10px;padding:8px 10px;margin:8px 0;background:#fafbfd">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 5em">回<input class="tk" value="' + esc(x.kai) + '"></label><label style="flex:3 1 12em">添乗日<input class="td" value="' + esc(x.date) + '" placeholder="例：2026-12-01／2026-12-03"></label><label style="flex:2 1 8em">種別<input class="tf" value="' + esc(x.form) + '"></label></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:2 1 10em">添乗指導者<input class="ts" value="' + esc(x.sup) + '"></label><label style="flex:3 1 12em">訂正箇所<input class="tx" value="' + esc(x.fix) + '" placeholder="例：運転者氏名"></label></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 8em">確認状況<select class="tst" style="display:block;width:100%;font-size:15px;padding:6px;border:2px solid #d9dfea;border-radius:8px">' + opt(T.statuses, x.status) + '</select></label><label style="flex:1 1 8em">対応した人<select class="tt" style="display:block;width:100%;font-size:15px;padding:6px;border:2px solid #d9dfea;border-radius:8px"><option value=""></option>' + opt(T.tanto, x.tanto) + '</select></label></div>' +
+          '<label>訂正内容・備考<textarea class="tn" rows="2">' + esc(x.note) + '</textarea></label>' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (x.file ? '<a href="' + esc(x.file) + '" target="_blank" rel="noopener">記録（Excel）</a>' : '') + (x.pdf ? '<a href="' + esc(x.pdf) + '" target="_blank" rel="noopener">原本（PDF）</a>' : '') + '<button class="rs-btn main" type="button" data-tjsave="' + i + '" style="margin-left:auto">この記録を保存</button></div></div>';
+      });
+      if (T.loose.length) h += '<div style="margin-top:6px;font-size:13px"><b>名前がちがう記録をつなぐ</b> <span class="rs-last">（確認リストの名前が名字だけ・別の書き方になっている記録）</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><select id="rsTjL" style="flex:1 1 14em;font-size:15px;padding:5px;border:2px solid #d9dfea;border-radius:8px"><option value="">選んでください</option>' + T.loose.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + '（' + esc(l.date || '') + '）</option>'; }).join('') + '</select><button class="rs-btn" type="button" id="rsTjLink">' + esc(r.name) + ' さんの記録にする</button></div></div>';
+      return h + '</div>';
+    }
+    function loadTj(name) {
+      st.tjLoad = true;
+      api('rosterApiTenjo', [name]).then(function (t) { st.tjLoad = false; t.who = name; st.tj = t; draw(); }, function (e) { st.tjLoad = false; st.err = e.message; draw(); });
+    }
+    function tjSave(op, p, ok, name) {
+      var by = ((document.getElementById('rsBy') || {}).value || '').trim();
+      if (!by) { save('x', {}, '').catch(function () {}); return; }
+      busy(true); st.err = ''; st.msg = '';
+      api('rosterApiTenjoSave', [op, p, by]).then(function (t) { busy(false); t.who = name; st.tj = t; st.msg = ok; load(); }, function (e) { busy(false); st.err = e.message; draw(); });
+    }
     function openPerson(row) {
-      st.sel = row; st.pi = 0; st.pload = true; st.person = null; draw();
+      st.sel = row; st.pi = 0; st.pload = true; st.person = null; st.tj = null; draw();
+      var rr = st.data.rows.filter(function (y) { return y.row === row; })[0]; if (rr) loadTj(rr.name);
       fetchPerson(row).then(function (p) { st.pload = false; if (st.sel === row) { st.person = p; draw(); } }, function (e) { st.pload = false; st.err = e.message; draw(); });
     }
     function readImg(f) {
@@ -151,6 +180,16 @@
     }
     function bindModal() {
       var ov = document.getElementById('rsOv'); if (!ov) return;
+      ov.querySelectorAll('[data-tjsave]').forEach(function (b) { b.onclick = function () {
+        var i = Number(b.dataset.tjsave), x = st.tj.mine[i], c = ov.querySelector('[data-tj="' + i + '"]'), v = function (k) { return c.querySelector(k).value; };
+        tjSave('save', { row: x.row, expect: x.name, name: x.name, who: st.tj.who, kai: v('.tk'), date: v('.td'), form: v('.tf'), sup: v('.ts'), fix: v('.tx'), status: v('.tst'), tanto: v('.tt'), note: v('.tn') }, '添乗記録を保存しました。', st.tj.who);
+      }; });
+      var lk = document.getElementById('rsTjLink'); if (lk) lk.onclick = function () {
+        var sel = document.getElementById('rsTjL').value; if (sel === '') { st.err = 'つなぐ記録を選んでください'; draw(); return; }
+        var l = st.tj.loose[Number(sel)];
+        if (!confirm('確認リストの「' + l.name + '」の記録を、' + st.tj.who + ' さんの記録にしますか？\n（確認リストの名前が「' + st.tj.who + '」に変わります）')) return;
+        tjSave('link', { row: l.row, expect: l.name, to: st.tj.who }, '「' + l.name + '」の記録を ' + st.tj.who + ' さんにつなぎました。', st.tj.who);
+      };
       ov.querySelectorAll('[data-pi]').forEach(function (x) { x.onclick = function () { st.pi = Number(x.dataset.pi); draw(); }; });
       document.getElementById('rsCl').onclick = function () { st.sel = 0; st.person = null; draw(); };
       ov.onclick = function (e) { if (e.target === ov) { st.sel = 0; st.person = null; draw(); } };
