@@ -1,0 +1,32 @@
+
+/* 12/18 在籍者の詳細から、添乗記録のExcel（正味指導時間・コメント）を直す */
+function rosterTjRow_(row, expect) {
+  const sh = tenjoSheet_(), r = Number(row);
+  if (!(r >= 2) || String(sh.getRange(r, 1).getDisplayValue()).trim() !== String(expect || '').trim()) throw new Error('確認リストの並びが変わっていました。詳細を開き直してください。');
+  const id = tenjoFileId_(tenjoUrl_(sh.getRange(r, 7).getFormula()));
+  if (!id) throw new Error('この記録には記録（Excel）がつながっていません');
+  return { sh: sh, r: r, id: id };
+}
+function rosterApiTenjoXlsxGet(t, row, expect) {
+  tenjoAuth_(t);
+  const o = rosterTjRow_(row, expect), f = DriveApp.getFileById(o.id);
+  return { name: f.getName(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+function rosterApiTenjoXlsxSave(t, row, expect, b64, by) {
+  tenjoAuth_(t);
+  by = String(by || '').trim().slice(0, 20);
+  if (!by) throw new Error('編集者名を入れてください');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const o = rosterTjRow_(row, expect), old = DriveApp.getFileById(o.id);
+    const nf = DriveApp.getFolderById(TENJO_TOOL.REC_FOLDER).createFile(Utilities.newBlob(Utilities.base64Decode(String(b64 || '')), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', old.getName()));
+    const lab = (String(o.sh.getRange(o.r, 7).getFormula()).match(/,\s*"([^"]*)"\)\s*$/) || [, '開く'])[1];
+    o.sh.getRange(o.r, 7).setFormula('=HYPERLINK("https://drive.google.com/file/d/' + nf.getId() + '/view","' + lab + '")');
+    const nc = o.sh.getRange(o.r, 11), ov = String(nc.getValue() || '');
+    nc.setValue((ov ? ov + '／' : '') + '時間・コメントを修正（' + by + ' ' + rosterNow_() + '）');
+    try { old.moveTo(tenjoOldFolder_()); } catch (e) {}
+    SpreadsheetApp.flush();
+    return { id: nf.getId() };
+  } finally { lock.releaseLock(); }
+}
+['rosterApiTenjoXlsxGet', 'rosterApiTenjoXlsxSave'].forEach(function (k) { API_FUNCS[k] = function (a) { return globalThis[k].apply(null, a); }; });
