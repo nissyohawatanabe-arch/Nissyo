@@ -186,10 +186,9 @@
       }; });
       ov.querySelectorAll('[data-tjedit]').forEach(function (b) { b.onclick = function () {
         var x = st.tj.mine[Number(b.dataset.tjedit)];
-        try { sessionStorage.setItem('tjAutoEdit', x.name); } catch (e) {}
-        var tb = document.querySelector('#tabs input[name=tab][value=tenjo]');
-        var f = tb && tb.form; if (!f) { st.err = '添乗記録タブが見つかりませんでした'; draw(); return; }
-        var btn = f.querySelector('button'); if (btn) btn.click(); else f.submit();
+        if (!window.tjOpenEdit) { st.err = '編集画面を開けませんでした。ページを開き直してください'; draw(); return; }
+        st.sel = 0; st.person = null; draw();
+        window.tjOpenEdit(x.name);
       }; });
       ov.querySelectorAll('[data-tjpdf]').forEach(function (b) { b.onclick = function () {
         var x = st.tj.mine[Number(b.dataset.tjpdf)], w = window.open('', '_blank');

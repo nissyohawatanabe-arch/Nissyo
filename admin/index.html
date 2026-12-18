@@ -236,7 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=1"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
-<script src="roster-admin.js?v=25"></script>
+<script src="roster-admin.js?v=26"></script>
 <script src="badges.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
@@ -286,7 +286,7 @@ if (D.login) {
   let GIJI = false;
   try { GIJI = !D.fk && sessionStorage.getItem('admGiji') === '1'; } catch (e) {}
   if (GIJI) D.tab = 'giji';
-  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['tenjo', '添乗記録'], ['runlog', '走行記録'], ['anke', 'アンケート'], ['carmaint', '車両整備記録'], ['manual', 'マニュアル編集'], ['roster', '在籍者'], ['ssd', 'SSD管理'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
+  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['runlog', '走行記録'], ['anke', 'アンケート'], ['carmaint', '車両整備記録'], ['manual', 'マニュアル編集'], ['roster', '在籍者'], ['ssd', 'SSD管理'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
   document.getElementById('tabs').innerHTML = TABS.map(function (t) {
     return form(hid('tab', t[0]) + '<button type="submit" class="' + (D.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>');
   }).join('') + (D.fk ? '' : '<form><button type="button" id="gijiTab" class="' + (GIJI ? 'on' : '') + '">議事録・TODO</button></form>') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', GIJI ? 'notice' : D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
@@ -606,7 +606,7 @@ if (D.login) {
   if (D.tab === 'anke') h += '<section class="card" id="ankeApp"></section>';
   if (D.tab === 'carmaint') h += '<section class="card" id="cmApp"></section>';
   if (D.tab === 'manual') h += '<div id="mzApp"></div>';
-  if (D.tab === 'roster') h += '<div id="rsApp"></div>';
+  if (D.tab === 'roster') h += '<section class="card" style="padding:12px 16px"><b style="color:#002c83">添乗記録の追加</b> <span class="meta">（スキャンしたPDFから、記録のExcel・原本PDF・確認リストを作ります。登録済みの記録の確認・訂正は、下の一覧の「詳細」から）</span><div class="tjlinks" style="margin:6px 0 0"></div></section><div id="rsApp"></div>';
   if (D.tab === 'ssd') h += '<div id="ssdApp"></div>';
   if (D.tab === 'giji') h += '<section class="card" id="gijiApp"></section>';
 
@@ -666,8 +666,6 @@ if (D.login) {
   })();
   if (window.ssdFaxBadge) window.ssdFaxBadge();
   if (window.admBadges) window.admBadges(D);
-  /* 在籍者の詳細から「○×・コメントを直す」で来たときは、その人の編集画面を開く（12/18） */
-  if (D.tab === 'tenjo') { try { var tjAN = sessionStorage.getItem('tjAutoEdit'); if (tjAN) { sessionStorage.removeItem('tjAutoEdit'); setTimeout(function () { var b = Array.prototype.filter.call(document.querySelectorAll('.tjedit'), function (x) { return x.getAttribute('data-name') === tjAN; })[0]; if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } else alert(tjAN + ' さんの記録の編集ボタンが見つかりませんでした（Excelか原本PDFがつながっていない可能性があります）'); }, 400); } } catch (x) {} }
 
   if (D.tab === 'runlog') {
     const R = (D.runlog && D.runlog.rows) || [];
@@ -1018,7 +1016,7 @@ var TJCORE = (function () {
 // ===== 添乗記録 PDF追加ツール（画面） =====
 (function () {
   var D = window.TJD;
-  if (!D || D.tab !== 'tenjo' || !D.tenjo) return;
+  if (!D || !((D.tab === 'tenjo' && D.tenjo) || D.tab === 'roster')) return; // 12/18：在籍者タブにまとめた
   var ITEMS = ['車両点検は適切か','アルコールチェック/健康状態の申告は適切か','乗車前、車両周囲の確認をしているか','正しくハンドルを持っているか','座面に深く腰掛け、体が前後に傾斜していないか','ブレーキペダルが目一杯踏み込める姿勢になっているか','シートベルトは正しく着用しているか','急発進はしていないか','左右、前後を確認しているか','空ぶかしはしていないか','車間距離を十分にとっているか','適切なシフトギアを選んでいるか','急ハンドルはしていないか','横断歩道の手前で歩行者に注意をはらっているか','自転車・バイクの追越し方は適切か','駐車中車両の追越し方は適切か','歩行者の側方の通過は適切か','ふらつきはないか','カーブ走行時のハンドル操作は適切か','カーブ走行時の減速は適切か','進路変更時の合図の時期は適切か','黄色信号では原則として停止しているか','交差点の手前で減速しているか','右折時、後方・側方の確認をしているか','右左折時の軌道は適切か','右左折時、横断歩道上の安全目視確認をしているか','内輪差外輪差に注意しているか','十分に徐行しているか','右左折時の軌道は適切か合図の時期は適切か','赤信号での見込み発進はしていないか','急停車はしていないか','早めのブレーキ操作をしているか','エンジンブレーキを適切に使用しているか','一時停止場所では、確実に停止しているか','停車時の車間距離は適切か','後退する前に安全確認をしているか','ミラーでの確認は適切か','目視で確認しているか(必要に応じて窓を開ける）','最徐行で後退しているか','車格テスト（3回実施し2回以上成功で合格）','車幅テスト（3回実施し2回以上成功で合格）'];
   var GROUPS = { 0: '乗車前', 3: '運転姿勢', 7: '発進', 10: '走行', 21: '交差点', 30: '停車', 35: '後退', 39: '感覚' };
   var SUPS = ['吉田', '河合', '石垣', '佐々木', '柳', '小栗', '渡辺', '星谷', '兼子'];
@@ -1144,7 +1142,7 @@ var TJCORE = (function () {
       t.disabled = true; t.textContent = '処理中…';
       run('tenjoApiOkFix', okrow).then(function () {
         var f = document.createElement('form'); f.method = 'post'; f.target = '_top'; f.action = D.self;
-        f.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">';
+        f.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="' + D.tab + '">';
         f.querySelector('[name=token]').value = D.token; document.body.appendChild(f); f.submit();
       }).catch(function (err) { t.disabled = false; t.textContent = '問題なし'; alert('保存できませんでした：' + (err && err.message || err) + '\n（サーバー側に tenjoApiOkFix 関数の追加が必要です）'); });
       return;
@@ -1194,7 +1192,7 @@ var TJCORE = (function () {
         q.querySelectorAll('.tjqa').forEach(function (x) { x.disabled = true; }); b.textContent = '登録を開始しています…';
         run('tenjoApiAutoNow').then(function () {
           b.textContent = '登録中です（1〜2分）…';
-          var n = 0, poll = function () { n++; run('tenjoApiQueue').then(function (l) { var left = (l || []).filter(function (x) { return x.ready && !x.reason; }).length; if (left && n < 12) setTimeout(poll, 15000); else { loadQueue(); if (!left) { status('自動登録が終わりました。下の一覧を更新します…'); setTimeout(function () { var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self; r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">'; r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit(); }, 1500); } } }); };
+          var n = 0, poll = function () { n++; run('tenjoApiQueue').then(function (l) { var left = (l || []).filter(function (x) { return x.ready && !x.reason; }).length; if (left && n < 12) setTimeout(poll, 15000); else { loadQueue(); if (!left) { status('自動登録が終わりました。下の一覧を更新します…'); setTimeout(function () { var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self; r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="' + D.tab + '">'; r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit(); }, 1500); } } }); };
           setTimeout(poll, 30000);
         }, function (err) { b.textContent = '開始できませんでした：' + err.message; });
       }; });
@@ -1209,6 +1207,7 @@ var TJCORE = (function () {
     }, function (err) { status('開けませんでした：' + err.message, true); });
   }
   // ===== 登録済みの記録を編集する =====
+  window.tjOpenEdit = function (name) { if (!S.busy) openEdit(name); };
   function openEdit(name) {
     openTool(function () {
       var q = document.getElementById('tjq'); if (q) q.outerHTML = '<div class="tjeditbar" id="tjeditbar"><b>✏️ ' + e(name) + ' さんの記録を編集</b>　原本の画像を見ながら直して保存すると、Excelと確認リストを書き換えます（直す前のファイルは「_置き換え前」フォルダに残ります）。</div>';
@@ -1270,7 +1269,7 @@ var TJCORE = (function () {
     }).then(function () {
       msg5('保存しました。一覧を更新します…');
       var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self;
-      r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">';
+      r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="' + D.tab + '">';
       r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit();
     }).catch(function (err) { S.busy = false; btn.disabled = false; msg5('保存できませんでした：' + (err && err.message || err), true); });
   }
@@ -1399,7 +1398,7 @@ var TJCORE = (function () {
       var fin = S.qid ? run('tenjoApiQueueDone', S.qid).catch(function () {}) : Promise.resolve();
       fin.then(function () {
       var r = document.createElement('form'); r.method = 'post'; r.target = '_top'; r.action = D.self;
-      r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="tenjo">';
+      r.innerHTML = '<input type="hidden" name="token"><input type="hidden" name="tab" value="' + D.tab + '">';
       r.querySelector('[name=token]').value = D.token; document.body.appendChild(r); r.submit();
       });
     });
