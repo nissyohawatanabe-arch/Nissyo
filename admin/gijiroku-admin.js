@@ -7,7 +7,7 @@
 window.gijiAdmin = function (D, root) {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var busyEl = document.getElementById('adbusy');
-  var S = { view: 'meet', meet: '', type: '', fStat: 'open', fTanto: '', fText: '' };
+  var S = { view: 'meet', meet: '', type: '', fStat: 'open', fTanto: '', fText: '', q: '' };
   try { var sv = JSON.parse(sessionStorage.getItem('gjState') || 'null'); if (sv) Object.keys(S).forEach(function (k) { if (sv[k] != null) S[k] = sv[k]; }); } catch (e) {}
   function keep() { try { sessionStorage.setItem('gjState', JSON.stringify(S)); } catch (e) {} }
   var DATA = null, DRAFT = null, REC = null, META = null;
@@ -41,6 +41,9 @@ window.gijiAdmin = function (D, root) {
     '.gj-s-未完了{border-color:#e8a0aa!important;background:var(--redsoft)!important;color:var(--red)}.gj-s-対応中{border-color:#e3c398!important;background:var(--accsoft)!important;color:var(--acc)}.gj-s-完了{border-color:#9fcfb1!important;background:var(--oksoft)!important;color:var(--ok)}.gj-s-日商対応外,.gj-s-完了かと思われる{background:#eceef1!important;color:#555}' +
     '.gj-t.done .tx{color:#888;text-decoration:line-through}' +
     '.gj-rp{border:1px solid var(--line);background:var(--navysoft);border-radius:10px;padding:10px 12px;margin:8px 0 10px}.gj-rp .meta{font-size:12px}.gj-rpr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.gj-rpr input{width:12em;margin:0;padding:6px 8px;font-size:14px}.gj-rpr .btn{margin:0}' +
+    '.gj-q{display:flex;gap:6px;margin:0 0 12px}.gj-q input{flex:1;margin:0;font-size:16px;padding:10px 12px}.gj-q button{border:1px solid var(--line);background:#fff;border-radius:8px;font:inherit;font-size:13px;padding:0 12px;cursor:pointer;white-space:nowrap}' +
+    '.gj-sr{border-top:1px solid var(--line);padding:10px 0}.gj-sri{margin:6px 0 0 10px;padding-left:10px;border-left:3px solid var(--line)}.gj-sri .t{font-weight:900;font-size:14px}.gj-sri .b{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#333}' +
+    'mark{background:#ffe58a;color:inherit;padding:0 1px;border-radius:2px}' +
     '.gj-tn{border:1px dashed var(--line);background:#fff;border-radius:6px;padding:1px 8px;font:inherit;font-size:12px;font-weight:900;color:var(--ink);cursor:pointer}.gj-tn:hover{border-color:var(--navy);color:var(--navy)}' +
     '.gj-te{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}.gj-te input{width:9em;margin:0;padding:3px 6px;font-size:14px;border-width:1px}.gj-te button{min-height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.gj-te button.ok{background:var(--navy);border-color:var(--navy);color:#fff}' +
     '.gj-cnt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.gj-cnt span{padding:3px 10px;border-radius:99px;font-size:13px;font-weight:900}' +
@@ -75,7 +78,51 @@ window.gijiAdmin = function (D, root) {
     return CSS + '<h2>議事録・TODO</h2>' +
       '<div class="gj-sub">' + [['meet', '会議を選ぶ'], ['todo', 'TODO 一覧' + (open ? '<span class="n">' + open + '</span>' : '')], ['add', '＋ 会議を追加']].map(function (b) {
         return '<button type="button" data-v="' + b[0] + '" class="' + (S.view === b[0] ? 'on' : '') + '">' + b[1] + '</button>';
-      }).join('') + '<button type="button" id="gj-re" style="margin-left:auto">↻ 最新にする</button></div>';
+      }).join('') + '<button type="button" id="gj-re" style="margin-left:auto">↻ 最新にする</button></div>' +
+      (S.view === 'add' || S.view === 'edit' ? '' : '<div class="gj-q"><input type="search" id="gj-q" value="' + esc(S.q) + '" placeholder="🔍 会議の内容・TODO・担当を検索（例：入館証、佐々木 トレーニング）">' + (S.q ? '<button type="button" id="gj-qx">✕ 検索をやめる</button>' : '') + '</div>');
+  }
+
+  /* ---------- 検索（会議の議題・内容・会議名、TODO・担当） ---------- */
+  /* 全角・半角の違い（（）と ()、ＡＢＣ と ABC など）や大文字・小文字は区別しない */
+  function nz(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) {} return t.toLowerCase(); }
+  function terms() { return nz(S.q).trim().split(/\s+/).filter(Boolean); }
+  function hit(text, ts) { var t = nz(text); return ts.every(function (w) { return t.indexOf(w) >= 0; }); }
+  function mark(text, ts) {
+    var h = esc(text);
+    ts.forEach(function (w) {
+      var re = Array.prototype.map.call(esc(w), function (c) {   // 1文字ずつ、半角と全角の両方に合うようにする
+        var q = function (x) { return x.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&'); }, k = c.charCodeAt(0);
+        return (k > 0x20 && k < 0x7f) ? '(?:' + q(c) + '|' + String.fromCharCode(k + 0xFEE0) + ')' : q(c);
+      }).join('');
+      h = h.replace(new RegExp(re, 'gi'), function (m) { return '<mark>' + m + '</mark>'; });
+    });
+    return h;
+  }
+  function snip(body, ts) {   // 見つかった言葉のまわりだけ表示
+    var b = String(body || ''), low = nz(b), i = -1;
+    ts.some(function (w) { i = low.indexOf(w); return i >= 0; });
+    if (i < 0 || b.length <= 160) return mark(b, ts);
+    var st = Math.max(0, i - 60), en = Math.min(b.length, i + 100);
+    return (st ? '…' : '') + mark(b.slice(st, en), ts) + (en < b.length ? '…' : '');
+  }
+  function viewSearch() {
+    var ts = terms(), res = [];
+    DATA.meetings.forEach(function (m) {
+      var its = m.items.filter(function (i) { return hit(m.name + ' ' + m.date + ' ' + m.type + ' ' + i.kubun + ' ' + i.title + ' ' + i.body, ts); });
+      if (its.length) res.push({ m: m, its: its });
+    });
+    var tds = DATA.todos.filter(function (t) { return hit(t.todo + ' ' + t.tanto + ' ' + t.meeting + ' ' + t.status + ' ' + t.kigen, ts); });
+    var nIt = res.reduce(function (a, r) { return a + r.its.length; }, 0);
+    var h = '<p class="meta">「' + esc(S.q.trim()) + '」の検索結果：会議 ' + res.length + '件（議題 ' + nIt + '件）、TODO ' + tds.length + '件' + (ts.length > 1 ? '　※すべての言葉を含むものを表示' : '') + '</p>';
+    if (tds.length) h += '<h3 style="margin-top:12px">TODO（' + tds.length + '件）</h3>' + tds.map(function (t) {
+      return todoRow(t, true).replace('<div class="tx">' + esc(t.todo) + '</div>', '<div class="tx">' + mark(t.todo, ts) + '</div>');
+    }).join('');
+    if (res.length) h += '<h3 style="margin-top:16px">会議の内容（' + res.length + '件）</h3>' + res.map(function (r) {
+      return '<div class="gj-sr"><a href="#" data-meet="' + esc(r.m.name) + '"><b>' + esc(r.m.name) + '</b></a> <span class="meta">' + esc(r.m.date) + '</span>' +
+        r.its.map(function (i) { return '<div class="gj-sri"><div class="t">' + (i.kubun !== '議事内容' ? '<span class="gj-kind">' + esc(i.kubun) + '</span> ' : '') + mark(i.title, ts) + '</div><div class="b">' + snip(i.body, ts) + '</div></div>'; }).join('') + '</div>';
+    }).join('');
+    if (!res.length && !tds.length) h += '<p class="meta">見つかりませんでした。言葉を短くするか、別の言い方で探してください。</p>';
+    return h;
   }
 
   /* ---------- 会議を選ぶ ---------- */
@@ -252,13 +299,19 @@ window.gijiAdmin = function (D, root) {
   function draw() {
     keep();
     if (!DATA) { root.innerHTML = CSS + '<h2>議事録・TODO</h2><p class="meta">読み込んでいます…</p>'; return; }
-    root.innerHTML = head() + '<div id="gj-body">' + (S.view === 'todo' ? viewTodo() : S.view === 'add' ? viewAdd() : S.view === 'edit' ? viewEdit() : viewMeet()) + '</div>';
+    root.innerHTML = head() + '<div id="gj-body">' + (S.q.trim() && S.view !== 'add' && S.view !== 'edit' ? viewSearch() : S.view === 'todo' ? viewTodo() : S.view === 'add' ? viewAdd() : S.view === 'edit' ? viewEdit() : viewMeet()) + '</div>';
     bind();
   }
   function bind() {
-    root.querySelectorAll('.gj-sub button[data-v]').forEach(function (b) { b.onclick = function () { if (REC) return; if (DRAFT && DRAFT.edit) { if (!confirm('編集中の内容を保存せずに閉じますか？')) return; DRAFT = null; } S.view = b.dataset.v; draw(); window.scrollTo(0, root.offsetTop - 10); }; });
+    root.querySelectorAll('.gj-sub button[data-v]').forEach(function (b) { b.onclick = function () { if (REC) return; if (DRAFT && DRAFT.edit) { if (!confirm('編集中の内容を保存せずに閉じますか？')) return; DRAFT = null; } S.view = b.dataset.v; S.q = ''; draw(); window.scrollTo(0, root.offsetTop - 10); }; });
+    var q = root.querySelector('#gj-q'); if (q) {
+      var qt = 0, run1 = function () { S.q = q.value; draw(); var n = root.querySelector('#gj-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
+      q.oninput = function () { clearTimeout(qt); qt = setTimeout(run1, 300); };
+      q.onkeydown = function (e) { if (e.key === 'Enter') { clearTimeout(qt); run1(); } if (e.key === 'Escape') { q.value = ''; run1(); } };
+    }
+    var qx = root.querySelector('#gj-qx'); if (qx) qx.onclick = function () { S.q = ''; draw(); };
     var re = root.querySelector('#gj-re'); if (re) re.onclick = function () { if (!REC) load(); };
-    root.querySelectorAll('[data-meet]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); S.meet = a.dataset.meet; S.view = 'meet'; draw(); }; });
+    root.querySelectorAll('[data-meet]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); S.meet = a.dataset.meet; S.view = 'meet'; S.type = ''; S.q = ''; draw(); window.scrollTo(0, root.offsetTop - 10); }; });
     var ty = root.querySelector('#gj-type'); if (ty) ty.onchange = function () { S.type = ty.value; S.meet = ''; draw(); };
     var me = root.querySelector('#gj-meet'); if (me) me.onchange = function () { S.meet = me.value; draw(); };
     [['#gj-fs', 'fStat'], ['#gj-ft', 'fTanto']].forEach(function (p) { var el = root.querySelector(p[0]); if (el) el.onchange = function () { S[p[1]] = el.value; draw(); }; });
