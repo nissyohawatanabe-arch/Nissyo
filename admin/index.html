@@ -1254,7 +1254,7 @@ var TJCORE = (function () {
     setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
   }
   /* 確認リスト（＝在籍者とのつながり）の名前は変えない：在籍者から開いたときはその名前、名字だけに短くなる場合は元の名前のまま（12/18） */
-  function keepName(n, orig) { n = nz(n); orig = nz(orig); if (S.full) return S.full; if (orig && n.length < orig.length && orig.replace(/\s/g, '').indexOf(n.replace(/\s/g, '')) === 0) return orig; return n; }
+  function keepName(n, orig) { n = nz(n); orig = nz(orig); if (S.full) return orig && orig.replace(/\s/g, '') === S.full.replace(/[\s　]/g, '') ? orig : S.full; if (orig && n.length < orig.length && orig.replace(/\s/g, '').indexOf(n.replace(/\s/g, '')) === 0) return orig; return n; }
   function saveFive(btn) {
     if (S.busy) return;
     var w = document.querySelector('.tjfive'); if (!w || !S.five) return;
