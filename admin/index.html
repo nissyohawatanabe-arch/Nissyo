@@ -1469,7 +1469,14 @@ var TJCORE = (function () {
     if (S.edit) {
       var nm0 = list[0].name;
       if (list.some(function (r) { return r.name !== nm0; })) { out.innerHTML = '<div class="err">編集では、全ページの運転者氏名を同じにしてください（別の人の記録が混ざっている場合は、その人の分を「登録しない」にして、あとで追加してください）</div>'; return; }
-      if (list.some(function (r) { return r.five; })) { out.innerHTML = '<div class="err">ここでは5段階を選べません（×△○の記録の編集です）</div>'; return; }
+      if (list.some(function (r) { return r.five; })) {
+        /* 12/18：3段階で登録した記録を5段階で作り直す（1枚分だけ） */
+        if (list.length !== 1 || !list[0].five) { out.innerHTML = '<div class="err">5段階に作り直せるのは1枚分だけです。ほかのページは「このページは登録しない」にしてください。</div>'; return; }
+        PLAN = [{ name: nm0, news: list, exists: true, edit: true, toFive: true }];
+        out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul><li><b>' + e(keepName(nm0, S.edit.name)) + '</b>：記録を<b>5段階で作り直します</b>（今の×△○の記録Excelは「_置き換え前」フォルダに移します）</li></ul><button type="button" class="btn navy" id="tjgo">この内容で保存</button> <span class="tjst" id="tjst2"></span></div>';
+        document.getElementById('tjgo').onclick = save;
+        return;
+      }
       PLAN = [{ name: nm0, news: list, exists: true, edit: true }];
       out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul><li><b>' + e(nm0) + '</b>：' + list.length + '回分で記録を書き換え' + (keepName(nm0, S.edit.name) !== nz(S.edit.name) ? '（氏名を「' + e(S.edit.name) + '」から変更）' : '') + '</li></ul><button type="button" class="btn navy" id="tjgo">この内容で保存</button> <span class="tjst" id="tjst2"></span></div>';
       document.getElementById('tjgo').onclick = save;
@@ -1515,7 +1522,7 @@ var TJCORE = (function () {
     });
   }
 
-  function saveNewFive(p) {
+  function saveNewFive(p, ex) {
     var r = p.news[0], f = r.five;
     return TJX.buildFive(JSZip, S.tpl5, f).then(function (xlsx) {
       return PDFLib.PDFDocument.create().then(function (doc) {
@@ -1523,13 +1530,14 @@ var TJCORE = (function () {
           .then(function (ps) { ps.forEach(function (x) { doc.addPage(x); }); return doc.save(); });
       }).then(function (pdf) {
         var iso = f.iso || '日付不明', pre = f.iso ? f.iso + ' ' : '';
-        return run('tenjoApiSave', { name: p.name, row: 0, kai: '1', date: iso, form: '5段階', sup: f.sup, fix: r.fix.join('・'),
-          xlsx: b64(xlsx), xlsxName: pre + '添乗記録 ' + p.name + '.xlsx', pdf: b64(pdf), pdfName: '原本 ' + pre + p.name + '.pdf', pdfLabel: '原本を開く', oldG: '', oldH: '' });
+        var nm = ex ? keepName(p.name, S.edit ? S.edit.name : p.name) : p.name;
+        return run('tenjoApiSave', { name: nm, origName: S.edit ? S.edit.name : undefined, row: ex ? ex.row : 0, kai: '1', date: iso, form: '5段階', sup: f.sup, fix: r.fix.join('・'),
+          xlsx: b64(xlsx), xlsxName: pre + '添乗記録 ' + nm + '.xlsx', pdf: b64(pdf), pdfName: '原本 ' + pre + nm + '.pdf', pdfLabel: '原本を開く', oldG: ex ? ex.gid : '', oldH: ex ? ex.hid : '' });
       });
     });
   }
   function savePerson(p, ex) {
-    if (p.news[0] && p.news[0].five) return saveNewFive(p);
+    if (p.news[0] && p.news[0].five) return saveNewFive(p, p.toFive ? ex : null);
     var old = null;
     if (p.edit) {
       var pe = TJCORE.plan(p.name, { visits: [], row: { form: ex.form, fix: '' } }, p.news);
