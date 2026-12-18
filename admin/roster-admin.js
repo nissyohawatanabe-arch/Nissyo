@@ -45,7 +45,7 @@
     '#rsApp .rs-kv{font-size:13px;color:#3b4456;line-height:1.7}#rsApp .rs-kv b{color:#5f6878;display:inline-block;min-width:6.5em}#rsApp .rs-nmb{font:inherit;font-weight:800;color:#002c83;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;font-size:12px}' +
     '#rsApp .rs-by{font:inherit;font-size:15px;padding:5px 8px;border:2px solid #d9dfea;border-radius:8px;width:8em}';
   window.rosterAdmin = function (D, root) {
-    var st = { chk: {}, data: null, f: 'now', q: '', msg: '', err: '', sel: 0, person: null, pload: false };
+    var st = { sort: (function () { try { return localStorage.getItem('rsSort') || 'kana'; } catch (e) { return 'kana'; } })(), chk: {}, data: null, f: 'now', q: '', msg: '', err: '', sel: 0, person: null, pload: false };
     try { var s0 = JSON.parse(sessionStorage.getItem('rsState') || '{}'); if (s0.f) st.f = s0.f;  } catch (e) {}
     function keep() { try { sessionStorage.setItem('rsState', JSON.stringify({ f: st.f })); } catch (e) {} }
     function by() { try { return localStorage.getItem('mzBy') || ''; } catch (e) { return ''; } }
@@ -80,7 +80,7 @@
         h += '<div class="rs-cand"><h3>採用リストから追加（' + cand.length + '人）</h3><p class="meta" style="margin:0 0 6px">「求人応募者 対応状況」の対応中リストで「採否：採用」になっていて、まだ在籍者にいない人です。名前・フリガナを確認し、<b>入社日</b>を入れて「追加」を押してください。入社日までは「入社予定」で、入社日から各アプリの名前の候補に出ます。</p><table>' +
           cand.map(function (c, i) { return '<tr data-ci="' + i + '"><td><input class="cn" value="' + esc(c.name) + '" style="width:9em;font-weight:800"></td><td><input class="ck" value="' + esc(c.kana || '') + '" placeholder="フリガナ（カタカナ）" style="width:11em"></td><td style="white-space:nowrap"><label style="font-size:12px;font-weight:800;color:#5f6878">入社日 <input type="date" class="cj"></label></td><td class="rs-last nt">' + esc(c.note || '') + '</td><td><button class="rs-btn main" data-cadd="' + i + '">追加</button></td></tr>'; }).join('') + '</table></div>';
       }
-      h += '<div class="rs-flt"><label>名前・フリガナで探す<input type="search" id="rsQ" value="' + esc(st.q) + '" placeholder="名前・よみ（例：ヤマダ）" autocomplete="off"></label> <button class="btn sub small" type="button" id="rsQC">クリア</button></div>';
+      h += '<div class="rs-flt"><label>名前・フリガナで探す<input type="search" id="rsQ" value="' + esc(st.q) + '" placeholder="名前・よみ（例：ヤマダ）" autocomplete="off"></label> <button class="btn sub small" type="button" id="rsQC">クリア</button> <label style="margin-left:8px">並び順 <select id="rsSort" style="font-size:15px;padding:5px 8px;border:2px solid #d9dfea;border-radius:8px"><option value="kana"' + (st.sort === 'kana' ? ' selected' : '') + '>フリガナ順</option><option value="jnew"' + (st.sort === 'jnew' ? ' selected' : '') + '>入社日が新しい順</option><option value="jold"' + (st.sort === 'jold' ? ' selected' : '') + '>入社日が古い順</option></select></label></div>';
       var q = qkey(st.q);
       var list = rows.filter(function (r) {
         if (st.f === 'now' && r.st === 'gone') return false;
@@ -89,12 +89,16 @@
         return true;
       });
       var ord = { fresh: 0, coming: 1, leaving: 2, active: 3, gone: 4 };
-      list.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || String(a.yomi || 'ン').localeCompare(String(b.yomi || 'ン'), 'ja') || a.name.localeCompare(b.name, 'ja'); });
-      h += '<p class="meta"><b id="rsCnt">' + list.filter(function (r) { return !q || qkey(r.name + (r.yomi || '')).indexOf(q) >= 0; }).length + '</b>人表示（フリガナ順）。名前を直したら「保存」を押してください（入社日・退職日・フリガナ・メモ・顔写真は「詳細」から）。左のチェックで選んで、まとめて離籍にもできます。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
+      var kana = function (a, b) { return String(a.yomi || 'ン').localeCompare(String(b.yomi || 'ン'), 'ja') || a.name.localeCompare(b.name, 'ja'); };
+      if (st.sort === 'jnew' || st.sort === 'jold') {
+        var dir = st.sort === 'jnew' ? -1 : 1; // 入社日なしは最後
+        list.sort(function (a, b) { var x = normD(a.join), y = normD(b.join); if (x !== y) { if (!x) return 1; if (!y) return -1; return (x < y ? -1 : 1) * dir; } return kana(a, b); });
+      } else list.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || kana(a, b); });
+      h += '<p class="meta"><b id="rsCnt">' + list.filter(function (r) { return !q || qkey(r.name + (r.yomi || '')).indexOf(q) >= 0; }).length + '</b>人表示（' + ({ kana: 'フリガナ順', jnew: '入社日が新しい順', jold: '入社日が古い順' }[st.sort] || 'フリガナ順') + '）。名前を直したら「保存」を押してください（入社日・退職日・フリガナ・メモ・顔写真は「詳細」から）。左のチェックで選んで、まとめて離籍にもできます。フリガナと在籍状況は「DMS登録用 顔写真 提出者リスト」と同じ内容で、保存すると両方に反映されます。</p>';
       var nChk = Object.keys(st.chk).filter(function (k) { return st.chk[k]; }).length;
       h += '<div id="rsBulk" style="position:sticky;top:0;z-index:5;margin:6px 0;padding:8px 10px;border-radius:10px;background:#fdf0f2;border:2px solid #f0a3b0;display:' + (nChk ? 'flex' : 'none') + ';gap:10px;align-items:center;flex-wrap:wrap"><b style="color:#c8102e">' + nChk + '人を選択中</b><button class="rs-btn red" type="button" id="rsBG">選んだ人をまとめて離籍にする</button><button class="rs-btn" type="button" id="rsBC">選択を解除</button></div>';
       h += '<div style="overflow-x:auto"><table class="rs-tbl"><tr><th><input type="checkbox" id="rsAll" title="表示中の人をすべて選ぶ"></th><th>状態</th><th>氏名</th><th>退職日</th><th>DMS顔写真</th><th>添乗記録</th><th>最近の報告</th><th></th></tr>' + list.map(function (r) {
-        return '<tr class="' + r.st + '" data-row="' + r.row + '" data-k="' + esc(qkey(r.name + ' ' + (r.yomi || ''))) + '"' + (q && qkey(r.name + (r.yomi || '')).indexOf(q) < 0 ? ' style="display:none"' : '') + '><td>' + (r.st === 'gone' ? '' : '<input type="checkbox" class="rsC" data-c="' + r.row + '"' + (st.chk[r.row] ? ' checked' : '') + '>') + '</td><td style="white-space:nowrap"><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span> <button class="rs-btn" data-open="' + r.row + '">詳細</button>' + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
+        return '<tr class="' + r.st + '" data-row="' + r.row + '" data-k="' + esc(qkey(r.name + ' ' + (r.yomi || ''))) + '"' + (q && qkey(r.name + (r.yomi || '')).indexOf(q) < 0 ? ' style="display:none"' : '') + '><td>' + (r.st === 'gone' ? '' : '<input type="checkbox" class="rsC" data-c="' + r.row + '"' + (st.chk[r.row] ? ' checked' : '') + '>') + '</td><td style="white-space:nowrap"><span class="rs-b ' + r.st + '">' + ST[r.st] + '</span> <button class="rs-btn" data-open="' + r.row + '">詳細</button>' + (st.sort !== 'kana' ? '<div class="rs-last">入社 ' + (r.join ? esc(normD(r.join).slice(0, 7).replace('-', '/')) : '―') + '</div>' : '') + (r.st === 'fresh' ? '<div class="rs-last">' + esc(String(r.src || '').replace('アプリから新規登録', '登録')) + '</div>' : '') + '</td>' +
           '<td><input class="nm" value="' + esc(r.name) + '"></td>' +
           '<td class="rs-last">' + (r.retire ? '<span style="font-weight:800;color:' + (r.st === 'gone' ? '#8a93a3' : '#c8102e') + '">' + esc(md(r.retire)) + '</span>' : '―') + '</td>' +
           '<td class="rs-last">' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '<span style="color:#c8102e">未提出</span>') + (r.dms.status && r.dms.status !== '在籍' ? '（' + esc(r.dms.status) + '）' : '') : '<span style="color:#9aa3b2">リストになし</span>') + '</td>' +
@@ -256,6 +260,7 @@
       qi.addEventListener('compositionstart', function () { comp = true; });
       qi.addEventListener('compositionend', function () { comp = false; applyQ(); });
       qi.addEventListener('input', function () { if (!comp) applyQ(); });
+      document.getElementById('rsSort').onchange = function () { st.sort = this.value; try { localStorage.setItem('rsSort', st.sort); } catch (e) {} draw(); };
       document.getElementById('rsQC').onclick = function () { qi.value = ''; applyQ(); qi.focus(); };
       root.querySelectorAll('[data-act]').forEach(function (x) {
         x.onclick = function () {
