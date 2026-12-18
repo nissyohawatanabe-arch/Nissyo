@@ -45,7 +45,7 @@
   var ops = {
     rosterApiData: function () { return load().then(out); },
     rosterApiTenjo: function (name) { var k = nk(name).replace(/[靏靍]/g, '鶴').replace(/邉|邊/g, '辺'); return Promise.resolve({ mine: TJ.map(function (r, i) { return { row: i + 2, name: r[0], kai: '1', date: r[1], form: '×/△/○', sup: '', fix: '', file: '', pdf: '', tanto: '', status: '未確認', note: '' }; }).filter(function (x) { return nk(x.name).replace(/[靏靍]/g, '鶴').replace(/邉|邊/g, '辺') === k; }), loose: [{ row: 21, name: '松田', date: '2026-07-06' }, { row: 23, name: '三宅', date: '2026-07-06' }], tanto: ['佐々木', '柳', '小栗', '渡辺', '石垣'], statuses: ['未確認', '確認済'] }); },
-    rosterApiTenjoSave: function (op, p) { if (op === 'link') TJ.push([p.to, '2026-07-06']); return this.rosterApiTenjo(p.who || p.to); },
+    rosterApiTenjoSave: function (op, p) { if (op === 'link') TJ.push([p.to, '2026-07-06']); return ops.rosterApiTenjo(p.who || p.to); },
     rosterApiPerson: function (row) { return new Promise(function (ok) { setTimeout(function () { ok({ row: row, name: '', folderUrl: '#', photos: [], count: 0 }); }, 400); }); },
     rosterApiPhoto: function (row, expect, files) { return new Promise(function (ok) { setTimeout(function () { var sv = files.map(function (f, i) { return expect.replace(/\s/g, '') + '\u3000テスト' + (files.length > 1 ? i + 1 : '') + '.jpg'; }); ok({ row: row, name: expect, folderUrl: '#', photos: files.map(function (f, i) { return { id: 'x' + i, name: sv[i], folder: '（いちばん上）', date: '2026/12/17', url: '#', img: 'data:' + f.mime + ';base64,' + f.b64 }; }), count: files.length, saved: sv }); }, 600); }); },
     rosterApiSave: function (op, p) {
