@@ -1265,7 +1265,7 @@ var TJCORE = (function () {
       '<label>添乗指導者<input class="v-sup" value="' + e(v.sup) + '"></label></div>' +
       '<div class="ff"><label>添乗指導日<input class="v-date" value="' + e(v.date) + '"></label>' +
       '<label>時間<input class="v-time" value="' + e(v.time) + '"></label></div>' +
-      (v.items.length ? '<div class="allok"><button type="button" class="t5all" data-v="4">評価をすべて④にする</button><button type="button" class="t5all" data-v="0">評価をすべて消す</button></div><table class="tjitems t5tbl"><tbody>' + v.items.map(function (it, k) {
+      (v.items.length ? '<div class="allok"><button type="button" class="t5all" data-v="5">評価をすべて⑤にする</button><button type="button" class="t5all" data-v="0">評価をすべて消す</button></div><table class="tjitems t5tbl"><tbody>' + v.items.map(function (it, k) {
         var gh = (k === 0 || v.items[k - 1].group !== it.group) ? '<tr><th colspan="2" style="text-align:left;background:#eef2f8;padding:4px 8px">' + e(it.group) + '</th></tr>' : '';
         return gh + '<tr data-r5="' + it.row + '" data-v="' + it.score + '"><td style="padding:4px 8px">' + e(it.label) + '</td><td style="white-space:nowrap">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="t5b' + (it.score === n ? ' on' : '') + '" data-n="' + n + '">' + FIVE_OPEN_UI[n - 1] + '</button>'; }).join('') + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="note5">この記録には評価の欄が見つかりませんでした。</div>') +
