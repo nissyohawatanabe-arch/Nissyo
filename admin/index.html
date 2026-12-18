@@ -236,7 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=2"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
-<script src="roster-admin.js?v=31"></script>
+<script src="roster-admin.js?v=32"></script>
 <script src="badges.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
@@ -1012,6 +1012,7 @@ var TJX = (function () {
   }
   return { FILL: FILL, readVisits: readVisits, build: build, readFive: readFive, buildFive: buildFive };
 })();
+window.TJX = TJX; // 在籍者タブ（roster-admin.js）からも使う（12/18）
 
 
 // 添乗記録 PDF追加ツール：人ごとのまとめ方（画面・nodeテスト共通）

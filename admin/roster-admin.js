@@ -185,12 +185,12 @@
       Promise.all([libs(), api('rosterApiTenjoXlsx', [x.row, x.name])]).then(function (r) {
         var buf = u8(r[1].b64), o = { buf: buf, fileName: r[1].name };
         if (String(x.form).indexOf('5段階') >= 0) {
-          var v = TJX.readFive(XLSX, buf), dm = String(v.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/), tm = String(v.time).match(/(\d{1,2}:\d{2})?\s*[〜～~-]?\s*(\d{1,2}:\d{2})?\s*(?:[(（]\s*(\d+)\s*分)?/);
+          var v = window.TJX.readFive(XLSX, buf), dm = String(v.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/), tm = String(v.time).match(/(\d{1,2}:\d{2})?\s*[〜～~-]?\s*(\d{1,2}:\d{2})?\s*(?:[(（]\s*(\d+)\s*分)?/);
           var mins = tm && tm[3] ? Number(tm[3]) : null;
           o.kind = 'five'; o.five = v;
           o.visits = [{ car: v.car, sup: v.sup, date: dm ? dm[1] + '-' + p2(dm[2]) + '-' + p2(dm[3]) : '', st: tm ? hhmm(tm[1]) : '', en: tm ? hhmm(tm[2]) : '', nh: mins != null ? String(Math.floor(mins / 60)) : '', nm: mins != null ? String(mins % 60) : '', dc: v.dc, ic: v.ic }];
         } else {
-          var rd = TJX.readVisits(XLSX, buf);
+          var rd = window.TJX.readVisits(XLSX, buf);
           if (rd.other || !rd.visits.length) throw new Error('この記録は様式が混ざっているため、ここでは直せません。「評価を直す」から直してください');
           o.kind = 'x3'; o.raw = rd.visits;
           o.visits = rd.visits.map(function (v) { var c = v.cells; return { car: c.Q2, sup: c.AA2, date: c.E5 && c.I5 && c.K5 ? c.E5 + '-' + p2(c.I5) + '-' + p2(c.K5) : '', st: hhmm(c.M5), en: hhmm(c.P5), nh: c.V5, nm: c.Y5, th: c.AC5, tm: c.AG5, dc: c.B53, ic: c.O53 }; });
@@ -208,7 +208,7 @@
       var job;
       if (X.kind === 'five') {
         var v = V[0], mins = (Number(v.nh) || 0) * 60 + (Number(v.nm) || 0), dd = v.date ? v.date.split('-') : null;
-        job = TJX.buildFive(JSZip, X.buf, { car: v.car, sup: v.sup, date: dd ? dd[0] + '年' + Number(dd[1]) + '月' + Number(dd[2]) + '日' : '', time: v.st ? v.st + '〜' + (v.en || '') + (mins ? '(' + mins + '分)' : '') : '', dc: v.dc, ic: v.ic });
+        job = window.TJX.buildFive(JSZip, X.buf, { car: v.car, sup: v.sup, date: dd ? dd[0] + '年' + Number(dd[1]) + '月' + Number(dd[2]) + '日' : '', time: v.st ? v.st + '〜' + (v.en || '') + (mins ? '(' + mins + '分)' : '') : '', dc: v.dc, ic: v.ic });
       } else {
         job = Promise.all([libs(), tpl3()]).then(function () {
           var vis = X.raw.map(function (rv, k) {
@@ -217,7 +217,7 @@
             c.M5 = hm(v.st); c.P5 = hm(v.en); c.V5 = v.nh; c.Y5 = v.nm; c.AC5 = v.th; c.AG5 = v.tm; c.B53 = v.dc; c.O53 = v.ic;
             return { sheetName: rv.sheetName, cells: c };
           });
-          return TJX.build(JSZip, TPL3, vis);
+          return window.TJX.build(JSZip, TPL3, vis);
         });
       }
       job.then(function (bytes) {
