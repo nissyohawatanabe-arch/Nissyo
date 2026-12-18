@@ -165,9 +165,7 @@
             '<label>運転者コメント<textarea class="vdc" data-k="' + k + '" rows="2">' + esc(v.dc || '') + '</textarea></label>' +
             '<label>添乗指導者コメント<textarea class="vic" data-k="' + k + '" rows="2">' + esc(v.ic || '') + '</textarea></label></div>';
         });
-        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><label style="flex:1 1 12em">訂正箇所<input class="tx" value="' + esc(x.fix) + '" placeholder="例：運転者氏名（直したら空にする）"></label></div>' +
-          '<label>訂正内容・備考<textarea class="tn" rows="2">' + esc(x.note) + '</textarea></label>' +
-          '<div style="display:flex;justify-content:flex-end"><button class="rs-btn main" type="button" data-tjsave="' + i + '"' + (X && X.visits ? '' : ' disabled') + '>この記録を保存</button></div></div>';
+        h += '<div style="margin-top:6px;display:flex;justify-content:flex-end"><button class="rs-btn main" type="button" data-tjsave="' + i + '"' + (X && X.visits ? '' : ' disabled') + '>この記録を保存</button></div></div>';
         if (x.file && !X) setTimeout(function () { loadTjx(x); }, 0);
       });
       h += '<div style="margin:8px 0"><button class="rs-btn" type="button" id="rsTjAdd">＋ 原本PDFから添乗記録を追加</button> <span class="rs-last">（スキャンしたPDFを選ぶと、記録のExcel・原本・確認リストを作ります）</span></div>';
@@ -239,7 +237,7 @@
         });
       }
       job.then(function (bytes) {
-        return api('rosterApiTenjoXlsxSave', [{ row: x.row, expect: x.name, b64: b64u(bytes), fileName: X.fileName, date: V.map(function (v) { return v.date || '日付不明'; }).join('／'), sup: V.map(function (v) { return v.sup; }).join('／'), fix: card.querySelector('.tx').value.trim(), note: card.querySelector('.tn').value, who: st.tj.who }, by]);
+        return api('rosterApiTenjoXlsxSave', [{ row: x.row, expect: x.name, b64: b64u(bytes), fileName: X.fileName, date: V.map(function (v) { return v.date || '日付不明'; }).join('／'), sup: V.map(function (v) { return v.sup; }).join('／'), fix: x.fix || '', note: x.note || '', who: st.tj.who }, by]);
       }).then(function (t) { busy(false); t.who = st.tj.who; st.tj = t; delete st.tjx[x.row]; st.msg = '添乗記録を保存しました（記録のExcelも書き換えました）。'; load(); }, function (e) { busy(false); st.err = '保存できませんでした：' + e.message; draw(); });
     }
     function loadTj(name) {
