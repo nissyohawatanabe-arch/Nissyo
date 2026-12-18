@@ -46,7 +46,7 @@
     '#rsApp .rs-kv{font-size:13px;color:#3b4456;line-height:1.7}#rsApp .rs-kv b{color:#5f6878;display:inline-block;min-width:6.5em}#rsApp .rs-nmb{font:inherit;font-weight:800;color:#002c83;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;font-size:12px}' +
     '#rsApp .rs-by{font:inherit;font-size:15px;padding:5px 8px;border:2px solid #d9dfea;border-radius:8px;width:8em}';
   window.rosterAdmin = function (D, root) {
-    var st = { sort: (function () { try { return localStorage.getItem('rsSort') || 'kana'; } catch (e) { return 'kana'; } })(), chk: {}, data: null, f: 'now', q: '', msg: '', err: '', sel: 0, person: null, pload: false };
+    var st = { sort: (function () { try { return localStorage.getItem('rsSort') || 'kana'; } catch (e) { return 'kana'; } })(), chk: {}, data: null, f: 'now', q: '', msg: '', err: '', sel: 0, person: null, pload: false, tjv: {} };
     try { var s0 = JSON.parse(sessionStorage.getItem('rsState') || '{}'); if (s0.f) st.f = s0.f;  } catch (e) {}
     function keep() { try { sessionStorage.setItem('rsState', JSON.stringify({ f: st.f })); } catch (e) {} }
     function by() { try { return localStorage.getItem('mzBy') || ''; } catch (e) { return ''; } }
@@ -155,17 +155,21 @@
         if (!x.file) h += '<p class="rs-last">記録（Excel）がつながっていないため、ここでは直せません。</p>';
         else if (!X || X.loading) h += '<p class="rs-last">記録の中身を読み込み中…</p>';
         else if (X.err) h += '<p style="color:#c8102e">' + esc(X.err) + '</p>';
-        else X.visits.forEach(function (v, k) {
+        else {
+          var cur = Math.min(st.tjv[x.row] || 0, X.visits.length - 1), kais = String(x.kai || '').split(/[・,、／]/);
+          if (X.visits.length > 1) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px">' + X.visits.map(function (v, k) { var lb = (kais.length === X.visits.length && kais[k] ? kais[k] : k + 1) + '回目'; return '<button type="button" class="rs-btn' + (k === cur ? ' main' : '') + '" data-tjv="' + x.row + ':' + k + '">' + esc(lb) + '<span style="font-weight:600;font-size:12px">（' + esc(v.date ? v.date.replace(/-/g, '/') : '日付なし') + '・' + (v.kind === 'five' ? '5段階' : '×/△/○') + '）</span></button>'; }).join('') + '</div>';
+          X.visits.forEach(function (v, k) {
           var f = function (cls, val, ph, type, w) { return '<input class="' + cls + '" data-k="' + k + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (w ? ' style="width:' + w + '"' : '') + '>'; };
-          h += '<div style="border-top:1px dashed #d9dfea;padding-top:6px;margin-top:4px">' + (X.visits.length > 1 ? '<b style="font-size:13px;color:#002c83">' + (k + 1) + '回目</b>' : '') +
+          h += '<div class="tjvis" data-tjr="' + x.row + '" data-k="' + k + '" style="border-top:1px dashed #d9dfea;padding-top:6px;margin-top:4px' + (k === cur ? '' : ';display:none') + '">' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 9em">使用車種' + f('vcar', v.car) + '</label><label style="flex:1 1 9em">添乗指導者' + f('vsup', v.sup) + '</label></div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="flex:1 1 10em">添乗指導日' + f('vdate', v.date, '', 'date') + '</label>' +
             '<label style="flex:2 1 14em">時間<span style="display:flex;gap:4px;align-items:center">' + f('vst', v.st, '', 'time') + '〜' + f('ven', v.en, '', 'time') + '</span></label></div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="flex:0 1 auto">正味指導時間<span style="display:flex;gap:4px;align-items:center">' + f('vnh', v.nh, '', 'number', '5em') + '時間' + f('vnm', v.nm, '', 'number', '5em') + '分</span></label>' +
-            (X.kind === 'x3' ? '<label style="flex:0 1 auto">累計<span style="display:flex;gap:4px;align-items:center">' + f('vth', v.th, '', 'number', '5em') + '時間' + f('vtm', v.tm, '', 'number', '5em') + '分</span></label>' : '') + '</div>' +
+            (v.kind === 'x3' ? '<label style="flex:0 1 auto">累計<span style="display:flex;gap:4px;align-items:center">' + f('vth', v.th, '', 'number', '5em') + '時間' + f('vtm', v.tm, '', 'number', '5em') + '分</span></label>' : '') + '</div>' +
             '<label>運転者コメント<textarea class="vdc" data-k="' + k + '" rows="2">' + esc(v.dc || '') + '</textarea></label>' +
             '<label>添乗指導者コメント<textarea class="vic" data-k="' + k + '" rows="2">' + esc(v.ic || '') + '</textarea></label></div>';
-        });
+          });
+        }
         h += '<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' + delBtn('tj:' + i, 'この記録を削除') + '<button class="rs-btn main" type="button" data-tjsave="' + i + '"' + (X && X.visits ? '' : ' disabled') + '>この記録を保存</button></div></div>';
         if (x.file && !X) setTimeout(function () { loadTjx(x); }, 0);
       });
@@ -184,18 +188,21 @@
       st.tjx = st.tjx || {}; if (st.tjx[x.row]) return; st.tjx[x.row] = { loading: true };
       if (!window.TJX) { st.tjx[x.row] = { err: '画面が古いままです。ページを再読み込み（Ctrl+Shift+R、スマホはタブを閉じて開き直し）してください' }; setTimeout(draw, 0); return; }
       Promise.all([libs(), api('rosterApiTenjoXlsx', [x.row, x.name])]).then(function (r) {
-        var buf = u8(r[1].b64), o = { buf: buf, fileName: r[1].name };
-        if (String(x.form).indexOf('5段階') >= 0) {
-          var v = window.TJX.readFive(XLSX, buf), dm = String(v.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/), tm = String(v.time).match(/(\d{1,2}:\d{2})?\s*[〜～~-]?\s*(\d{1,2}:\d{2})?\s*(?:[(（]\s*(\d+)\s*分)?/);
-          var mins = tm && tm[3] ? Number(tm[3]) : null;
-          o.kind = 'five'; o.five = v;
-          o.visits = [{ car: v.car, sup: v.sup, date: dm ? dm[1] + '-' + p2(dm[2]) + '-' + p2(dm[3]) : '', st: tm ? hhmm(tm[1]) : '', en: tm ? hhmm(tm[2]) : '', nh: mins != null ? String(Math.floor(mins / 60)) : '', nm: mins != null ? String(mins % 60) : '', dc: v.dc, ic: v.ic }];
-        } else {
-          var rd = window.TJX.readVisits(XLSX, buf);
-          if (rd.other || !rd.visits.length) throw new Error('この記録は様式が混ざっているため、ここでは直せません。「評価を直す」から直してください');
-          o.kind = 'x3'; o.raw = rd.visits;
-          o.visits = rd.visits.map(function (v) { var c = v.cells; return { car: c.Q2, sup: c.AA2, date: c.E5 && c.I5 && c.K5 ? c.E5 + '-' + p2(c.I5) + '-' + p2(c.K5) : '', st: hhmm(c.M5), en: hhmm(c.P5), nh: c.V5, nm: c.Y5, th: c.AC5, tm: c.AG5, dc: c.B53, ic: c.O53 }; });
-        }
+        var buf = u8(r[1].b64), o = { buf: buf, fileName: r[1].name, visits: [] };
+        /* 12/18：シートごとに様式を見分ける（5段階と×/△/○が1つのファイルに混ざっていても、1枚ずつ直せる） */
+        var wb = XLSX.read(buf, { type: 'array' });
+        wb.SheetNames.forEach(function (n, si) {
+          var ws = wb.Sheets[n] || {}, g = function (a) { var c = ws[a]; return (c && c.v !== undefined && c.v !== null) ? String(c.w !== undefined && typeof c.v !== 'string' ? c.w : c.v) : ''; };
+          if (g('B7').indexOf('×：不適切') >= 0) {
+            o.visits.push({ kind: 'x3', si: si, sheet: n, car: g('Q2'), sup: g('AA2'), date: g('E5') && g('I5') && g('K5') ? g('E5') + '-' + p2(g('I5')) + '-' + p2(g('K5')) : '', st: hhmm(g('M5')), en: hhmm(g('P5')), nh: g('V5'), nm: g('Y5'), th: g('AC5'), tm: g('AG5'), dc: g('B53'), ic: g('O53') });
+            return;
+          }
+          var five = false; for (var rr = 6; rr <= 60 && !five; rr++) if (/^[①❶]$/.test(g('J' + rr))) five = true;
+          if (!five) return;
+          var dm = g('B3').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/), tm = g('H3').match(/(\d{1,2}:\d{2})?\s*[〜～~-]?\s*(\d{1,2}:\d{2})?\s*(?:[(（]\s*(\d+)\s*分)?/), mins = tm && tm[3] ? Number(tm[3]) : null;
+          o.visits.push({ kind: 'five', si: si, sheet: n, car: g('H2'), sup: g('K2'), date: dm ? dm[1] + '-' + p2(dm[2]) + '-' + p2(dm[3]) : '', st: tm ? hhmm(tm[1]) : '', en: tm ? hhmm(tm[2]) : '', nh: mins != null ? String(Math.floor(mins / 60)) : '', nm: mins != null ? String(mins % 60) : '', dc: g('A57'), ic: g('G57') });
+        });
+        if (!o.visits.length) throw new Error('記録の様式が読み取れませんでした');
         o.visits.forEach(fillTimes);
         st.tjx[x.row] = o; draw();
       }).catch(function (e) { st.tjx[x.row] = { err: '記録を読めませんでした：' + e.message }; draw(); });
@@ -221,22 +228,16 @@
       var x = st.tj.mine[i], X = st.tjx[x.row], by = ((document.getElementById('rsBy') || {}).value || '').trim();
       if (!by) { save('x', {}, '').catch(function () {}); return; }
       var V = X.visits.map(function (v, k) { var g = function (c) { var el = card.querySelector('.' + c + '[data-k="' + k + '"]'); return el ? el.value.trim() : ''; }; return { car: g('vcar'), sup: g('vsup'), date: g('vdate'), st: g('vst'), en: g('ven'), nh: g('vnh'), nm: g('vnm'), th: g('vth'), tm: g('vtm'), dc: g('vdc'), ic: g('vic') }; });
+      if (!window.TJX || !window.TJX.patch) { st.err = '画面が古いままです。ページを再読み込み（Ctrl+Shift+R）してください'; draw(); return; }
       busy(true); st.err = ''; st.msg = '';
-      var job;
-      if (X.kind === 'five') {
-        var v = V[0], mins = (Number(v.nh) || 0) * 60 + (Number(v.nm) || 0), dd = v.date ? v.date.split('-') : null;
-        job = window.TJX.buildFive(JSZip, X.buf, { car: v.car, sup: v.sup, date: dd ? dd[0] + '年' + Number(dd[1]) + '月' + Number(dd[2]) + '日' : '', time: v.st ? v.st + '〜' + (v.en || '') + (mins ? '(' + mins + '分)' : '') : '', dc: v.dc, ic: v.ic });
-      } else {
-        job = Promise.all([libs(), tpl3()]).then(function () {
-          var vis = X.raw.map(function (rv, k) {
-            var c = Object.assign({}, rv.cells), v = V[k], dd = v.date ? v.date.split('-') : null, hm = function (t) { if (!t) return ''; var q = t.split(':'); return Number(q[0]) + ':' + q[1]; };
-            c.Q2 = v.car; c.AA2 = v.sup; if (dd) { c.E5 = dd[0]; c.I5 = String(Number(dd[1])); c.K5 = String(Number(dd[2])); } else { delete c.E5; delete c.I5; delete c.K5; }
-            c.M5 = hm(v.st); c.P5 = hm(v.en); c.V5 = v.nh; c.Y5 = v.nm; c.AC5 = v.th; c.AG5 = v.tm; c.B53 = v.dc; c.O53 = v.ic;
-            return { sheetName: rv.sheetName, cells: c };
-          });
-          return window.TJX.build(JSZip, TPL3, vis);
-        });
-      }
+      /* 12/18：シートごとに、直した欄だけ書き換える（○×・①〜⑤はそのまま） */
+      var hm = function (t) { if (!t) return ''; var q = t.split(':'); return Number(q[0]) + ':' + q[1]; };
+      var edits = X.visits.map(function (o, k) {
+        var v = V[k], dd = v.date ? v.date.split('-') : null;
+        if (o.kind === 'five') { var mins = (Number(v.nh) || 0) * 60 + (Number(v.nm) || 0); return { sheet: o.si, cells: { H2: v.car, K2: v.sup, B3: dd ? dd[0] + '年' + Number(dd[1]) + '月' + Number(dd[2]) + '日' : '', H3: v.st ? v.st + '〜' + (v.en || '') + (mins ? '(' + mins + '分)' : '') : '', A57: v.dc, G57: v.ic } }; }
+        return { sheet: o.si, cells: { Q2: v.car, AA2: v.sup, E5: dd ? dd[0] : '', I5: dd ? String(Number(dd[1])) : '', K5: dd ? String(Number(dd[2])) : '', M5: hm(v.st), P5: hm(v.en), V5: v.nh, Y5: v.nm, AC5: v.th, AG5: v.tm, B53: v.dc, O53: v.ic } };
+      });
+      var job = window.TJX.patch(JSZip, X.buf, edits);
       job.then(function (bytes) {
         return api('rosterApiTenjoXlsxSave', [{ row: x.row, expect: x.name, b64: b64u(bytes), fileName: X.fileName, date: V.map(function (v) { return v.date || '日付不明'; }).join('／'), sup: V.map(function (v) { return v.sup; }).join('／'), fix: x.fix || '', note: x.note || '', who: st.tj.who }, by]);
       }).then(function (t) { busy(false); t.who = st.tj.who; st.tj = t; delete st.tjx[x.row]; st.msg = '添乗記録を保存しました（記録のExcelも書き換えました）。'; load(); }, function (e) { busy(false); st.err = '保存できませんでした：' + e.message; draw(); });
@@ -286,6 +287,11 @@
     }
     function bindModal() {
       var ov = document.getElementById('rsOv'); if (!ov) return;
+      ov.querySelectorAll('[data-tjv]').forEach(function (b) { b.onclick = function () {
+        var q = b.dataset.tjv.split(':'), row = q[0], k = Number(q[1]); st.tjv[row] = k;
+        ov.querySelectorAll('[data-tjv^="' + row + ':"]').forEach(function (x) { x.classList.toggle('main', x === b); });
+        ov.querySelectorAll('.tjvis[data-tjr="' + row + '"]').forEach(function (d) { d.style.display = Number(d.dataset.k) === k ? '' : 'none'; });
+      }; });
       ov.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () {
         var key = b.dataset.del, sp = document.createElement('span');
         sp.style.cssText = 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fdecee;border:1px solid #f0b4bb;border-radius:8px;padding:4px 8px';

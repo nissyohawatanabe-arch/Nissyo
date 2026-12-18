@@ -236,7 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=2"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
-<script src="roster-admin.js?v=39"></script>
+<script src="roster-admin.js?v=40"></script>
 <script src="badges.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
@@ -1010,7 +1010,22 @@ var TJX = (function () {
     z.file(path, xml);
     return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   }
-  return { FILL: FILL, readVisits: readVisits, build: build, readFive: readFive, buildFive: buildFive };
+  /* 既存の記録のシートごとに、指定したセルだけ書き換える（○×や①〜⑤、書式はそのまま）。edits: [{ sheet: シートの順番(0〜), cells: { 'Q2': '値', … } }]（12/18） */
+  async function patch(JSZip, buf, edits) {
+    var z = await JSZip.loadAsync(buf);
+    var wbx = await z.file('xl/workbook.xml').async('string'), rels = await z.file('xl/_rels/workbook.xml.rels').async('string');
+    var ids = (wbx.match(/<sheet\s[^>]*>/g) || []).map(function (t) { return (t.match(/r:id="([^"]+)"/) || [])[1]; });
+    for (var i = 0; i < edits.length; i++) {
+      var e = edits[i], rid = ids[e.sheet]; if (!rid) continue;
+      var m = rels.match(new RegExp('<Relationship[^>]*Id="' + rid + '"[^>]*>')) || [''], tg = (m[0].match(/Target="([^"]+)"/) || [])[1]; if (!tg) continue;
+      var path = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, '');
+      var xml = await z.file(path).async('string');
+      Object.keys(e.cells).forEach(function (a) { xml = setCell(xml, a, e.cells[a]); });
+      z.file(path, xml);
+    }
+    return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  }
+  return { FILL: FILL, readVisits: readVisits, build: build, readFive: readFive, buildFive: buildFive, patch: patch };
 })();
 window.TJX = TJX; // 在籍者タブ（roster-admin.js）からも使う（12/18）
 
