@@ -192,7 +192,7 @@
         var x = st.tj.mine[Number(b.dataset.tjedit)];
         if (!window.tjOpenEdit) { st.err = '編集画面を開けませんでした。ページを開き直してください'; draw(); return; }
         st.sel = 0; st.person = null; draw();
-        window.tjOpenEdit(x.name);
+        window.tjOpenEdit(x.name, st.tj.who);
       }; });
       ov.querySelectorAll('[data-tjpdf]').forEach(function (b) { b.onclick = function () {
         var x = st.tj.mine[Number(b.dataset.tjpdf)], w = window.open('', '_blank');

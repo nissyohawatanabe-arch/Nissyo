@@ -236,7 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=1"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
-<script src="roster-admin.js?v=27"></script>
+<script src="roster-admin.js?v=28"></script>
 <script src="badges.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
@@ -1133,7 +1133,7 @@ var TJCORE = (function () {
 
   document.addEventListener('click', function (ev) {
     var t = ev.target;
-    if (t.classList && t.classList.contains('tjedit')) { if (!S.busy) openEdit(t.getAttribute('data-name')); return; }
+    if (t.classList && t.classList.contains('tjedit')) { if (!S.busy) { S.full = ''; openEdit(t.getAttribute('data-name')); } return; }
     if (t.classList && t.classList.contains('vpdf')) { ev.preventDefault(); openOrig(); return; }
     if (t.classList && t.classList.contains('v-save')) { saveFive(t); return; }
     if (t.classList && t.classList.contains('tjok')) {
@@ -1207,7 +1207,8 @@ var TJCORE = (function () {
     }, function (err) { status('開けませんでした：' + err.message, true); });
   }
   // ===== 登録済みの記録を編集する =====
-  window.tjOpenEdit = function (name) { if (!S.busy) openEdit(name); };
+  /* 在籍者の詳細から開いたときは、在籍者の正式な名前（full）で保存する。Excelの運転者氏名が名字だけでも、確認リストの名前が名字だけに変わらないように（12/18） */
+  window.tjOpenEdit = function (name, full) { if (!S.busy) { S.full = full || ''; openEdit(name); } };
   function openEdit(name) {
     openTool(function () {
       var q = document.getElementById('tjq'); if (q) q.outerHTML = '<div class="tjeditbar" id="tjeditbar"><b>✏️ ' + e(name) + ' さんの記録を編集</b>　原本の画像を見ながら直して保存すると、Excelと確認リストを書き換えます（直す前のファイルは「_置き換え前」フォルダに残ります）。</div>';
@@ -1235,7 +1236,7 @@ var TJCORE = (function () {
     var h = '<div class="tjfive">' +
       '<div class="t5">✏️ ' + e(name) + ' さんの記録を編集（5段階）</div>' +
       '<div class="note5">①〜⑤の評価点はそのまま保持し、下記の項目のみ修正します。評価点の修正が必要な場合はExcelを直接直してください。</div>' +
-      '<div class="ff"><label>運転者氏名<input class="v-name" value="' + e(v.name) + '"></label>' +
+      '<div class="ff"><label>運転者氏名<input class="v-name" value="' + e(S.full || (nz(v.name).length < nz(name).length ? name : v.name)) + '"></label>' +
       '<label>使用車種<input class="v-car" value="' + e(v.car) + '"></label>' +
       '<label>添乗指導者<input class="v-sup" value="' + e(v.sup) + '"></label></div>' +
       '<div class="ff"><label>添乗指導日<input class="v-date" value="' + e(v.date) + '"></label>' +
@@ -1279,7 +1280,7 @@ var TJCORE = (function () {
     if (!v) { var sk = pg.querySelector('.f-skip'); if (!sk.checked) sk.click(); setAi(pg, '記録（Excel）にこのページの分がないため「登録しない」にしました', 'bad'); return; }
     var c = v.cells, q = function (s) { return pg.querySelector(s); }, g = function (a) { return c[a] == null ? '' : String(c[a]); };
     var p2 = function (n) { return ('0' + n).slice(-2); }, tm = function (x) { var m = String(x || '').match(/^(\d{1,2}):(\d{2})/); return m ? p2(m[1]) + ':' + m[2] : ''; };
-    q('.f-name').value = g('E2'); q('.f-car').value = g('Q2'); q('.f-sup').value = g('AA2');
+    q('.f-name').value = S.full || (nz(g('E2')).length < nz(S.edit.name).length ? S.edit.name : g('E2')); q('.f-car').value = g('Q2'); q('.f-sup').value = g('AA2');
     if (g('E5') && g('I5') && g('K5')) q('.f-date').value = g('E5') + '-' + p2(g('I5')) + '-' + p2(g('K5'));
     else { q('.f-nodate').checked = true; q('.f-date').disabled = true; }
     q('.f-st').value = tm(g('M5')); q('.f-en').value = tm(g('P5'));
