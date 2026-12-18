@@ -144,16 +144,85 @@
       var opt = function (list, v) { return list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
       if (!T.mine.length) h += '<p style="color:#c8102e;font-weight:800;margin:6px 0">記録なし</p>';
       T.mine.forEach(function (x, i) {
+        var X = st.tjx && st.tjx[x.row];
         h += '<div class="rs-fm" data-tj="' + i + '" style="border:1px solid #d9dfea;border-radius:10px;padding:8px 10px;margin:8px 0;background:#fafbfd">' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 5em">回<input class="tk" value="' + esc(x.kai) + '"></label><label style="flex:3 1 12em">添乗日<input class="td" value="' + esc(x.date) + '" placeholder="例：2026-12-01／2026-12-03"></label><label style="flex:2 1 8em">種別<input class="tf" value="' + esc(x.form) + '"></label></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:2 1 10em">添乗指導者<input class="ts" value="' + esc(x.sup) + '"></label><label style="flex:3 1 12em">訂正箇所<input class="tx" value="' + esc(x.fix) + '" placeholder="例：運転者氏名"></label></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 8em">確認状況<select class="tst" style="display:block;width:100%;font-size:15px;padding:6px;border:2px solid #d9dfea;border-radius:8px">' + opt(T.statuses, x.status) + '</select></label><label style="flex:1 1 8em">対応した人<select class="tt" style="display:block;width:100%;font-size:15px;padding:6px;border:2px solid #d9dfea;border-radius:8px"><option value=""></option>' + opt(T.tanto, x.tanto) + '</select></label></div>' +
+          '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b>' + esc(x.kai ? x.kai + '回目' : '') + '</b><span class="rs-last">' + esc(x.form || '') + '</span>' +
+          (x.file ? '<a href="' + esc(x.file) + '" target="_blank" rel="noopener">記録（Excel）</a>' : '') +
+          (x.pdf ? '<button class="rs-btn" type="button" data-tjpdf="' + i + '">原本（PDF）を見る</button>' : '<span class="rs-last">原本なし</span>') +
+          (x.file && x.pdf ? '<button class="rs-btn" type="button" data-tjedit="' + i + '">評価（○×・①〜⑤）を直す</button>' : '') + '</div>';
+        if (!x.file) h += '<p class="rs-last">記録（Excel）がつながっていないため、ここでは直せません。</p>';
+        else if (!X || X.loading) h += '<p class="rs-last">記録の中身を読み込み中…</p>';
+        else if (X.err) h += '<p style="color:#c8102e">' + esc(X.err) + '</p>';
+        else X.visits.forEach(function (v, k) {
+          var f = function (cls, val, ph, type, w) { return '<input class="' + cls + '" data-k="' + k + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (w ? ' style="width:' + w + '"' : '') + '>'; };
+          h += '<div style="border-top:1px dashed #d9dfea;padding-top:6px;margin-top:4px">' + (X.visits.length > 1 ? '<b style="font-size:13px;color:#002c83">' + (k + 1) + '回目</b>' : '') +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 9em">使用車種' + f('vcar', v.car) + '</label><label style="flex:1 1 9em">添乗指導者' + f('vsup', v.sup) + '</label></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="flex:1 1 10em">添乗指導日' + f('vdate', v.date, '', 'date') + '</label>' +
+            '<label style="flex:2 1 14em">時間<span style="display:flex;gap:4px;align-items:center">' + f('vst', v.st, '', 'time') + '〜' + f('ven', v.en, '', 'time') + '</span></label></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="flex:0 1 auto">正味指導時間<span style="display:flex;gap:4px;align-items:center">' + f('vnh', v.nh, '', 'number', '5em') + '時間' + f('vnm', v.nm, '', 'number', '5em') + '分</span></label>' +
+            (X.kind === 'x3' ? '<label style="flex:0 1 auto">累計<span style="display:flex;gap:4px;align-items:center">' + f('vth', v.th, '', 'number', '5em') + '時間' + f('vtm', v.tm, '', 'number', '5em') + '分</span></label>' : '') + '</div>' +
+            '<label>運転者コメント<textarea class="vdc" data-k="' + k + '" rows="2">' + esc(v.dc || '') + '</textarea></label>' +
+            '<label>添乗指導者コメント<textarea class="vic" data-k="' + k + '" rows="2">' + esc(v.ic || '') + '</textarea></label></div>';
+        });
+        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><label style="flex:1 1 12em">訂正箇所<input class="tx" value="' + esc(x.fix) + '" placeholder="例：運転者氏名（直したら空にする）"></label></div>' +
           '<label>訂正内容・備考<textarea class="tn" rows="2">' + esc(x.note) + '</textarea></label>' +
-          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (x.file ? '<a href="' + esc(x.file) + '" target="_blank" rel="noopener">記録（Excel）</a>' : '') + (x.pdf ? '<button class="rs-btn" type="button" data-tjpdf="' + i + '">原本（PDF）を見る</button>' : '<span class="rs-last">原本なし</span>') + (x.file && x.pdf ? '<button class="rs-btn" type="button" data-tjedit="' + i + '">○×・コメントを直す</button>' : '') + '<button class="rs-btn main" type="button" data-tjsave="' + i + '" style="margin-left:auto">この記録を保存</button></div></div>';
+          '<div style="display:flex;justify-content:flex-end"><button class="rs-btn main" type="button" data-tjsave="' + i + '"' + (X && X.visits ? '' : ' disabled') + '>この記録を保存</button></div></div>';
+        if (x.file && !X) setTimeout(function () { loadTjx(x); }, 0);
       });
       h += '<div style="margin:8px 0"><button class="rs-btn" type="button" id="rsTjAdd">＋ 原本PDFから添乗記録を追加</button> <span class="rs-last">（スキャンしたPDFを選ぶと、記録のExcel・原本・確認リストを作ります）</span></div>';
       if (T.loose.length) h += '<div style="margin-top:6px;font-size:13px"><b>名前がちがう記録をつなぐ</b> <span class="rs-last">（確認リストの名前が名字だけ・別の書き方になっている記録）</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><select id="rsTjL" style="flex:1 1 14em;font-size:15px;padding:5px;border:2px solid #d9dfea;border-radius:8px"><option value="">選んでください</option>' + T.loose.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + '（' + esc(l.date || '') + '）</option>'; }).join('') + '</select><button class="rs-btn" type="button" id="rsTjLink">' + esc(r.name) + ' さんの記録にする</button></div></div>';
       return h + '</div>';
+    }
+    var LIBS2 = ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
+    function libs() { return Promise.all(LIBS2.map(function (u) { return (u.indexOf('xlsx') >= 0 ? window.XLSX : window.JSZip) ? 0 : new Promise(function (ok, ng) { var sc = document.createElement('script'); sc.src = u; sc.onload = ok; sc.onerror = function () { ng(new Error('部品を読み込めませんでした')); }; document.head.appendChild(sc); }); })); }
+    function u8(b) { var s2 = atob(b), a = new Uint8Array(s2.length); for (var k = 0; k < s2.length; k++) a[k] = s2.charCodeAt(k); return a; }
+    function b64u(a) { var s2 = '', C = 0x8000; for (var k = 0; k < a.length; k += C) s2 += String.fromCharCode.apply(null, a.subarray(k, k + C)); return btoa(s2); }
+    var p2 = function (n) { return ('0' + n).slice(-2); };
+    function hhmm(t) { var m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? p2(m[1]) + ':' + m[2] : ''; }
+    /* 記録（Excel）の中身を読んで、直せる欄に入れる（12/18） */
+    function loadTjx(x) {
+      st.tjx = st.tjx || {}; if (st.tjx[x.row]) return; st.tjx[x.row] = { loading: true };
+      Promise.all([libs(), api('rosterApiTenjoXlsx', [x.row, x.name])]).then(function (r) {
+        var buf = u8(r[1].b64), o = { buf: buf, fileName: r[1].name };
+        if (String(x.form).indexOf('5段階') >= 0) {
+          var v = TJX.readFive(XLSX, buf), dm = String(v.date).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/), tm = String(v.time).match(/(\d{1,2}:\d{2})?\s*[〜～~-]?\s*(\d{1,2}:\d{2})?\s*(?:[(（]\s*(\d+)\s*分)?/);
+          var mins = tm && tm[3] ? Number(tm[3]) : null;
+          o.kind = 'five'; o.five = v;
+          o.visits = [{ car: v.car, sup: v.sup, date: dm ? dm[1] + '-' + p2(dm[2]) + '-' + p2(dm[3]) : '', st: tm ? hhmm(tm[1]) : '', en: tm ? hhmm(tm[2]) : '', nh: mins != null ? String(Math.floor(mins / 60)) : '', nm: mins != null ? String(mins % 60) : '', dc: v.dc, ic: v.ic }];
+        } else {
+          var rd = TJX.readVisits(XLSX, buf);
+          if (rd.other || !rd.visits.length) throw new Error('この記録は様式が混ざっているため、ここでは直せません。「評価を直す」から直してください');
+          o.kind = 'x3'; o.raw = rd.visits;
+          o.visits = rd.visits.map(function (v) { var c = v.cells; return { car: c.Q2, sup: c.AA2, date: c.E5 && c.I5 && c.K5 ? c.E5 + '-' + p2(c.I5) + '-' + p2(c.K5) : '', st: hhmm(c.M5), en: hhmm(c.P5), nh: c.V5, nm: c.Y5, th: c.AC5, tm: c.AG5, dc: c.B53, ic: c.O53 }; });
+        }
+        st.tjx[x.row] = o; draw();
+      }).catch(function (e) { st.tjx[x.row] = { err: '記録を読めませんでした：' + e.message }; draw(); });
+    }
+    var TPL3 = null;
+    function tpl3() { return TPL3 ? Promise.resolve(TPL3) : api('tenjoApiInit', []).then(function (r) { TPL3 = u8(r.tpl); return TPL3; }); }
+    function saveTjx(i, card) {
+      var x = st.tj.mine[i], X = st.tjx[x.row], by = ((document.getElementById('rsBy') || {}).value || '').trim();
+      if (!by) { save('x', {}, '').catch(function () {}); return; }
+      var V = X.visits.map(function (v, k) { var g = function (c) { var el = card.querySelector('.' + c + '[data-k="' + k + '"]'); return el ? el.value.trim() : ''; }; return { car: g('vcar'), sup: g('vsup'), date: g('vdate'), st: g('vst'), en: g('ven'), nh: g('vnh'), nm: g('vnm'), th: g('vth'), tm: g('vtm'), dc: g('vdc'), ic: g('vic') }; });
+      busy(true); st.err = ''; st.msg = '';
+      var job;
+      if (X.kind === 'five') {
+        var v = V[0], mins = (Number(v.nh) || 0) * 60 + (Number(v.nm) || 0), dd = v.date ? v.date.split('-') : null;
+        job = TJX.buildFive(JSZip, X.buf, { car: v.car, sup: v.sup, date: dd ? dd[0] + '年' + Number(dd[1]) + '月' + Number(dd[2]) + '日' : '', time: v.st ? v.st + '〜' + (v.en || '') + (mins ? '(' + mins + '分)' : '') : '', dc: v.dc, ic: v.ic });
+      } else {
+        job = Promise.all([libs(), tpl3()]).then(function () {
+          var vis = X.raw.map(function (rv, k) {
+            var c = Object.assign({}, rv.cells), v = V[k], dd = v.date ? v.date.split('-') : null, hm = function (t) { if (!t) return ''; var q = t.split(':'); return Number(q[0]) + ':' + q[1]; };
+            c.Q2 = v.car; c.AA2 = v.sup; if (dd) { c.E5 = dd[0]; c.I5 = String(Number(dd[1])); c.K5 = String(Number(dd[2])); } else { delete c.E5; delete c.I5; delete c.K5; }
+            c.M5 = hm(v.st); c.P5 = hm(v.en); c.V5 = v.nh; c.Y5 = v.nm; c.AC5 = v.th; c.AG5 = v.tm; c.B53 = v.dc; c.O53 = v.ic;
+            return { sheetName: rv.sheetName, cells: c };
+          });
+          return TJX.build(JSZip, TPL3, vis);
+        });
+      }
+      job.then(function (bytes) {
+        return api('rosterApiTenjoXlsxSave', [{ row: x.row, expect: x.name, b64: b64u(bytes), fileName: X.fileName, date: V.map(function (v) { return v.date || '日付不明'; }).join('／'), sup: V.map(function (v) { return v.sup; }).join('／'), fix: card.querySelector('.tx').value.trim(), note: card.querySelector('.tn').value, who: st.tj.who }, by]);
+      }).then(function (t) { busy(false); t.who = st.tj.who; st.tj = t; delete st.tjx[x.row]; st.msg = '添乗記録を保存しました（記録のExcelも書き換えました）。'; load(); }, function (e) { busy(false); st.err = '保存できませんでした：' + e.message; draw(); });
     }
     function loadTj(name) {
       st.tjLoad = true;
@@ -166,7 +235,7 @@
       api('rosterApiTenjoSave', [op, p, by]).then(function (t) { busy(false); t.who = name; st.tj = t; st.msg = ok; load(); }, function (e) { busy(false); st.err = e.message; draw(); });
     }
     function openPerson(row) {
-      st.sel = row; st.pi = 0; st.pload = true; st.person = null; st.tj = null; draw();
+      st.sel = row; st.pi = 0; st.pload = true; st.person = null; st.tj = null; st.tjx = {}; draw();
       var rr = st.data.rows.filter(function (y) { return y.row === row; })[0]; if (rr) loadTj(rr.name);
       fetchPerson(row).then(function (p) { st.pload = false; if (st.sel === row) { st.person = p; draw(); } }, function (e) { st.pload = false; st.err = e.message; draw(); });
     }
@@ -185,10 +254,7 @@
     }
     function bindModal() {
       var ov = document.getElementById('rsOv'); if (!ov) return;
-      ov.querySelectorAll('[data-tjsave]').forEach(function (b) { b.onclick = function () {
-        var i = Number(b.dataset.tjsave), x = st.tj.mine[i], c = ov.querySelector('[data-tj="' + i + '"]'), v = function (k) { return c.querySelector(k).value; };
-        tjSave('save', { row: x.row, expect: x.name, name: x.name, who: st.tj.who, kai: v('.tk'), date: v('.td'), form: v('.tf'), sup: v('.ts'), fix: v('.tx'), status: v('.tst'), tanto: v('.tt'), note: v('.tn') }, '添乗記録を保存しました。', st.tj.who);
-      }; });
+      ov.querySelectorAll('[data-tjsave]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.tjsave); saveTjx(i, ov.querySelector('[data-tj="' + i + '"]')); }; });
       ov.querySelectorAll('[data-tjedit]').forEach(function (b) { b.onclick = function () {
         var x = st.tj.mine[Number(b.dataset.tjedit)];
         if (!window.tjOpenEdit) { st.err = '編集画面を開けませんでした。ページを開き直してください'; draw(); return; }

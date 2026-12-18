@@ -1,0 +1,42 @@
+
+/* 12/18 在籍者の詳細：添乗記録（Excel）の中身を読む・書き換える */
+function rosterTjRow_(sh, row, expect) {
+  const r = Number(row);
+  if (!(r >= 2) || String(sh.getRange(r, 1).getDisplayValue()).trim() !== String(expect || '').trim()) throw new Error('確認リストの並びが変わっていました。詳細を開き直してください。');
+  return r;
+}
+function rosterApiTenjoXlsx(t, row, expect) {
+  tenjoAuth_(t);
+  const sh = tenjoSheet_(), r = rosterTjRow_(sh, row, expect);
+  const id = tenjoFileId_(tenjoUrl_(sh.getRange(r, 7).getFormula()));
+  if (!id) throw new Error('記録（Excel）がつながっていません');
+  const f = DriveApp.getFileById(id);
+  return { name: f.getName(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+function rosterApiTenjoXlsxSave(t, p, by) {
+  tenjoAuth_(t);
+  by = String(by || '').trim().slice(0, 20);
+  if (!by) throw new Error('編集者名を入れてください');
+  p = p || {};
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const sh = tenjoSheet_(), r = rosterTjRow_(sh, p.row, p.expect);
+    const fx = sh.getRange(r, 7).getFormula(), old = tenjoFileId_(tenjoUrl_(fx));
+    const bytes = Utilities.base64Decode(String(p.b64 || ''));
+    if (!bytes.length) throw new Error('記録の中身がありません');
+    const name = String(p.fileName || (old ? DriveApp.getFileById(old).getName() : '添乗記録.xlsx')).slice(0, 120);
+    const nf = DriveApp.getFolderById(TENJO_TOOL.REC_FOLDER).createFile(Utilities.newBlob(bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name));
+    const lab = (String(fx).match(/,\s*"([^"]*)"\)\s*$/) || [, '開く'])[1];
+    sh.getRange(r, 7).setFormula('=HYPERLINK("https://drive.google.com/file/d/' + nf.getId() + '/view","' + lab + '")');
+    if (old) try { DriveApp.getFileById(old).moveTo(tenjoOldFolder_()); } catch (e) {}
+    const txt = function (s, n) { s = String(s == null ? '' : s).trim().slice(0, n || 200); return /^[=+\-@]/.test(s) ? "'" + s : s; };
+    sh.getRange(r, 3).setNumberFormat('@').setValue(txt(p.date, 120));
+    sh.getRange(r, 5).setValue(txt(p.sup, 80));
+    sh.getRange(r, 6).setValue(txt(p.fix, 200));
+    sh.getRange(r, 11).setValue(txt(p.note, 500));
+    sh.getRange(r, 1, 1, 11).setBackground(String(p.fix || '').trim() ? '#fff2cc' : null);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return rosterTenjoOf_(String(p.who || ''));
+}
+['rosterApiTenjoXlsx', 'rosterApiTenjoXlsxSave'].forEach(function (k) { API_FUNCS[k] = function (a) { return globalThis[k].apply(null, a); }; });
