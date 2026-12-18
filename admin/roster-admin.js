@@ -122,6 +122,7 @@
       h += '<div class="rs-dg"><div>';
       h += '<div class="rs-ph">' + (st.pload ? '読み込み中…' : ph && ph.img ? '<a href="' + esc(ph.url) + '" target="_blank" rel="noopener"><img src="' + ph.img + '" alt="顔写真"></a>' : ph ? '<a href="' + esc(ph.url) + '" target="_blank" rel="noopener">写真を開く</a>' : '顔写真なし') + '</div>';
       if (P && P.photos.length > 1) h += '<div style="display:flex;gap:6px;justify-content:center;margin-top:6px">' + P.photos.map(function (x, i) { return '<button type="button" class="rs-btn' + (i === pi ? ' main' : '') + '" data-pi="' + i + '" style="min-width:2.4em;font-size:14px">' + (i + 1) + '</button>'; }).join('') + '</div>';
+      if (ph) h += '<div style="text-align:center;margin-top:6px">' + delBtn('ph:' + pi, 'この写真を削除') + '</div>';
       if (ph) h += '<div class="rs-last" style="white-space:normal;text-align:center;margin-top:4px">' + esc(ph.name) + '（' + esc(ph.date) + '）<br>' + esc(ph.folder) + (P.count > P.photos.length ? '／ほか ' + (P.count - P.photos.length) + '枚' : '') + '</div>';
       h += '<div style="margin-top:10px;border:2px dashed #c9d1df;border-radius:10px;padding:8px"><b style="font-size:13px;color:#002c83">顔写真をアップロード</b><p class="rs-last" style="white-space:normal;margin:4px 0">DMS登録用 顔写真のフォルダに「<b>' + esc(fname(r.name, r.yomi)) + '</b>」の名前で保存します（2枚以上は後ろに番号）。姓と名の間はスペースで区切ってください（例：城石 光英 シロイシ ミツヒデ）。DMS提出者リストの格納日も入ります。</p><input type="file" id="rsPf" accept="image/*" multiple style="font-size:13px;max-width:100%"><button class="rs-btn main" type="button" id="rsPu" style="margin-top:6px">アップロード</button>' + (P ? ' <a class="rs-last" href="' + esc(P.folderUrl) + '" target="_blank" rel="noopener">フォルダを開く</a>' : '') + '</div>';
       h += '</div><div class="rs-fm">';
@@ -165,7 +166,7 @@
             '<label>運転者コメント<textarea class="vdc" data-k="' + k + '" rows="2">' + esc(v.dc || '') + '</textarea></label>' +
             '<label>添乗指導者コメント<textarea class="vic" data-k="' + k + '" rows="2">' + esc(v.ic || '') + '</textarea></label></div>';
         });
-        h += '<div style="margin-top:6px;display:flex;justify-content:flex-end"><button class="rs-btn main" type="button" data-tjsave="' + i + '"' + (X && X.visits ? '' : ' disabled') + '>この記録を保存</button></div></div>';
+        h += '<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' + delBtn('tj:' + i, 'この記録を削除') + '<button class="rs-btn main" type="button" data-tjsave="' + i + '"' + (X && X.visits ? '' : ' disabled') + '>この記録を保存</button></div></div>';
         if (x.file && !X) setTimeout(function () { loadTjx(x); }, 0);
       });
       h += '<div style="margin:8px 0"><button class="rs-btn" type="button" id="rsTjAdd">＋ 原本PDFから添乗記録を追加</button> <span class="rs-last">（スキャンしたPDFを選ぶと、記録のExcel・原本・確認リストを作ります）</span></div>';
@@ -268,8 +269,31 @@
         fr.readAsDataURL(f);
       });
     }
+    /* 削除ボタン：押すと「本当に削除しますか？」が出て、「削除する」でだけ消す（12/18） */
+    function delBtn(key, label) { return '<button class="rs-btn" type="button" data-del="' + key + '" style="color:#c8102e;border-color:#e8a0a8">🗑 ' + label + '</button>'; }
+    function doDel(key) {
+      var by = ((document.getElementById('rsBy') || {}).value || '').trim();
+      if (!by) { save('x', {}, '').catch(function () {}); return; }
+      var k = key.split(':'), i = Number(k[1]), r = st.data.rows.filter(function (y) { return y.row === st.sel; })[0];
+      busy(true); st.err = ''; st.msg = '';
+      if (k[0] === 'tj') {
+        var x = st.tj.mine[i];
+        api('rosterApiTenjoDelete', [{ row: x.row, expect: x.name, who: st.tj.who }, by]).then(function (t) { busy(false); t.who = st.tj.who; st.tj = t; st.tjx = {}; st.msg = '添乗記録を1件削除しました（Excelと原本は「_置き換え前」フォルダに移しました）。'; load(); }, function (e) { busy(false); st.err = '削除できませんでした：' + e.message; draw(); });
+      } else {
+        var ph = st.person.photos[i];
+        api('rosterApiPhotoDelete', [r.row, r.name, ph.id, by]).then(function (p) { busy(false); st.person = p; PC[r.row] = Promise.resolve(p); st.pi = 0; st.msg = '顔写真を削除しました（ドライブのゴミ箱に移しました。30日間は戻せます）。'; load(); }, function (e) { busy(false); st.err = '削除できませんでした：' + e.message; draw(); });
+      }
+    }
     function bindModal() {
       var ov = document.getElementById('rsOv'); if (!ov) return;
+      ov.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () {
+        var key = b.dataset.del, sp = document.createElement('span');
+        sp.style.cssText = 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fdecee;border:1px solid #f0b4bb;border-radius:8px;padding:4px 8px';
+        sp.innerHTML = '<b style="color:#c8102e;font-size:13px">本当に削除しますか？' + (key.indexOf('tj') === 0 ? '（確認リストの行と記録のExcelを消します）' : '') + '</b><button class="rs-btn" type="button" data-cfok="1" style="background:#c8102e;color:#fff;border-color:#c8102e">削除する</button><button class="rs-btn" type="button" data-cfno="1">やめる</button>';
+        b.parentNode.replaceChild(sp, b);
+        sp.querySelector('[data-cfno]').onclick = function () { sp.parentNode.replaceChild(b, sp); };
+        sp.querySelector('[data-cfok]').onclick = function () { doDel(key); };
+      }; });
       /* 時間（開始〜終了）と正味指導時間を自動でそろえる（12/18） */
       ov.addEventListener('change', function (ev) { tmSync(ev.target, ov); });
       ov.querySelectorAll('[data-tjsave]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.tjsave); saveTjx(i, ov.querySelector('[data-tj="' + i + '"]')); }; });
