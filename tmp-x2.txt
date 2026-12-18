@@ -22,8 +22,6 @@ function rosterApiTenjoXlsxSave(t, row, expect, b64, by) {
     const nf = DriveApp.getFolderById(TENJO_TOOL.REC_FOLDER).createFile(Utilities.newBlob(Utilities.base64Decode(String(b64 || '')), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', old.getName()));
     const lab = (String(o.sh.getRange(o.r, 7).getFormula()).match(/,\s*"([^"]*)"\)\s*$/) || [, '開く'])[1];
     o.sh.getRange(o.r, 7).setFormula('=HYPERLINK("https://drive.google.com/file/d/' + nf.getId() + '/view","' + lab + '")');
-    const nc = o.sh.getRange(o.r, 11), ov = String(nc.getValue() || '');
-    nc.setValue((ov ? ov + '／' : '') + '時間・コメントを修正（' + by + ' ' + rosterNow_() + '）');
     try { old.moveTo(tenjoOldFolder_()); } catch (e) {}
     SpreadsheetApp.flush();
     return { id: nf.getId() };
