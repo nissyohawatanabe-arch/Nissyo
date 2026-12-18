@@ -978,6 +978,34 @@ var TJX = (function () {
       var tot = 0, cnt = 0;
       Object.keys(cells.scores).forEach(function (r) { var v = Number(cells.scores[r]) || 0; FIVE_COLS.forEach(function (c, i) { xml = setCell(xml, c + r, i + 1 === v ? FIVE_FILL[i] : FIVE_OPEN[i]); }); if (v) { tot += v; cnt++; } });
       xml = setCell(xml, 'J55', cnt ? '合計 ' + tot + '点（' + cnt + '項目・平均 ' + (tot / cnt).toFixed(1) + '）' : '');
+      /* 選んだ欄を目立たせる：黄色の塗りつぶし＋赤の太字（12/18） */
+      try {
+        var stp = 'xl/styles.xml', sx = await z.file(stp).async('string');
+        var HFONT = '<font><b/><name val="ＭＳ Ｐゴシック"/><color rgb="FFC8102E"/><sz val="13"/></font>';
+        var HFILL = '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE066"/><bgColor indexed="64"/></patternFill></fill>';
+        var addTo = function (tag, item) {
+          var m = sx.match(new RegExp('<' + tag + 's([^>]*)>([\\s\\S]*?)</' + tag + 's>'));
+          var list = m[2].match(new RegExp('<' + tag + '(?:\\s[^>]*)?(?:/>|>[\\s\\S]*?</' + tag + '>)', 'g')) || [];
+          var at = list.indexOf(item); if (at >= 0) return at;
+          list.push(item);
+          sx = sx.replace(m[0], '<' + tag + 's' + m[1].replace(/count="\d+"/, 'count="' + list.length + '"') + '>' + list.join('') + '</' + tag + 's>');
+          return list.length - 1;
+        };
+        var fid = addTo('font', HFONT), flid = addTo('fill', HFILL);
+        var xm = sx.match(/<cellXfs([^>]*)>([\s\S]*?)<\/cellXfs>/), xfs = xm[2].match(/<xf\s[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g);
+        var isHi = function (i) { var x = xfs[i] || ''; return x.indexOf('fontId="' + fid + '"') >= 0 && x.indexOf('fillId="' + flid + '"') >= 0; };
+        var cntS = {};
+        Object.keys(cells.scores).forEach(function (r) { FIVE_COLS.forEach(function (c) { var m = xml.match(new RegExp('<c r="' + c + r + '" s="(\\d+)"')); if (m && !isHi(Number(m[1]))) cntS[m[1]] = (cntS[m[1]] || 0) + 1; }); });
+        var base = Object.keys(cntS).sort(function (a, b) { return cntS[b] - cntS[a]; })[0];
+        if (base !== undefined) {
+          var hx = xfs[Number(base)].replace(/fontId="\d+"/, 'fontId="' + fid + '"').replace(/fillId="\d+"/, 'fillId="' + flid + '"');
+          if (hx.indexOf('applyFont=') < 0) hx = hx.replace('<xf ', '<xf applyFont="1" '); else hx = hx.replace(/applyFont="\d"/, 'applyFont="1"');
+          if (hx.indexOf('applyFill=') < 0) hx = hx.replace('<xf ', '<xf applyFill="1" '); else hx = hx.replace(/applyFill="\d"/, 'applyFill="1"');
+          var hi = xfs.indexOf(hx); if (hi < 0) { xfs.push(hx); hi = xfs.length - 1; sx = sx.replace(xm[0], '<cellXfs' + xm[1].replace(/count="\d+"/, 'count="' + xfs.length + '"') + '>' + xfs.join('') + '</cellXfs>'); }
+          Object.keys(cells.scores).forEach(function (r) { var v = Number(cells.scores[r]) || 0; FIVE_COLS.forEach(function (c, i) { xml = xml.replace(new RegExp('(<c r="' + c + r + '") s="\\d+"'), '$1 s="' + (i + 1 === v ? hi : base) + '"'); }); });
+          z.file(stp, sx);
+        }
+      } catch (x) {}
     }
     z.file(path, xml);
     return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
