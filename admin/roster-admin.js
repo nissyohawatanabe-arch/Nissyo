@@ -145,7 +145,7 @@
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:2 1 10em">添乗指導者<input class="ts" value="' + esc(x.sup) + '"></label><label style="flex:3 1 12em">訂正箇所<input class="tx" value="' + esc(x.fix) + '" placeholder="例：運転者氏名"></label></div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 8em">確認状況<select class="tst" style="display:block;width:100%;font-size:15px;padding:6px;border:2px solid #d9dfea;border-radius:8px">' + opt(T.statuses, x.status) + '</select></label><label style="flex:1 1 8em">対応した人<select class="tt" style="display:block;width:100%;font-size:15px;padding:6px;border:2px solid #d9dfea;border-radius:8px"><option value=""></option>' + opt(T.tanto, x.tanto) + '</select></label></div>' +
           '<label>訂正内容・備考<textarea class="tn" rows="2">' + esc(x.note) + '</textarea></label>' +
-          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (x.file ? '<a href="' + esc(x.file) + '" target="_blank" rel="noopener">記録（Excel）</a>' : '') + (x.pdf ? '<button class="rs-btn" type="button" data-tjpdf="' + i + '">原本（PDF）を見る</button>' : '<span class="rs-last">原本なし</span>') + '<button class="rs-btn main" type="button" data-tjsave="' + i + '" style="margin-left:auto">この記録を保存</button></div></div>';
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (x.file ? '<a href="' + esc(x.file) + '" target="_blank" rel="noopener">記録（Excel）</a>' : '') + (x.pdf ? '<button class="rs-btn" type="button" data-tjpdf="' + i + '">原本（PDF）を見る</button>' : '<span class="rs-last">原本なし</span>') + (x.file && x.pdf ? '<button class="rs-btn" type="button" data-tjedit="' + i + '">○×・コメントを直す</button>' : '') + '<button class="rs-btn main" type="button" data-tjsave="' + i + '" style="margin-left:auto">この記録を保存</button></div></div>';
       });
       if (T.loose.length) h += '<div style="margin-top:6px;font-size:13px"><b>名前がちがう記録をつなぐ</b> <span class="rs-last">（確認リストの名前が名字だけ・別の書き方になっている記録）</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><select id="rsTjL" style="flex:1 1 14em;font-size:15px;padding:5px;border:2px solid #d9dfea;border-radius:8px"><option value="">選んでください</option>' + T.loose.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + '（' + esc(l.date || '') + '）</option>'; }).join('') + '</select><button class="rs-btn" type="button" id="rsTjLink">' + esc(r.name) + ' さんの記録にする</button></div></div>';
       return h + '</div>';
@@ -183,6 +183,13 @@
       ov.querySelectorAll('[data-tjsave]').forEach(function (b) { b.onclick = function () {
         var i = Number(b.dataset.tjsave), x = st.tj.mine[i], c = ov.querySelector('[data-tj="' + i + '"]'), v = function (k) { return c.querySelector(k).value; };
         tjSave('save', { row: x.row, expect: x.name, name: x.name, who: st.tj.who, kai: v('.tk'), date: v('.td'), form: v('.tf'), sup: v('.ts'), fix: v('.tx'), status: v('.tst'), tanto: v('.tt'), note: v('.tn') }, '添乗記録を保存しました。', st.tj.who);
+      }; });
+      ov.querySelectorAll('[data-tjedit]').forEach(function (b) { b.onclick = function () {
+        var x = st.tj.mine[Number(b.dataset.tjedit)];
+        try { sessionStorage.setItem('tjAutoEdit', x.name); } catch (e) {}
+        var tb = document.querySelector('#tabs input[name=tab][value=tenjo]');
+        var f = tb && tb.form; if (!f) { st.err = '添乗記録タブが見つかりませんでした'; draw(); return; }
+        var btn = f.querySelector('button'); if (btn) btn.click(); else f.submit();
       }; });
       ov.querySelectorAll('[data-tjpdf]').forEach(function (b) { b.onclick = function () {
         var x = st.tj.mine[Number(b.dataset.tjpdf)], w = window.open('', '_blank');

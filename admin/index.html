@@ -236,7 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=1"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
-<script src="roster-admin.js?v=24"></script>
+<script src="roster-admin.js?v=25"></script>
 <script src="badges.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
@@ -666,6 +666,8 @@ if (D.login) {
   })();
   if (window.ssdFaxBadge) window.ssdFaxBadge();
   if (window.admBadges) window.admBadges(D);
+  /* 在籍者の詳細から「○×・コメントを直す」で来たときは、その人の編集画面を開く（12/18） */
+  if (D.tab === 'tenjo') { try { var tjAN = sessionStorage.getItem('tjAutoEdit'); if (tjAN) { sessionStorage.removeItem('tjAutoEdit'); setTimeout(function () { var b = Array.prototype.filter.call(document.querySelectorAll('.tjedit'), function (x) { return x.getAttribute('data-name') === tjAN; })[0]; if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } else alert(tjAN + ' さんの記録の編集ボタンが見つかりませんでした（Excelか原本PDFがつながっていない可能性があります）'); }, 400); } } catch (x) {} }
 
   if (D.tab === 'runlog') {
     const R = (D.runlog && D.runlog.rows) || [];
