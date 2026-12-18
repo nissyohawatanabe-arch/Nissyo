@@ -151,6 +151,7 @@
           '<label>訂正内容・備考<textarea class="tn" rows="2">' + esc(x.note) + '</textarea></label>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (x.file ? '<a href="' + esc(x.file) + '" target="_blank" rel="noopener">記録（Excel）</a>' : '') + (x.pdf ? '<button class="rs-btn" type="button" data-tjpdf="' + i + '">原本（PDF）を見る</button>' : '<span class="rs-last">原本なし</span>') + (x.file && x.pdf ? '<button class="rs-btn" type="button" data-tjedit="' + i + '">○×・コメントを直す</button>' : '') + '<button class="rs-btn main" type="button" data-tjsave="' + i + '" style="margin-left:auto">この記録を保存</button></div></div>';
       });
+      h += '<div style="margin:8px 0"><button class="rs-btn" type="button" id="rsTjAdd">＋ 原本PDFから添乗記録を追加</button> <span class="rs-last">（スキャンしたPDFを選ぶと、記録のExcel・原本・確認リストを作ります）</span></div>';
       if (T.loose.length) h += '<div style="margin-top:6px;font-size:13px"><b>名前がちがう記録をつなぐ</b> <span class="rs-last">（確認リストの名前が名字だけ・別の書き方になっている記録）</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><select id="rsTjL" style="flex:1 1 14em;font-size:15px;padding:5px;border:2px solid #d9dfea;border-radius:8px"><option value="">選んでください</option>' + T.loose.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + '（' + esc(l.date || '') + '）</option>'; }).join('') + '</select><button class="rs-btn" type="button" id="rsTjLink">' + esc(r.name) + ' さんの記録にする</button></div></div>';
       return h + '</div>';
     }
@@ -205,6 +206,10 @@
           b.disabled = false; b.textContent = '原本（PDF）を見る';
         }, function (e) { if (w) w.close(); b.disabled = false; b.textContent = '原本（PDF）を見る'; st.err = e.message; draw(); });
       }; });
+      var ad = document.getElementById('rsTjAdd'); if (ad) ad.onclick = function () {
+        if (!window.tjAddFor) { st.err = '追加の画面を開けませんでした。ページを開き直してください'; draw(); return; }
+        var who = st.tj.who; st.sel = 0; st.person = null; draw(); window.tjAddFor(who);
+      };
       var lk = document.getElementById('rsTjLink'); if (lk) lk.onclick = function () {
         var sel = document.getElementById('rsTjL').value; if (sel === '') { st.err = 'つなぐ記録を選んでください'; draw(); return; }
         var l = st.tj.loose[Number(sel)];
