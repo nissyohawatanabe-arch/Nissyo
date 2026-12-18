@@ -28,7 +28,7 @@
   window.ssdAdmin = function (D, root) {
     var arm = 0;
     root.innerHTML =
-      '<section class="card"><h2 id="sfTtl">出庫のFAX対応依頼（未対応）</h2><p class="meta">ドライバーが「FAX対応依頼」で出庫を記録し、まだ「対応済」になっていないものです。FAXを送ったら「対応済にする」を押してください（2回押しで確定）。</p><div id="sfList"><p class="meta">読み込んでいます…</p></div>' +
+      '<section class="card"><h2 id="sfTtl">出庫のFAX対応依頼（未対応）</h2><p class="meta">ドライバーが「FAX対応依頼」で出庫を記録し、まだ「対応済」になっていないものです。「PDF」でFAX用紙を確認・保存できます。FAXを送ったら「対応済にする」を押してください（2回押しで確定）。</p><div id="sfList"><p class="meta">読み込んでいます…</p></div>' +
       '<div class="links" style="margin-top:10px"><button class="btn sub small" type="button" id="sfRe">↻ 最新にする</button><a class="btn sub small" href="' + SSD_URL + '" target="_blank" rel="noopener">SSD管理を別の画面で開く</a></div></section>' +
       '<section class="card"><h2>SSD管理（入出庫の画面）</h2><p class="meta">ドライバー側と同じ画面です。ここから入出庫の記録・在庫の確認・FAX用紙のPDFもできます。</p>' +
       '<iframe id="sfFrame" src="' + SSD_URL + '" title="SSD管理" style="width:100%;height:85vh;min-height:600px;border:1px solid #d9dfea;border-radius:12px;background:#f2f4f8"></iframe></section>';
@@ -42,8 +42,17 @@
       list.innerHTML = '<div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#e8ecf5"><th style="padding:6px;text-align:left">出庫日</th><th style="padding:6px;text-align:left">拠点</th><th style="padding:6px;text-align:left">本数・内訳</th><th style="padding:6px;text-align:left">発送先</th><th style="padding:6px;text-align:left">記入者</th><th style="padding:6px"></th></tr></thead><tbody>' +
         un.map(function (x) {
           return '<tr style="border-top:1px solid #d9dfea"><td style="padding:6px;white-space:nowrap">' + esc(x.d) + '</td><td style="padding:6px;white-space:nowrap"><b>' + esc(x.loc) + '</b></td><td style="padding:6px">' + esc(x.a) + '本' + (x.det ? '<br><small>' + esc(x.det) + (x.st ? '（' + esc(x.st) + '）' : '') + '</small>' : '') + '</td><td style="padding:6px">' + esc(x.p) + (x.pd ? '<br><small>' + esc(x.pd) + '</small>' : '') + '</td><td style="padding:6px">' + esc(x.s || '―') + '</td>' +
-            '<td style="padding:6px;white-space:nowrap"><button class="btn small" type="button" data-row="' + x.row + '">' + (arm === x.row ? '本当に対応済にする' : '対応済にする') + '</button></td></tr>';
+            '<td style="padding:6px;white-space:nowrap"><button class="btn sub small" type="button" data-pdf="' + x.row + '" style="margin-right:6px">PDF</button><button class="btn small" type="button" data-row="' + x.row + '">' + (arm === x.row ? '本当に対応済にする' : '対応済にする') + '</button></td></tr>';
         }).join('') + '</tbody></table></div><p class="meta">最新：' + esc(o.now) + '</p>';
+      list.querySelectorAll('button[data-pdf]').forEach(function (b) {
+        b.onclick = function () {
+          var row = +b.dataset.pdf, x = un.filter(function (y) { return y.row === row; })[0]; if (!x) return;
+          b.disabled = true; b.textContent = '作成中…';
+          api('apiFaxPdf', [JSON.stringify({ row: x.row, rows: x.rows })])
+            .then(function (p) { b.disabled = false; b.textContent = 'PDF'; showPdf(x, p); })
+            .catch(function (e) { b.disabled = false; b.textContent = 'PDF'; alert('FAX用紙を作れませんでした：' + e.message); });
+        };
+      });
       list.querySelectorAll('button[data-row]').forEach(function (b) {
         b.onclick = function () {
           var row = +b.dataset.row, x = un.filter(function (y) { return y.row === row; })[0]; if (!x) return;
@@ -54,6 +63,24 @@
             .catch(function (e) { b.disabled = false; b.textContent = '対応済にする'; alert('保存できませんでした：' + e.message); });
         };
       });
+    }
+    // FAX用紙をSSD管理と同じように画面の上に表示（PDFを保存・閉じる）
+    function showPdf(x, p) {
+      var bin = atob(p.b64), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+      var ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+      ov.innerHTML = '<div style="background:#fff;border-radius:12px;width:min(900px,100%);height:min(92vh,1200px);display:flex;flex-direction:column;overflow:hidden">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #d9dfea"><b style="flex:1;min-width:160px">FAX用紙（' + esc(x.loc) + '　' + esc(String(x.d).slice(5)) + ' 持ち込み）</b>' +
+        '<a class="btn small" id="pvSave" target="_blank" rel="noopener">PDFを保存</a><button class="btn sub small" type="button" id="pvClose">閉じる</button></div>' +
+        '<iframe title="FAX用紙" style="flex:1;width:100%;border:0;background:#f2f4f8"></iframe></div>';
+      var a = ov.querySelector('#pvSave'); a.href = url; a.download = p.name || 'FAX用紙.pdf';
+      ov.querySelector('iframe').srcdoc = p.html || '';
+      function close() { URL.revokeObjectURL(url); ov.remove(); }
+      ov.querySelector('#pvClose').onclick = close;
+      ov.onclick = function (e) { if (e.target === ov) close(); };
+      document.body.appendChild(ov);
     }
     function load(fresh) {
       list.innerHTML = '<p class="meta">読み込んでいます…</p>';
