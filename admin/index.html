@@ -1179,7 +1179,7 @@ var TJCORE = (function () {
 
   document.addEventListener('click', function (ev) {
     var t = ev.target;
-    if (t.classList && t.classList.contains('tjedit')) { if (!S.busy) { S.full = ''; openEdit(t.getAttribute('data-name')); } return; }
+    if (t.classList && t.classList.contains('tjedit')) { if (!S.busy) { S.full = ''; S.addFor = ''; openEdit(t.getAttribute('data-name')); } return; }
     if (t.classList && t.classList.contains('vpdf')) { ev.preventDefault(); openOrig(); return; }
     if (t.classList && t.classList.contains('v-save')) { saveFive(t); return; }
     if (t.classList && t.classList.contains('tjok')) {
@@ -1265,7 +1265,7 @@ var TJCORE = (function () {
     });
     setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
   };
-  window.tjOpenEdit = function (name, full) { if (!S.busy) { S.full = full || ''; openEdit(name); } };
+  window.tjOpenEdit = function (name, full) { if (!S.busy) { S.addFor = ''; S.full = full || ''; openEdit(name); } };
   function openEdit(name) {
     openTool(function () {
       var q = document.getElementById('tjq'); if (q) q.outerHTML = '<div class="tjeditbar" id="tjeditbar"><b>✏️ ' + e(name) + ' さんの記録を編集</b>　原本の画像を見ながら直して保存すると、Excelと確認リストを書き換えます（直す前のファイルは「_置き換え前」フォルダに残ります）。</div>';
