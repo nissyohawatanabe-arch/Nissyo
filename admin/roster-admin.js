@@ -51,7 +51,7 @@
     function by() { try { return localStorage.getItem('mzBy') || ''; } catch (e) { return ''; } }
     function api(fn, args) { return window.__api({ api: fn, args: [D.token].concat(args || []) }).then(function (r) { if (r && r.ok) return r.result; throw new Error((r && r.error) || '通信に失敗しました'); }); }
     function busy(on) { var b = document.getElementById('adbusy'); if (b) b.hidden = !on; }
-    function load() { busy(true); api('rosterApiData', []).then(function (d) { busy(false); st.data = d; draw(); }, function (e) { busy(false); st.err = e.message; draw(); }); }
+    function load() { busy(true); api('rosterApiData', []).then(function (d) { busy(false); st.data = d; try { window.RS_NAMES = d.rows.filter(function (r) { return r.active; }).map(function (r) { return r.name; }); } catch (x) {} draw(); }, function (e) { busy(false); st.err = e.message; draw(); }); }
     function save(op, p, ok) {
       var name = (document.getElementById('rsBy') || {}).value || by();
       if (!String(name).trim()) {

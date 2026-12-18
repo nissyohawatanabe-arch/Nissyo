@@ -236,7 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=1"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
-<script src="roster-admin.js?v=29"></script>
+<script src="roster-admin.js?v=30"></script>
 <script src="badges.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
@@ -1137,7 +1137,8 @@ var TJCORE = (function () {
       return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
     }).then(function (pdf) {
       S.pages = pdf.numPages;
-      var dl = '<datalist id="tjnames">' + S.names.map(function (n) { return '<option value="' + e(n) + '">'; }).join('') + '</datalist>' +
+      var seen = {}, allNames = S.names.concat(window.RS_NAMES || []).filter(function (n) { var k = nz(n).replace(/\s/g, ''); if (!k || seen[k]) return false; seen[k] = 1; return true; }); // 在籍者の名前も候補に（12/18）
+      var dl = '<datalist id="tjnames">' + allNames.map(function (n) { return '<option value="' + e(n) + '">'; }).join('') + '</datalist>' +
         '<datalist id="tjsups">' + SUPS.map(function (n) { return '<option value="' + e(n) + '">'; }).join('') + '</datalist>';
       var h = dl;
       for (var i = 0; i < pdf.numPages; i++) h += pageForm(i);
@@ -1455,6 +1456,7 @@ var TJCORE = (function () {
   }
 
   var PLAN = null;
+  function inRoster(n) { var k = nz(n).replace(/\s/g, ''); return (window.RS_NAMES || []).some(function (x) { return nz(x).replace(/\s/g, '') === k; }); }
   function check() {
     var list = [], errs = [];
     document.querySelectorAll('.tjpg').forEach(function (pg, i) {
@@ -1479,9 +1481,9 @@ var TJCORE = (function () {
     if (bad5.length) { out.innerHTML = '<div class="err">5段階の記録は、まだ記録がない人に1枚だけ追加できます（' + bad5.map(function (p) { return e(p.name); }).join('、') + '）。すでに記録がある人の5段階は、その人の「詳細」→「○×・コメントを直す」から直してください。</div>'; return; }
     out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul>' + PLAN.map(function (p) {
       return '<li><b>' + e(p.name) + '</b>：' + p.news.map(function (r) { return (r.page + 1) + '枚目'; }).join('・') + ' を' +
-        (p.exists ? '<span class="ex">確認リストにある記録に追加（1つにまとめます）</span>' : '<span class="nw">新しい人として追加</span>') +
+        (p.exists ? '<span class="ex">確認リストにある記録に追加（1つにまとめます）</span>' : inRoster(p.name) ? '<span class="nw">確認リストに新しく追加（在籍者の ' + e(p.name) + ' さんとつながります）</span>' : '<span class="nw">新しい人として追加</span>') +
         (p.news.some(function (r) { return r.fix.length; }) ? ' <span class="ftag">訂正あり</span>' : '') + '</li>';
-    }).join('') + '</ul>' + (PLAN.some(function (p) { return !p.exists && !/\s/.test(p.name); }) ? '<div class="warn">名前が苗字だけの人がいます。フルネームがわかる場合は直してから保存してください。</div>' : '') +
+    }).join('') + '</ul>' + (PLAN.some(function (p) { return !p.exists && !inRoster(p.name) && !/\s/.test(p.name); }) ? '<div class="warn">名前が苗字だけの人がいます。フルネームがわかる場合は直してから保存してください。</div>' : '') +
       '<button type="button" class="btn navy" id="tjgo">この内容で保存</button> <span class="tjst" id="tjst2"></span></div>';
     document.getElementById('tjgo').onclick = save;
   }
