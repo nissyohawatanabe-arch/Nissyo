@@ -978,11 +978,11 @@ var TJX = (function () {
       var tot = 0, cnt = 0;
       Object.keys(cells.scores).forEach(function (r) { var v = Number(cells.scores[r]) || 0; FIVE_COLS.forEach(function (c, i) { xml = setCell(xml, c + r, i + 1 === v ? FIVE_FILL[i] : FIVE_OPEN[i]); }); if (v) { tot += v; cnt++; } });
       xml = setCell(xml, 'J55', cnt ? '合計 ' + tot + '点（' + cnt + '項目・平均 ' + (tot / cnt).toFixed(1) + '）' : '');
-      /* 選んだ欄を目立たせる：黄色の塗りつぶし＋赤の太字（12/18） */
+      /* 選んだ欄を黒の太字にする（12/18） */
       try {
         var stp = 'xl/styles.xml', sx = await z.file(stp).async('string');
-        var HFONT = '<font><b/><name val="ＭＳ Ｐゴシック"/><color rgb="FFC8102E"/><sz val="13"/></font>';
-        var HFILL = '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE066"/><bgColor indexed="64"/></patternFill></fill>';
+        var HFONT = '<font><b/><name val="ＭＳ Ｐゴシック"/><color rgb="FF000000"/><sz val="13"/></font>'; // 黒の太字だけ（12/18 目立たせすぎない）
+        var HFILL = '<fill><patternFill patternType="none"/></fill>';
         var addTo = function (tag, item) {
           var m = sx.match(new RegExp('<' + tag + 's([^>]*)>([\\s\\S]*?)</' + tag + 's>'));
           var list = m[2].match(new RegExp('<' + tag + '(?:\\s[^>]*)?(?:/>|>[\\s\\S]*?</' + tag + '>)', 'g')) || [];
@@ -1326,7 +1326,7 @@ var TJCORE = (function () {
     S.five = { name: name, ex: ex };
     var h = '<div class="tjfive">' +
       '<div class="t5">✏️ ' + e(name) + ' さんの記録を編集（5段階）</div>' +
-      '<div class="note5">原本を見ながら入力してください。評価は①不適切 ②やや不適切 ③おおむね適切 ④適切 ⑤きわめて適切。選んだ点はExcelで黒丸の数字（❶〜❺）になり、小計の欄に合計点が入ります。</div>' +
+      '<div class="note5">原本を見ながら入力してください。評価は①不適切 ②やや不適切 ③おおむね適切 ④適切 ⑤きわめて適切。選んだ点はExcelで黒の太字の黒丸数字（❶〜❺）になり、小計の欄に合計点が入ります。</div>' +
       '<div class="ff"><label>運転者氏名<input class="v-name" value="' + e(keepName(v.name, name)) + '"></label>' +
       '<label>使用車種<input class="v-car" value="' + e(v.car) + '"></label>' +
       '<label>添乗指導者<input class="v-sup" value="' + e(v.sup) + '"></label></div>' +
