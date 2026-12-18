@@ -182,6 +182,7 @@
     /* 記録（Excel）の中身を読んで、直せる欄に入れる（12/18） */
     function loadTjx(x) {
       st.tjx = st.tjx || {}; if (st.tjx[x.row]) return; st.tjx[x.row] = { loading: true };
+      if (!window.TJX) { st.tjx[x.row] = { err: '画面が古いままです。ページを再読み込み（Ctrl+Shift+R、スマホはタブを閉じて開き直し）してください' }; setTimeout(draw, 0); return; }
       Promise.all([libs(), api('rosterApiTenjoXlsx', [x.row, x.name])]).then(function (r) {
         var buf = u8(r[1].b64), o = { buf: buf, fileName: r[1].name };
         if (String(x.form).indexOf('5段階') >= 0) {
