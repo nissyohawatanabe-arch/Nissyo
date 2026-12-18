@@ -298,8 +298,20 @@
     });
   }
   /* ---------- 号車配置（拠点・走行状況・移動予定） ---------- */
-  var PLACES = S.ORDER.concat(['FTT', '今里']), STATS = ['走行', '待機', '整備', '故障・修理', '移動', '停止', 'その他'];
-  function short(b) { return b === '神奈川' ? '神奈川' : b; }
+  var PLACES = S.ORDER.concat(['FTT裾野', 'FTT沼津']), STATS = ['走行', '待機', '整備', '故障・修理', '移動', '停止', 'その他'];
+  /* 場所の名前をそろえる（今里＝FTT裾野、沼津＝FTT沼津） */
+  function norm(b) { b = String(b || '').trim(); if (/今里|裾野/.test(b) || b === 'FTT') return 'FTT裾野'; if (/沼津/.test(b)) return 'FTT沼津'; return b; }
+  function short(b) { return norm(b); }
+  /* スケジュールのマスに書かれた「〇〇号車 〇〇→今里」などを読み取る（号車ごとの最後の行き先） */
+  function schedMovesOf(v) {
+    var out = {}, car = '';
+    String(v || '').split(/\n/).forEach(function (line) {
+      var c = line.match(/(\d{3})/); if (c && /^[78]\d\d$/.test(c[1])) car = c[1];
+      var a = line.match(/([^\s→]+)\s*→\s*([^\s→]+)/);
+      if (a && car) { var to = norm(a[2]); if (PLACES.indexOf(to) >= 0) out[car] = { from: norm(a[1]), to: to }; }
+    });
+    return out;
+  }
   function allCars() {
     var c = {}; S.ORDER.forEach(function (b) { carsOf(b).forEach(function (x) { c[x] = 1; }); });
     Object.keys(D.carInfo || {}).forEach(function (x) { c[x] = 1; });
@@ -313,9 +325,12 @@
       var bb = D.bases[b];
       Object.keys(bb.days).forEach(function (d) {
         bb.members.forEach(function (m) {
-          var v = bb.days[d][m.id]; if (!v || S.kind(v) !== '走行' || /同乗/.test(v)) return;
+          var v = bb.days[d][m.id]; if (!v) return;
+          var mv = schedMovesOf(v);
+          Object.keys(mv).forEach(function (c) { var k = d + '|' + c, x = schedIdx[k] = schedIdx[k] || { base: b, sh: {} }; x.move = { from: mv[c].from, to: mv[c].to, how: 'スケジュール', who: m.name, auto: true }; });
+          if (S.kind(v) !== '走行' || /同乗/.test(v)) return;
           var c = S.carOf(b, m, v); if (!c) return;
-          var k = d + '|' + c, x = schedIdx[k] = schedIdx[k] || { base: b, sh: {} }; x.sh[S.SH(S.shiftOf(b, m, v))] = 1;
+          var k = d + '|' + c, x = schedIdx[k] = schedIdx[k] || { base: b, sh: {} }; x.run = 1; x.sh[S.SH(S.shiftOf(b, m, v))] = 1;
         });
       });
     });
@@ -323,23 +338,31 @@
   }
   function homeOf(car) {
     var info = (D.carInfo || {})[car]; if (info && info.home) return info.home;
-    var cnt = {}, ix = schedIndex(); Object.keys(ix).forEach(function (k) { if (k.slice(11) === car) cnt[ix[k].base] = (cnt[ix[k].base] || 0) + 1; });
+    var cnt = {}, ix = schedIndex(); Object.keys(ix).forEach(function (k) { if (k.slice(11) === car && ix[k].run) cnt[ix[k].base] = (cnt[ix[k].base] || 0) + 1; });
     var best = ''; Object.keys(cnt).forEach(function (b) { if (!best || cnt[b] > cnt[best]) best = b; }); return best;
   }
-  function movesOn(car, d) { return (D.moves || []).filter(function (m) { return m.car === car && m.date === d; }); }
+  function movesOn(car, d) { return (D.moves || []).filter(function (m) { return m.car === car && m.date === d; }).map(function (m) { return Object.assign({}, m, { from: norm(m.from), to: norm(m.to) }); }); }
   /* 1台・1か月分の状態（手入力 ＞ 移動予定 ＞ スケジュール ＞ 前日の拠点） */
   function carMonth(car, days) {
     var out = {}, cur = homeOf(car), ix = schedIndex(), mv = (D.moves || []).filter(function (m) { return m.car === car && m.date < days[0]; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-    if (mv.length) cur = mv[mv.length - 1].to || cur;
+    if (mv.length) cur = norm(mv[mv.length - 1].to) || cur;
     days.forEach(function (d) {
       var man = ((D.carDays || {})[d] || {})[car], ms = movesOn(car, d), sc = ix[d + '|' + car], o = { base: cur, st: '', memo: '', auto: true, move: null };
-      if (sc) { o.base = sc.base; o.st = '走行'; o.sh = Object.keys(sc.sh).sort().join('・'); }
+      if (sc && sc.run) { o.base = sc.base; o.st = '走行'; o.sh = Object.keys(sc.sh).sort().join('・'); }
+      if (sc && sc.move) { o.move = sc.move; o.st = '移動'; o.base = sc.move.to; }
       if (ms.length) { o.move = ms[ms.length - 1]; o.st = '移動'; o.base = o.move.to || o.base; }
-      if (man) { if (man.base) o.base = man.base; if (man.st) o.st = man.st; o.memo = man.memo || ''; o.auto = false; }
+      if (man) { if (man.base) o.base = norm(man.base); if (man.st) o.st = man.st; o.memo = man.memo || ''; o.auto = false; }
       if (!o.st) o.st = '待機';
       cur = o.base; out[d] = o;
     });
     return out;
+  }
+  /* 今いる拠点：データの最初の日から今日までたどって、今日の拠点と最後に走った日 */
+  function firstDay() { var m = TODAY; S.ORDER.forEach(function (b) { Object.keys(D.bases[b].days).forEach(function (d) { if (d < m) m = d; }); }); return m; }
+  function nowOf(car) {
+    var ds = [], f = firstDay(); for (var d = f; d <= TODAY; d = S.add(d, 1)) ds.push(d);
+    var mo = carMonth(car, ds), o = mo[TODAY] || {}, ran = ''; ds.forEach(function (d) { if (mo[d].st === '走行') ran = d; });
+    return { base: o.base || '', ran: ran };
   }
   function setCar(car, d, f, v) {
     D.carDays = D.carDays || {}; var x = D.carDays[d] = D.carDays[d] || {}, c = x[car] = x[car] || {};
@@ -358,8 +381,8 @@
         var wd = S.parse(d).getDay(); return '<th class="' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + (d === TODAY ? ' tdy' : '') + '" data-ccol="' + d + '">' + S.md(d).replace('（', '<br>（') + '</th>';
       }).join('') + '</tr></thead><tbody>';
     cars.forEach(function (c) {
-      var mo = carMonth(c, days), info = (D.carInfo || {})[c] || {};
-      h += '<tr><td class="nm" data-crow="' + c + '">' + c + '号車<small>' + esc(info.home ? '所属 ' + info.home : (homeOf(c) ? '主に ' + homeOf(c) : '　')) + '</small></td>' + days.map(function (d) {
+      var mo = carMonth(c, days), now = nowOf(c);
+      h += '<tr><td class="nm" data-crow="' + c + '">' + c + '号車<small>' + (now.base ? '現在：<b style="color:var(--navy)">' + esc(now.base) + '</b>' + (now.ran ? '（' + S.md(now.ran).replace(/（.*/, '') + '走行）' : '') : '　') + '</small></td>' + days.map(function (d) {
         var o = mo[d], k = c + '|' + d, sub = o.move ? (o.move.from || '') + '→' + (o.move.to || '') : (o.sh ? o.sh : '');
         return '<td><button class="cb s-' + o.st + (o.auto ? ' auto' : '') + (sel[k] ? ' sel' : '') + '" data-ck="' + k + '" title="' + esc([o.base, o.st, sub, o.memo].filter(Boolean).join(' ')) + '"><span class="b">' + esc(short(o.base) || '―') + '</span>' + esc(o.st) + (sub ? '<br>' + esc(sub) : '') + (o.memo ? '<br>📝' : '') + '</button></td>';
       }).join('') + '</tr>';
@@ -367,14 +390,14 @@
     h += '</tbody></table></div></section>';
     /* 移動予定 */
     var mv = (D.moves || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.car < b.car ? -1 : 1); });
-    h += '<section class="card"><h2>移動予定</h2><p class="meta">登録すると、その日の号車のマスが「移動」になり、次の日から到着先の拠点に置いた扱いになります。</p>' +
+    h += '<section class="card"><h2>移動予定</h2><p class="meta">登録すると、その日の号車のマスが「移動」になり、次の日から到着先の拠点に置いた扱いになります。スケジュールに「〇〇号車 〇〇→今里（沼津）」のように書かれている移動も自動で読み取ります（今里＝FTT裾野、沼津＝FTT沼津）。</p>' +
       '<div class="mvf"><label>号車<select id="mcar">' + cars.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
       '<label>日付<input type="date" id="mdate" value="' + TODAY + '"></label>' +
       '<label>出発<select id="mfrom"><option value="">（今の拠点）</option>' + PLACES.map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></label>' +
       '<label>到着<select id="mto">' + PLACES.map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></label>' +
       '<label>方法<select id="mhow"><option>自走</option><option>積載車</option><option>配送（ドライバー）</option><option>その他</option></select></label>' +
       '<label>担当<input type="text" id="mwho" placeholder="例：長武"></label>' +
-      '<label style="grid-column:span 2">メモ<input type="text" id="mmemo" placeholder="例：10〜11時 東京→今里"></label>' +
+      '<label style="grid-column:span 2">メモ<input type="text" id="mmemo" placeholder="例：10〜11時 東京→FTT裾野"></label>' +
       '<div><button class="btn" id="mgo">登録する</button></div></div>' +
       (mv.length ? '<div style="overflow-x:auto;margin-top:10px"><table class="tbl"><tr><th>日付</th><th>号車</th><th>出発 → 到着</th><th>方法</th><th>担当</th><th>メモ</th><th></th></tr>' + mv.map(function (m) {
         return '<tr' + (m.date < TODAY ? ' class="pastrow"' : '') + '><td><b>' + S.md(m.date) + '</b></td><td>' + esc(m.car) + '号車</td><td>' + esc(m.from || '―') + ' → ' + esc(m.to) + '</td><td>' + esc(m.how || '') + '</td><td>' + esc(m.who || '') + '</td><td style="text-align:left">' + esc(m.memo || '') + '</td><td><button class="pb del" data-mdel="' + esc(m.id) + '">削除</button></td></tr>';
