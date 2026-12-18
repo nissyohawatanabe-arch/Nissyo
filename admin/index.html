@@ -1101,17 +1101,27 @@ var TJCORE = (function () {
     box.innerHTML = '<div class="tjpanel"><div class="tjphead"><b>スキャンしたPDFから添乗記録を追加</b><button type="button" class="tjx" id="tjclose">閉じる</button></div>' +
       '<p class="tjhelp">① PDFを選ぶ → ② 1枚ずつ、画像を見ながら名前・日付・評価を入力 → ③「保存」で、Excelの記録・原本PDF（同じ人は1つにまとめる）・確認リストの行を自動で作ります。</p>' +
       '<div class="tjq" id="tjq">読み取り済みのスキャンを確認中…</div>' +
-      '<div class="tjor">一覧にないPDFは、ここから選んで手入力もできます：</div><input type="file" id="tjfile" accept="application/pdf"> <span id="tjst" class="tjst">準備中…</span><div id="tjpages"></div><div id="tjfoot"></div></div>';
+      '<div class="tjor">一覧にないPDFは、ここから選んで手入力もできます：</div><input type="file" id="tjfile" accept="application/pdf"> <button type="button" class="btn sub small" id="tjqadd" style="display:none">このPDFを自動読み取りに回す</button> <span id="tjst" class="tjst">準備中…</span><div id="tjpages"></div><div id="tjfoot"></div></div>';
     document.getElementById('tjclose').onclick = function () { if (!S.busy) closed(); };
     document.getElementById('tjfile').disabled = true;
     Promise.all([window.PDFLib ? 0 : Promise.all(LIBS.map(loadScript)), run('tenjoApiInit')]).then(function (r) {
       S.tpl = unb64(r[1].tpl); S.names = r[1].names;
+      S.tpl5 = r[1].tpl5 ? unb64(r[1].tpl5) : null; S.items5 = []; try { if (S.tpl5) S.items5 = TJX.readFive(XLSX, S.tpl5).items; } catch (x) {}
       document.getElementById('tjfile').disabled = false;
       if (typeof after === 'function') { after(); return; }
       loadQueue();
       status('上の一覧から選ぶか、PDFを選んでください');
     }).catch(function (err) { status(err.message, true); });
-    document.getElementById('tjfile').addEventListener('change', function (ev) { var f = ev.target.files[0]; if (f) { S.edit = null; openPdf(f, null, ''); } });
+    document.getElementById('tjfile').addEventListener('change', function (ev) { var f = ev.target.files[0]; if (f) { S.edit = null; S.fileName = f.name; openPdf(f, null, ''); var qb = document.getElementById('tjqadd'); if (qb) qb.style.display = ''; } });
+    document.getElementById('tjqadd').onclick = function () {
+      var qb = this; if (!S.pdfBytes || S.busy) return;
+      qb.disabled = true; qb.textContent = '入れています…';
+      var nm = (S.addFor ? S.addFor + '_' : '') + (S.fileName || '添乗記録.pdf');
+      run('tenjoApiQueueAdd', nm, b64(S.pdfBytes)).then(function () {
+        qb.textContent = '読み取り待ちに入れました';
+        status('「①読み取り待ち」に入れました。毎日16:46ごろに自動で読み取り、読み取りが終わると、ここの「読み取り済みのスキャン」一覧から開けます（×△○の用紙のみ。5段階は下で入力してください）');
+      }, function (err) { qb.disabled = false; qb.textContent = 'このPDFを自動読み取りに回す'; status('入れられませんでした：' + err.message, true); });
+    };
   }
 
   function workerSrc() {
@@ -1153,6 +1163,19 @@ var TJCORE = (function () {
     }).catch(function (err) { status('PDFを開けませんでした：' + err.message, true); });
   }
 
+  function five5Table() {
+    var its = S.items5 || []; if (!its.length) return '';
+    return '<div class="allok"><button type="button" class="t5all" data-v="5">評価をすべて⑤にする</button><button type="button" class="t5all" data-v="0">評価をすべて消す</button></div><table class="tjitems t5tbl"><tbody>' + its.map(function (it, k) {
+      var gh = (k === 0 || its[k - 1].group !== it.group) ? '<tr><th colspan="2" style="text-align:left;background:#eef2f8;padding:4px 8px">' + e(it.group) + '</th></tr>' : '';
+      return gh + '<tr data-r5="' + it.row + '" data-v="0"><td style="padding:4px 8px">' + e(it.label) + '</td><td style="white-space:nowrap">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="t5b" data-n="' + n + '">' + FIVE_OPEN_UI[n - 1] + '</button>'; }).join('') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  }
+  document.addEventListener('change', function (ev) {
+    var t = ev.target; if (!t.name || !/^fm\d+$/.test(t.name)) return;
+    var pg = t.closest('.tjpg'), five = t.value === '5';
+    pg.querySelector('.x3').style.display = five ? 'none' : ''; pg.querySelector('.x5').style.display = five ? '' : 'none';
+    pg.querySelectorAll('.f-nh,.f-nm,.f-th,.f-tm').forEach(function (x) { x.closest('label').style.display = five ? 'none' : ''; });
+  });
   function pageForm(i) {
     var rows = ITEMS.map(function (t, k) {
       return (GROUPS[k] ? '<tr class="grp"><td colspan="3">' + GROUPS[k] + '</td></tr>' : '') +
@@ -1163,6 +1186,7 @@ var TJCORE = (function () {
     return '<div class="tjpg" id="tjp' + i + '"><div class="tjimg"><div class="pno">' + (i + 1) + '枚目</div><img alt="' + (i + 1) + '枚目"><div class="zm">画像をクリックで拡大／縮小</div></div>' +
       '<div class="tjf"><label class="skip"><input type="checkbox" class="f-skip"> このページは登録しない</label><span class="tjocr" aria-live="polite"></span>' +
       (i > 0 ? '<button type="button" class="tjcopy">前のページの名前・日付・車種をコピー</button>' : '') +
+      '<div class="fsel" style="margin:6px 0 8px;font-weight:700">様式：<label style="margin-right:12px"><input type="radio" name="fm' + i + '" value="3" checked> ×△○（3段階）</label><label><input type="radio" name="fm' + i + '" value="5"' + (S.items5 && S.items5.length ? '' : ' disabled') + '> ①〜⑤（5段階）</label></div>' +
       '<div class="g2"><label>運転者氏名<input type="text" class="f-name" list="tjnames" placeholder="一覧から選ぶか入力"></label>' +
       '<label>使用車種<input type="text" class="f-car"></label>' +
       '<label>添乗指導者<input type="text" class="f-sup" list="tjsups"></label>' +
@@ -1171,8 +1195,9 @@ var TJCORE = (function () {
       '<label>正味指導時間<span class="dt"><input type="number" min="0" class="f-nh n2">時間<input type="number" min="0" max="59" class="f-nm n2">分</span></label>' +
       '<label>累計<span class="dt"><input type="number" min="0" class="f-th n2">時間<input type="number" min="0" max="59" class="f-tm n2">分</span></label></div>' +
       '<div class="fx">訂正が必要：<label><input type="checkbox" class="f-fxn"> 運転者氏名</label><label><input type="checkbox" class="f-fxd"> 添乗指導日</label></div>' +
-      '<div class="allok"><button type="button" class="tjall" data-v="○">評価をすべて○にする</button><span class="chg"></span></div>' +
-      '<table class="tjitems"><tbody>' + rows + '</tbody></table>' +
+      '<div class="x3"><div class="allok"><button type="button" class="tjall" data-v="○">評価をすべて○にする</button><span class="chg"></span></div>' +
+      '<table class="tjitems"><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="x5" style="display:none">' + five5Table() + '</div>' +
       '<div class="g2"><label>運転者コメント<textarea class="f-dc" rows="3"></textarea></label><label>添乗指導者コメント<textarea class="f-ic" rows="3"></textarea></label>' +
       '<label>合否判定（部門長）<input type="text" class="f-boss"></label><label>合否判定（添乗指導者）<input type="text" class="f-sign"></label></div></div></div>';
   }
@@ -1292,7 +1317,7 @@ var TJCORE = (function () {
     var b = ev.target.closest && ev.target.closest('.t5b');
     if (b) { var tr = b.closest('tr'), n = Number(b.dataset.n), now = Number(tr.dataset.v) === n ? 0 : n; tr.dataset.v = now; tr.querySelectorAll('.t5b').forEach(function (x) { x.classList.toggle('on', Number(x.dataset.n) === now); }); return; }
     var a = ev.target.closest && ev.target.closest('.t5all');
-    if (a) { var v = Number(a.dataset.v); document.querySelectorAll('.t5tbl tr[data-r5]').forEach(function (tr) { tr.dataset.v = v; tr.querySelectorAll('.t5b').forEach(function (x) { x.classList.toggle('on', Number(x.dataset.n) === v); }); }); }
+    if (a) { var v = Number(a.dataset.v), scope = a.closest('.tjpg, .tjfive') || document; scope.querySelectorAll('.t5tbl tr[data-r5]').forEach(function (tr) { tr.dataset.v = v; tr.querySelectorAll('.t5b').forEach(function (x) { x.classList.toggle('on', Number(x.dataset.n) === v); }); }); }
   });
   function showFiveEdit(name, ex) {
     status('');
@@ -1418,7 +1443,15 @@ var TJCORE = (function () {
     var fix = []; if (q('.f-fxn').checked) fix.push('運転者氏名'); if (q('.f-fxd').checked || nod) fix.push('添乗指導日');
     var err = [];
     if (!name) err.push('運転者氏名'); if (!nod && !d) err.push('添乗指導日（わからなければ「不明」）'); if (!c.AA2) err.push('添乗指導者');
-    return { page: i, name: name, cells: c, fix: fix, err: err };
+    var fm = pg.querySelector('input[name="fm' + i + '"]:checked'), five = null;
+    if (fm && fm.value === '5') {
+      var st = q('.f-st').value, en = q('.f-en').value, mins = '';
+      if (st && en) { var a = st.split(':'), b = en.split(':'), dm = (Number(b[0]) * 60 + Number(b[1])) - (Number(a[0]) * 60 + Number(a[1])); if (dm > 0) mins = '(' + dm + '分)'; }
+      var sc = {}; pg.querySelectorAll('.x5 tr[data-r5]').forEach(function (tr) { sc[tr.dataset.r5] = Number(tr.dataset.v) || 0; });
+      var dd = (!nod && d) ? d.split('-') : null;
+      five = { name: name, car: c.Q2, sup: c.AA2, date: dd ? dd[0] + '年' + Number(dd[1]) + '月' + Number(dd[2]) + '日' : '', time: st ? st + '〜' + (en || '') + mins : '', dc: c.B53, ic: c.O53, boss: c.AC54, sign: c.AF54, scores: sc, iso: dd ? d : '' };
+    }
+    return { page: i, name: name, cells: c, fix: fix, err: err, five: five };
   }
 
   var PLAN = null;
@@ -1434,6 +1467,7 @@ var TJCORE = (function () {
     if (S.edit) {
       var nm0 = list[0].name;
       if (list.some(function (r) { return r.name !== nm0; })) { out.innerHTML = '<div class="err">編集では、全ページの運転者氏名を同じにしてください（別の人の記録が混ざっている場合は、その人の分を「登録しない」にして、あとで追加してください）</div>'; return; }
+      if (list.some(function (r) { return r.five; })) { out.innerHTML = '<div class="err">ここでは5段階を選べません（×△○の記録の編集です）</div>'; return; }
       PLAN = [{ name: nm0, news: list, exists: true, edit: true }];
       out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul><li><b>' + e(nm0) + '</b>：' + list.length + '回分で記録を書き換え' + (keepName(nm0, S.edit.name) !== nz(S.edit.name) ? '（氏名を「' + e(S.edit.name) + '」から変更）' : '') + '</li></ul><button type="button" class="btn navy" id="tjgo">この内容で保存</button> <span class="tjst" id="tjst2"></span></div>';
       document.getElementById('tjgo').onclick = save;
@@ -1441,6 +1475,8 @@ var TJCORE = (function () {
     }
     var by = {}; list.forEach(function (r) { (by[r.name] = by[r.name] || []).push(r); });
     PLAN = Object.keys(by).map(function (n) { var hit = S.names.filter(function (x) { return nz(x) === n; })[0]; return { name: hit || n, news: by[n], exists: !!hit }; });
+    var bad5 = PLAN.filter(function (p) { return p.news.some(function (r) { return r.five; }) && (p.exists || p.news.length > 1 || !p.news.every(function (r) { return r.five; })); });
+    if (bad5.length) { out.innerHTML = '<div class="err">5段階の記録は、まだ記録がない人に1枚だけ追加できます（' + bad5.map(function (p) { return e(p.name); }).join('、') + '）。すでに記録がある人の5段階は、その人の「詳細」→「○×・コメントを直す」から直してください。</div>'; return; }
     out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul>' + PLAN.map(function (p) {
       return '<li><b>' + e(p.name) + '</b>：' + p.news.map(function (r) { return (r.page + 1) + '枚目'; }).join('・') + ' を' +
         (p.exists ? '<span class="ex">確認リストにある記録に追加（1つにまとめます）</span>' : '<span class="nw">新しい人として追加</span>') +
@@ -1477,7 +1513,21 @@ var TJCORE = (function () {
     });
   }
 
+  function saveNewFive(p) {
+    var r = p.news[0], f = r.five;
+    return TJX.buildFive(JSZip, S.tpl5, f).then(function (xlsx) {
+      return PDFLib.PDFDocument.create().then(function (doc) {
+        return PDFLib.PDFDocument.load(S.pdfBytes, { ignoreEncryption: true }).then(function (src) { return doc.copyPages(src, [r.page]); })
+          .then(function (ps) { ps.forEach(function (x) { doc.addPage(x); }); return doc.save(); });
+      }).then(function (pdf) {
+        var iso = f.iso || '日付不明', pre = f.iso ? f.iso + ' ' : '';
+        return run('tenjoApiSave', { name: p.name, row: 0, kai: '1', date: iso, form: '5段階', sup: f.sup, fix: r.fix.join('・'),
+          xlsx: b64(xlsx), xlsxName: pre + '添乗記録 ' + p.name + '.xlsx', pdf: b64(pdf), pdfName: '原本 ' + pre + p.name + '.pdf', pdfLabel: '原本を開く', oldG: '', oldH: '' });
+      });
+    });
+  }
   function savePerson(p, ex) {
+    if (p.news[0] && p.news[0].five) return saveNewFive(p);
     var old = null;
     if (p.edit) {
       var pe = TJCORE.plan(p.name, { visits: [], row: { form: ex.form, fix: '' } }, p.news);
