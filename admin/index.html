@@ -236,7 +236,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="ssd-admin.js?v=2"></script>
 <script src="car-maint.js?v=10"></script>
 <script src="manual-admin.js?v=2"></script>
-<script src="roster-admin.js?v=33"></script>
+<script src="roster-admin.js?v=34"></script>
 <script src="badges.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
@@ -1177,6 +1177,15 @@ var TJCORE = (function () {
     var pg = t.closest('.tjpg'), five = t.value === '5';
     pg.querySelector('.x3').style.display = five ? 'none' : ''; pg.querySelector('.x5').style.display = five ? '' : 'none';
     pg.querySelectorAll('.f-nh,.f-nm,.f-th,.f-tm').forEach(function (x) { x.closest('label').style.display = five ? 'none' : ''; });
+  });
+  /* 時間（開始〜終了）と正味指導時間を自動でそろえる（12/18） */
+  document.addEventListener('change', function (ev) {
+    var t = ev.target, cl = t && t.classList; if (!cl || !(cl.contains('f-st') || cl.contains('f-en') || cl.contains('f-nh') || cl.contains('f-nm'))) return;
+    var pg = t.closest('.tjpg'); if (!pg) return;
+    var q = function (s2) { return pg.querySelector(s2); }, mn = function (v) { var m = String(v || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }, pd = function (n) { return ('0' + n).slice(-2); };
+    var a = mn(q('.f-st').value), b = mn(q('.f-en').value);
+    if ((cl.contains('f-st') || cl.contains('f-en')) && a != null && b != null) { var d = b - a; if (d < 0) d += 1440; q('.f-nh').value = Math.floor(d / 60); q('.f-nm').value = d % 60; }
+    else if (a != null) { var n = (Number(q('.f-nh').value) || 0) * 60 + (Number(q('.f-nm').value) || 0); if (n > 0 && (cl.contains('f-nh') || cl.contains('f-nm') || b == null)) { var e2 = (a + n) % 1440; q('.f-en').value = pd(Math.floor(e2 / 60)) + ':' + pd(e2 % 60); } }
   });
   function pageForm(i) {
     var rows = ITEMS.map(function (t, k) {

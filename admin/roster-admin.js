@@ -196,8 +196,24 @@
           o.kind = 'x3'; o.raw = rd.visits;
           o.visits = rd.visits.map(function (v) { var c = v.cells; return { car: c.Q2, sup: c.AA2, date: c.E5 && c.I5 && c.K5 ? c.E5 + '-' + p2(c.I5) + '-' + p2(c.K5) : '', st: hhmm(c.M5), en: hhmm(c.P5), nh: c.V5, nm: c.Y5, th: c.AC5, tm: c.AG5, dc: c.B53, ic: c.O53 }; });
         }
+        o.visits.forEach(fillTimes);
         st.tjx[x.row] = o; draw();
       }).catch(function (e) { st.tjx[x.row] = { err: '記録を読めませんでした：' + e.message }; draw(); });
+    }
+    function toMin(t) { var m = String(t || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+    function tmSync(el, root) {
+      var c = el && el.className, k = el && el.dataset && el.dataset.k; if (k == null || !/^(vst|ven|vnh|vnm)$/.test(c)) return;
+      var g = function (n) { return root.querySelector('.' + n + '[data-k="' + k + '"]'); };
+      var a = toMin(g('vst').value), b = toMin(g('ven').value);
+      if ((c === 'vst' || c === 'ven') && a != null && b != null) { var d = b - a; if (d < 0) d += 1440; g('vnh').value = Math.floor(d / 60); g('vnm').value = d % 60; }
+      else if ((c === 'vnh' || c === 'vnm') && a != null) { var n = (Number(g('vnh').value) || 0) * 60 + (Number(g('vnm').value) || 0); if (n > 0) { var e2 = (a + n) % 1440; g('ven').value = p2(Math.floor(e2 / 60)) + ':' + p2(e2 % 60); } }
+      else if (c === 'vst' && a != null && b == null) { var n2 = (Number(g('vnh').value) || 0) * 60 + (Number(g('vnm').value) || 0); if (n2 > 0) { var e3 = (a + n2) % 1440; g('ven').value = p2(Math.floor(e3 / 60)) + ':' + p2(e3 % 60); } }
+    }
+    function fillTimes(v) { /* 読み込んだときも、片方だけ入っていればもう片方を入れる */
+      var a = toMin(v.st), b = toMin(v.en), n = (v.nh !== '' && v.nh != null) || (v.nm !== '' && v.nm != null) ? (Number(v.nh) || 0) * 60 + (Number(v.nm) || 0) : null;
+      if (a != null && b != null && n == null) { var d = b - a; if (d < 0) d += 1440; v.nh = String(Math.floor(d / 60)); v.nm = String(d % 60); }
+      else if (a != null && b == null && n) { var e = (a + n) % 1440; v.en = p2(Math.floor(e / 60)) + ':' + p2(e % 60); }
+      return v;
     }
     var TPL3 = null;
     function tpl3() { return TPL3 ? Promise.resolve(TPL3) : api('tenjoApiInit', []).then(function (r) { TPL3 = u8(r.tpl); return TPL3; }); }
@@ -255,6 +271,8 @@
     }
     function bindModal() {
       var ov = document.getElementById('rsOv'); if (!ov) return;
+      /* 時間（開始〜終了）と正味指導時間を自動でそろえる（12/18） */
+      ov.addEventListener('change', function (ev) { tmSync(ev.target, ov); });
       ov.querySelectorAll('[data-tjsave]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.tjsave); saveTjx(i, ov.querySelector('[data-tj="' + i + '"]')); }; });
       ov.querySelectorAll('[data-tjedit]').forEach(function (b) { b.onclick = function () {
         var x = st.tj.mine[Number(b.dataset.tjedit)];
