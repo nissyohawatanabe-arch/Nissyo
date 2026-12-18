@@ -1236,7 +1236,7 @@ var TJCORE = (function () {
     var h = '<div class="tjfive">' +
       '<div class="t5">✏️ ' + e(name) + ' さんの記録を編集（5段階）</div>' +
       '<div class="note5">①〜⑤の評価点はそのまま保持し、下記の項目のみ修正します。評価点の修正が必要な場合はExcelを直接直してください。</div>' +
-      '<div class="ff"><label>運転者氏名<input class="v-name" value="' + e(S.full || (nz(v.name).length < nz(name).length ? name : v.name)) + '"></label>' +
+      '<div class="ff"><label>運転者氏名<input class="v-name" value="' + e(v.name) + '"></label>' +
       '<label>使用車種<input class="v-car" value="' + e(v.car) + '"></label>' +
       '<label>添乗指導者<input class="v-sup" value="' + e(v.sup) + '"></label></div>' +
       '<div class="ff"><label>添乗指導日<input class="v-date" value="' + e(v.date) + '"></label>' +
@@ -1253,6 +1253,8 @@ var TJCORE = (function () {
     if (bar.parentNode) bar.parentNode.insertBefore(hold.firstChild, bar.nextSibling); else box.appendChild(hold.firstChild);
     setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
   }
+  /* 確認リスト（＝在籍者とのつながり）の名前は変えない：在籍者から開いたときはその名前、名字だけに短くなる場合は元の名前のまま（12/18） */
+  function keepName(n, orig) { n = nz(n); orig = nz(orig); if (S.full) return S.full; if (orig && n.length < orig.length && orig.replace(/\s/g, '').indexOf(n.replace(/\s/g, '')) === 0) return orig; return n; }
   function saveFive(btn) {
     if (S.busy) return;
     var w = document.querySelector('.tjfive'); if (!w || !S.five) return;
@@ -1265,7 +1267,7 @@ var TJCORE = (function () {
     S.busy = true; btn.disabled = true; msg5('保存中…');
     TJX.buildFive(JSZip, unb64(ex.xlsx), vals).then(function (bytes) {
       var base = (iso && iso !== '日付不明' ? iso + ' ' : '') + '添乗記録 ' + vals.name;
-      return run('tenjoApiSave', { name: vals.name, origName: S.five.name, row: ex.row, kai: ex.kai, date: iso, form: ex.form || '5段階', sup: vals.sup, fix: fix,
+      return run('tenjoApiSave', { name: keepName(vals.name, S.five.name), origName: S.five.name, row: ex.row, kai: ex.kai, date: iso, form: ex.form || '5段階', sup: vals.sup, fix: fix,
         xlsx: b64(bytes), xlsxName: base + '.xlsx', pdf: ex.pdf, pdfName: '原本 ' + (iso && iso !== '日付不明' ? iso + ' ' : '') + vals.name + '.pdf', pdfLabel: '原本を開く', oldG: ex.gid, oldH: ex.hid });
     }).then(function () {
       msg5('保存しました。一覧を更新します…');
@@ -1280,7 +1282,7 @@ var TJCORE = (function () {
     if (!v) { var sk = pg.querySelector('.f-skip'); if (!sk.checked) sk.click(); setAi(pg, '記録（Excel）にこのページの分がないため「登録しない」にしました', 'bad'); return; }
     var c = v.cells, q = function (s) { return pg.querySelector(s); }, g = function (a) { return c[a] == null ? '' : String(c[a]); };
     var p2 = function (n) { return ('0' + n).slice(-2); }, tm = function (x) { var m = String(x || '').match(/^(\d{1,2}):(\d{2})/); return m ? p2(m[1]) + ':' + m[2] : ''; };
-    q('.f-name').value = S.full || (nz(g('E2')).length < nz(S.edit.name).length ? S.edit.name : g('E2')); q('.f-car').value = g('Q2'); q('.f-sup').value = g('AA2');
+    q('.f-name').value = g('E2'); q('.f-car').value = g('Q2'); q('.f-sup').value = g('AA2');
     if (g('E5') && g('I5') && g('K5')) q('.f-date').value = g('E5') + '-' + p2(g('I5')) + '-' + p2(g('K5'));
     else { q('.f-nodate').checked = true; q('.f-date').disabled = true; }
     q('.f-st').value = tm(g('M5')); q('.f-en').value = tm(g('P5'));
@@ -1363,7 +1365,7 @@ var TJCORE = (function () {
       var nm0 = list[0].name;
       if (list.some(function (r) { return r.name !== nm0; })) { out.innerHTML = '<div class="err">編集では、全ページの運転者氏名を同じにしてください（別の人の記録が混ざっている場合は、その人の分を「登録しない」にして、あとで追加してください）</div>'; return; }
       PLAN = [{ name: nm0, news: list, exists: true, edit: true }];
-      out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul><li><b>' + e(nm0) + '</b>：' + list.length + '回分で記録を書き換え' + (nm0 !== nz(S.edit.name) ? '（氏名を「' + e(S.edit.name) + '」から変更）' : '') + '</li></ul><button type="button" class="btn navy" id="tjgo">この内容で保存</button> <span class="tjst" id="tjst2"></span></div>';
+      out.innerHTML = '<div class="tjsum"><b>次の内容で保存します</b><ul><li><b>' + e(nm0) + '</b>：' + list.length + '回分で記録を書き換え' + (keepName(nm0, S.edit.name) !== nz(S.edit.name) ? '（氏名を「' + e(S.edit.name) + '」から変更）' : '') + '</li></ul><button type="button" class="btn navy" id="tjgo">この内容で保存</button> <span class="tjst" id="tjst2"></span></div>';
       document.getElementById('tjgo').onclick = save;
       return;
     }
@@ -1414,7 +1416,7 @@ var TJCORE = (function () {
           return PDFLib.PDFDocument.load(S.pdfBytes, { ignoreEncryption: true }).then(function (src) { return doc.copyPages(src, pe.newVisits.map(function (v) { return v.page; })); })
             .then(function (ps) { ps.forEach(function (x) { doc.addPage(x); }); return doc.save(); });
         }).then(function (pdf) {
-          return run('tenjoApiSave', { name: p.name, origName: S.edit.name, row: ex.row, kai: pe.row.kai, date: pe.row.date, form: pe.row.form, sup: pe.row.sup, fix: '',
+          return run('tenjoApiSave', { name: keepName(p.name, S.edit.name), origName: S.edit.name, row: ex.row, kai: pe.row.kai, date: pe.row.date, form: pe.row.form, sup: pe.row.sup, fix: '',
             xlsx: b64(xlsx), xlsxName: pe.xlsxName, pdf: b64(pdf), pdfName: pe.pdfName, pdfLabel: pe.pdfLabel, oldG: ex.gid, oldH: ex.hid });
         });
       });
