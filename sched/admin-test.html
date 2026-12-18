@@ -78,7 +78,15 @@
 .vt .who{font-size:12px;line-height:1.45;color:var(--ink)}.vt .who b{display:inline-block;min-width:2.3em;color:var(--sub);font-size:11px}
 .vt .now{font-size:11px;font-weight:800;color:#8a5300;margin-top:2px}
 .vt.v-走行{border-color:#9db0d8;background:#f6f8fc}.vt.v-待機{background:#fafafa}.vt.v-故障・修理,.vt.v-停止{border-color:#f0a3b0;background:#fff7f8}.vt.v-移動{border-color:#f0c27a;background:#fffaf1}.vt.v-整備{border-color:#9fd3b5;background:#f5fbf7}
-.vt.open{outline:3px solid #f0a000}
+.vt:hover{box-shadow:0 2px 8px rgba(0,44,131,.15)}
+.vt .memo{font-size:12px;color:#5b3c99;margin-top:3px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.popbg{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.pop{background:#fff;border-radius:14px;max-width:520px;width:100%;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.poph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.poph b{font-size:22px;color:var(--navy)}
+.popl{font-size:13px;font-weight:800;color:var(--sub);margin:10px 0 4px}
+.popb{display:flex;flex-wrap:wrap;gap:6px}.popb .pb.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pop textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.popf{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .vt select{width:100%;margin-top:6px;font:inherit;font-size:13px;padding:3px 4px;border:1px solid var(--line);border-radius:6px}
 </style></head>
 <body>
@@ -445,27 +453,52 @@
       (by[home] = by[home] || []).push({ c: c, now: now, man: !!info.home });
     });
     var order = PLACES.concat(Object.keys(by).filter(function (b) { return PLACES.indexOf(b) < 0; }));
-    var h = '<section class="card"><h2>号車の所属拠点・今日の稼働（' + S.md(TODAY) + '）</h2><p class="meta">号車を押すと所属拠点を変えられます。何も設定していない号車は、今いる拠点（最後に走った拠点・移動先）に表示されます。号車の下は今日のスケジュール上の乗務者です。</p>';
+    var h = '<section class="card"><h2>号車の配置拠点・今日の状況（' + S.md(TODAY) + '）</h2><p class="meta">号車を押すと、配置拠点とメモを入力できます。配置拠点を決めていない号車は、今いる拠点（最後に走った拠点・移動先）に表示されます。</p>';
     order.forEach(function (b) {
       var list = by[b]; if (!list || !list.length) return;
       var run = list.filter(function (x) { return carMonth(x.c, [TODAY])[TODAY].st === '走行'; }).length;
       h += '<div class="vb"><h3>' + esc(b) + '<span class="meta">' + list.length + '台（今日走行 ' + run + '台）</span></h3><div class="vg">' + list.map(function (x) {
-        var o = carMonth(x.c, [TODAY])[TODAY], w = whoToday(x.c), names = '';
-        ['AM', 'PM'].forEach(function (k) { if (w[k] && w[k].length) names += '<div><b>' + k + '</b>' + esc(w[k].join('・')) + '</div>'; });
-        if (!names) names = '<div class="meta" style="margin:0">乗務者なし</div>';
-        return '<div class="vt v-' + o.st + (open === x.c ? ' open' : '') + '" data-tile="' + x.c + '"><div class="no">' + x.c + '<small>号車</small></div>' +
+        var o = carMonth(x.c, [TODAY])[TODAY], memo = (((D.carInfo || {})[x.c] || {}).memo || '');
+        return '<div class="vt v-' + o.st + '" data-tile="' + x.c + '"><div class="no">' + x.c + '<small>号車</small></div>' +
           '<span class="stt s-' + o.st + '">' + esc(o.st) + (o.move ? ' ' + esc(o.move.from + '→' + o.move.to) : '') + '</span>' +
-          '<div class="who">' + names + '</div>' +
           (x.man && x.now.base && x.now.base !== b ? '<div class="now">現在：' + esc(x.now.base) + '</div>' : '') +
-          (open === x.c ? '<select data-home="' + x.c + '"><option value="">所属：自動（今いる拠点）</option>' + PLACES.map(function (p) { return '<option value="' + p + '"' + (x.man && p === b ? ' selected' : '') + '>所属：' + p + '</option>'; }).join('') + '</select>' : '') +
+          (memo ? '<div class="memo">📝 ' + esc(memo) + '</div>' : '') +
           '</div>';
       }).join('') + '</div></div>';
     });
     h += '<div class="bar" style="margin-top:12px"><label class="meta" style="margin:0">号車を追加 <input type="text" id="cadd" placeholder="例：831" inputmode="numeric" style="font:inherit;width:90px;padding:4px 6px;border:1px solid var(--line);border-radius:6px"></label><button class="btn sub small" id="caddgo">追加</button></div></section>';
     return h;
   }
+  /* 号車を押したときのポップアップ：配置拠点とメモ */
+  function carPop(c) {
+    var old = document.getElementById('cpop'); if (old) old.remove();
+    var info = (D.carInfo || {})[c] || {}, now = nowOf(c), o = carMonth(c, [TODAY])[TODAY];
+    var w = document.createElement('div'); w.id = 'cpop'; w.className = 'popbg';
+    w.innerHTML = '<div class="pop" role="dialog" aria-modal="true"><div class="poph"><b>' + c + '号車</b><button class="xdel" id="cpx" title="閉じる">×</button></div>' +
+      '<p class="meta" style="margin:0 0 10px">今日：<span class="stt s-' + o.st + '">' + esc(o.st) + '</span>　現在いる拠点：<b>' + esc(now.base || '―') + '</b>' + (now.ran ? '（' + S.md(now.ran).replace(/（.*/, '') + '走行）' : '') + '</p>' +
+      '<div class="popl">配置拠点</div><div class="popb">' +
+      '<button class="pb' + (!info.home ? ' on' : '') + '" data-ph="">自動（今いる拠点）</button>' +
+      PLACES.map(function (p) { return '<button class="pb' + (info.home === p ? ' on' : '') + '" data-ph="' + p + '">' + p + '</button>'; }).join('') + '</div>' +
+      '<div class="popl">メモ</div><textarea id="cpm" rows="3" placeholder="例：車検 1/10予定／ドラレコ不具合／スペアキー保管中">' + esc(info.memo || '') + '</textarea>' +
+      '<div class="popf"><button class="btn sub" id="cpc">キャンセル</button><button class="btn" id="cps">保存する</button></div></div>';
+    document.body.appendChild(w);
+    var pick = info.home || '';
+    w.querySelectorAll('[data-ph]').forEach(function (b) { b.onclick = function () { pick = b.dataset.ph; w.querySelectorAll('[data-ph]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    function close() { w.remove(); document.removeEventListener('keydown', esc1); }
+    function esc1(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', esc1);
+    w.onclick = function (e) { if (e.target === w) close(); };
+    document.getElementById('cpx').onclick = close; document.getElementById('cpc').onclick = close;
+    document.getElementById('cps').onclick = function () {
+      D.carInfo = D.carInfo || {}; var x = D.carInfo[c] = D.carInfo[c] || {}, m = document.getElementById('cpm').value.trim();
+      if (pick) x.home = pick; else delete x.home;
+      if (m) x.memo = m; else delete x.memo;
+      close(); save(); st.saved = c + '号車の配置拠点・メモを保存しました'; schedIdx = null; drawKeep();
+    };
+    setTimeout(function () { document.getElementById('cpm').focus(); }, 30);
+  }
   function bindCar() {
-    app.querySelectorAll('[data-tile]').forEach(function (t) { t.onclick = function (e) { if (e.target.tagName === 'SELECT' || e.target.tagName === 'OPTION') return; st.ctile = st.ctile === t.dataset.tile ? '' : t.dataset.tile; drawKeep(); }; });
+    app.querySelectorAll('[data-tile]').forEach(function (t) { t.onclick = function () { carPop(t.dataset.tile); }; });
     var days = monthDays(st.ym), cars = allCars(), sel = st.csel;
     function redraw() { schedIdx = null; drawKeep(); }
     app.querySelectorAll('[data-ck]').forEach(function (b) {
