@@ -7,7 +7,8 @@
   /* 表示は AM／PM（データの中は 1直／2直 のまま） */
   S.SH = function (k) { return k === '1直' ? 'AM' : k === '2直' ? 'PM' : (k || ''); };
   S.load = function () {
-    try { var t = localStorage.getItem(KEY); if (t) return JSON.parse(t); } catch (e) {}
+    try { var t = localStorage.getItem(KEY); if (t) { var o = JSON.parse(t); if (o && o.ver === (window.SCHED_SEED || {}).ver) return o; localStorage.removeItem(KEY); } } catch (e) {}
+    /* Excelを取り込み直したとき（ver が変わったとき）は、端末に残っている古いテスト入力を捨てて新しいデータを使う */
     return JSON.parse(JSON.stringify(window.SCHED_SEED));
   };
   S.save = function (d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };

@@ -97,7 +97,7 @@
   function head() {
     return '<section class="card"><div class="bar"><div class="chips">' + S.ORDER.map(function (b) { return '<button class="chip' + (b === st.base ? ' on' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div><span class="sp"></span>' +
       '<label class="meta">月 <input type="month" id="ym" value="' + st.ym + '" style="font:inherit;padding:4px 8px;border:2px solid var(--line);border-radius:8px"></label></div>' +
-      '<p class="meta">テスト版：入力した内容はこの端末のブラウザにだけ保存されます（ドライバー側のテスト画面にも同じ端末なら反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み。' +
+      '<p class="meta">テスト版：入力した内容はこの端末のブラウザにだけ保存されます（ドライバー側のテスト画面にも同じ端末なら反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/18更新分）。' +
       ' <button class="btn sub small" id="rst">Excelの内容に戻す</button> <button class="btn sub small" id="exp">データを書き出す</button> <span class="saved">' + esc(st.saved) + '</span></p></section>';
   }
   /* ---------- スケジュール入力 ---------- */
