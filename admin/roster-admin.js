@@ -20,11 +20,11 @@
     if (!r.confirmed && /アプリから新規登録/.test(r.src || '')) return 'fresh';
     return 'active';
   }
-  /* 添乗記録：記録があれば〇＋回数、なければ「記録なし」（要対応） */
+  /* 添乗記録：記録があれば回数、なければ「記録なし」（要対応） */
   function tenjoOf(r) {
     if (!r.tenjo) return { need: true, html: '<span style="color:#c8102e;font-weight:800">記録なし</span>' };
     var n = +r.tenjo.times || 0, pd = +r.tenjo.pending || 0;
-    return { need: false, html: '<span style="color:#1d7a46;font-weight:900;font-size:16px">〇</span>' + (n ? ' <b style="color:#1d7a46">' + n + '回</b>' : '') + (pd ? '<span style="color:#8a6d00;font-size:12px;font-weight:700">（未実施' + pd + '）</span>' : '') };
+    return { need: false, html: '<b style="color:#1d7a46">' + (n ? n + '回' : '記録あり') + '</b>' + (pd ? '<span style="color:#8a6d00;font-size:12px;font-weight:700">（未実施' + pd + '）</span>' : '') };
   }
   var CSS = '#rsApp .rs-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
     '#rsApp .rs-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#rsApp .rs-sum button{font:inherit;font-size:13px;font-weight:800;border:2px solid #d9dfea;background:#fff;border-radius:99px;padding:3px 12px;cursor:pointer}#rsApp .rs-sum button.on{background:#002c83;border-color:#002c83;color:#fff}' +
@@ -130,7 +130,7 @@
         '<label>メモ（連絡事項・経歴など）<textarea id="rsDM" rows="4">' + esc(r.memo || '') + '</textarea></label>' +
         '<button class="btn" type="button" id="rsDS">保存する</button>';
       h += '<div class="rs-kv" style="margin-top:12px"><div><b>DMS顔写真</b>' + (r.dms ? (r.dms.stored ? '格納 ' + esc(md(r.dms.stored)) : '未提出') + '（' + esc(r.dms.status || '') + '）' : 'リストになし') + '</div>' +
-        '<div><b>添乗記録</b>' + (r.tenjo ? '〇' + (r.tenjo.times ? ' ' + r.tenjo.times + '回' : '') + (r.tenjo.last ? '（最終 ' + esc(md(r.tenjo.last)) + '）' : '') : '記録なし') + '</div>' +
+        '<div><b>添乗記録</b>' + (r.tenjo ? (r.tenjo.times ? r.tenjo.times + '回' : '記録あり') + (r.tenjo.last ? '（最終 ' + esc(md(r.tenjo.last)) + '）' : '') : '記録なし') + '</div>' +
         '<div><b>最近の報告</b>' + (r.last ? esc(md(r.last.date)) + ' ' + esc(r.last.car || '') : '―') + '</div>' +
         '<div><b>登録元</b>' + esc(r.src || '―') + '</div><div><b>最終更新</b>' + esc(r.upd || '―') + '</div></div>';
       return h + '</div></div>' + tjHtml(r) + '</div></div>';
