@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261218"></script><script src="core.js?v=3"></script>
+<script src="data.js?v=20261221"></script><script src="core.js?v=4"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -560,7 +560,7 @@
     var days = monthDays(st.ym), names = {};
     Object.keys(D.tenko || {}).forEach(function (d) { Object.keys(D.tenko[d]).forEach(function (b) { ['1直', '2直'].forEach(function (s) { var t = D.tenko[d][b][s]; if (t) { if (t.start) names[t.start] = 1; if (t.mid) names[t.mid] = 1; } }); }); });
     var h = '<section class="card"><h2>' + esc(st.base) + '　点呼表（始業・中間）</h2><p class="meta">入力すると自動で保存されます。ドライバー側では「本日の勤務」のAM・PMそれぞれに表示されます。</p>' +
-      '<div class="bar" style="margin-bottom:6px"><button class="btn sub small" id="tkfill">この月の空欄の「始業」に「相互」を入れる</button><button class="btn sub small" id="tkcopy">前の週をコピー（今週→来週）</button></div>' +
+      '<div class="bar" style="margin-bottom:6px"><button class="btn sub small" id="tkcopy">前の週をコピー（今週→来週）</button></div>' +
       '<datalist id="tkn">' + Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><div style="overflow-x:auto"><table class="tbl tk"><tr><th>日付</th><th>AM 始業</th><th>AM 中間</th><th>PM 始業</th><th>PM 中間</th></tr>' +
       days.map(function (d) {
         var t = S.tenko(D, st.base, d), wd = S.parse(d).getDay();
@@ -572,7 +572,6 @@
   function setT(d, s, f, v) { D.tenko = D.tenko || {}; var x = D.tenko[d] = D.tenko[d] || {}; x = x[st.base] = x[st.base] || {}; x = x[s] = x[s] || { start: '', mid: '' }; x[f] = v; }
   function bindTenko() {
     app.querySelectorAll('.tk input').forEach(function (i) { i.onchange = function () { setT(i.dataset.d, i.dataset.s, i.dataset.f, i.value.trim()); save(); var sv = document.querySelector('.saved'); if (sv) sv.textContent = '保存しました（この端末）'; }; });
-    document.getElementById('tkfill').onclick = function () { monthDays(st.ym).forEach(function (d) { ['1直', '2直'].forEach(function (s) { var t = S.tenko(D, st.base, d)[s]; if (!t || !t.start) setT(d, s, 'start', '相互'); }); }); save(); draw(); };
     document.getElementById('tkcopy').onclick = function () { var s0 = S.add(TODAY, -S.parse(TODAY).getDay()); for (var i = 0; i < 7; i++) { var d = S.add(s0, i), n = S.add(d, 7); ['1直', '2直'].forEach(function (s) { var t = S.tenko(D, st.base, d)[s]; if (t) { setT(n, s, 'start', t.start); setT(n, s, 'mid', t.mid); } }); } save(); draw(); };
   }
   var scrollKeep = null;

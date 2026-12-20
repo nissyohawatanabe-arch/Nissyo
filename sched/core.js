@@ -11,6 +11,13 @@
     /* Excelを取り込み直したとき（ver が変わったとき）は、端末に残っている古いテスト入力を捨てて新しいデータを使う */
     return JSON.parse(JSON.stringify(window.SCHED_SEED));
   };
+  /* 点呼の「相互」は使わない（12/21）：端末に残っている分も読み込み時に消す */
+  var _load = S.load;
+  S.load = function () {
+    var o = _load();
+    Object.keys(o.tenko || {}).forEach(function (d) { Object.keys(o.tenko[d]).forEach(function (b) { Object.keys(o.tenko[d][b]).forEach(function (s) { var v = o.tenko[d][b][s]; Object.keys(v || {}).forEach(function (k) { if (/相互/.test(v[k])) v[k] = ''; }); }); }); });
+    return o;
+  };
   S.save = function (d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
