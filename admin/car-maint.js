@@ -100,12 +100,16 @@ window.carMaint = function (D, root) {
   function oilLv(s, base) { var n = km(s); if (n == null || String(s || '').trim() === '') return ''; return n >= 10000 ? 'oilR' : n >= yLine(base) ? 'oilY' : ''; }
   function km(s) { var n = Number(String(s || '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; }
 
-  // 実施状況（エアーエレメント・スタッドレス・80,000kmメンテ）
+  // 実施状況（エアーエレメント・スタッドレス・80,000kmメンテ・ワイパーゴム）
   var CHECKS = [
     { id: 'air', name: 'エアーエレメント交換', test: function (t) { return /エアー\s*エレメント/.test(t); } },
     { id: 'stud', name: 'スタッドレスタイヤ交換', test: function (t) { return /スタッドレス/.test(t) && !/スタッドレス\s*(タイヤ)?\s*[→⇒]\s*サマー/.test(t); } },
-    { id: 'k80', name: '80,000kmメンテ', test: function (t) { return /80[,，]?000\s*km/i.test(t); }, line: 80000 }
+    { id: 'k80', name: '80,000kmメンテ', test: function (t) { return /80[,，]?000\s*km/i.test(t); }, line: 80000 },
+    /* 12/21：ワイパーゴム交換。実施した号車は最後に交換した日も出す */
+    { id: 'wiper', name: 'ワイパーゴム交換', test: function (t) { return /ワイパー/.test(t); }, date: true }
   ];
+  var WIPER = CHECKS[CHECKS.length - 1];
+  function wiperTxt(r) { if (!r) return ''; var m = String(r.info || '').match(/[（(]([^）)]+)[）)]/) || String(r.info || '').match(/ワイパーゴム\s*[（(]?([^）)\s交]+)/); return (r.d || r.date || '') + (m ? '（' + m[1].replace(/のみ$/, '') + '）' : ''); }
   function doneOf(chk, carNo) {
     var hit = DATA.recs.filter(function (r) { return r.car === carNo && r.kind !== 'オイル交換' && chk.test([r.place, r.info].join(' ')); });
     hit.sort(function (a, b) { return b.key - a.key; });
@@ -119,9 +123,9 @@ window.carMaint = function (D, root) {
         var r = doneOf(chk, x.no);
         if (r) done.push([x, r]); else if (chk.line && (km(x.odo) || 0) < chk.line) out.push(x); else todo.push(x);
       });
-      var chip = function (x, cls, tip) { return '<button class="sc ' + cls + '" data-car="' + esc(x.no) + '" title="' + esc(tip) + '">' + esc(x.no) + '</button>'; };
+      var chip = function (x, cls, tip, sub) { return '<button class="sc ' + cls + '" data-car="' + esc(x.no) + '" title="' + esc(tip) + '">' + esc(x.no) + (sub ? '<small style="display:block;font-size:10px;font-weight:700">' + esc(sub) + '</small>' : '') + '</button>'; };
       h += '<div class="strow"><div class="sth"><b>' + esc(chk.name) + '</b><span class="meta2">実施 ' + done.length + '台／' + (chk.line ? '未実施（80,000km超え） ' : '未実施 ') + todo.length + '台' + (chk.line ? '／80,000km未満 ' + out.length + '台' : '') + '</span></div>' +
-        '<div class="stc"><span class="stl ok">実施</span>' + (done.length ? done.map(function (d) { return chip(d[0], 'ok', (d[1].d || '') + ' ' + (d[1].place || '') + ' ' + (d[1].info || '')); }).join('') : '<span class="meta2">なし</span>') + '</div>' +
+        '<div class="stc"><span class="stl ok">実施</span>' + (done.length ? done.map(function (d) { return chip(d[0], 'ok', (d[1].d || '') + ' ' + (d[1].place || '') + ' ' + (d[1].info || ''), chk.date ? (d[1].d || d[1].date || '') : ''); }).join('') : '<span class="meta2">なし</span>') + '</div>' +
         '<div class="stc"><span class="stl ng">未実施</span>' + (todo.length ? todo.map(function (x) { return chip(x, 'ng', (x.base || '') + ' ' + (x.odo || '')); }).join('') : '<span class="meta2">なし</span>') + '</div>' +
         (chk.line && out.length ? '<div class="stc"><span class="stl na">80,000km未満</span>' + out.map(function (x) { return chip(x, 'na', (x.base || '') + ' ' + (x.odo || '')); }).join('') + '</div>' : '') + '</div>';
     });
@@ -151,11 +155,12 @@ window.carMaint = function (D, root) {
     h += viewStatus(cs);
     h += '<div class="cars">' + cs.map(function (x) {
       var lv = oilLv(x.oil, x.base);
-      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span></button>';
+      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span><small style="margin-top:2px">ワイパー ' + esc((doneOf(WIPER, x.no) || {}).d || (doneOf(WIPER, x.no) || {}).date || '―') + '</small></button>';
     }).join('') + '</div>';
     if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>';
     h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(c.plate) + '）</span>' : '') + '</div>' +
       '<div class="kv"><div><span>拠点</span><b>' + esc(c.base || '―') + '</b></div><div><span>走行距離（ODOメーター）</span><b>' + esc(c.odo || '―') + '</b></div>' +
+      '<div><span>ワイパーゴム（最後の交換）</span><b>' + esc(wiperTxt(doneOf(WIPER, c.no)) || '記録なし') + '</b>' + ((doneOf(WIPER, c.no) || {}).place ? '<span class="meta2">' + esc(doneOf(WIPER, c.no).place) + '</span>' : '') + '</div>' +
       '<div><span>録画時間計</span><b>' + esc(c.rec || '―') + '</b></div><div class="' + oilLv(c.oil, c.base) + '"><span>オイル交換からの距離</span><b>' + esc(c.oil || '―') + '</b>' + (oilLv(c.oil, c.base) === 'oilR' ? '<span style="font-weight:900;color:#c8102e">10,000kmを超えています</span>' : oilLv(c.oil, c.base) === 'oilY' ? '<span style="font-weight:900;color:#8a6a00">' + (yLine(c.base) === 5000 ? '5,000kmを超えました（愛知）' : 'まもなく10,000km') + '</span>' : '') + '</div></div>';
     KINDS.forEach(function (k) {
       var L = (c.sec[k] || []);
