@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>車両整備記録（閲覧のみ）｜ウーブン走行業務</title>
+<style>
+/* 12/21 追加：ポータルの管理者用。管理者サイト「車両整備記録」と同じ表示を、パスワードなし・閲覧のみで出す */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f2f4f8;color:#333;font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.hero{background:#002c83;color:#fff}
+.hero .in,.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px)}
+.hero .in{padding-top:14px;padding-bottom:18px;position:relative}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 18px 0 12px;border-radius:12px;background:#fff;color:#002c83;font-weight:900;font-size:16px;text-decoration:none}
+.back b{font-size:24px;line-height:1;color:#b48044}
+.brand{margin:12px 0 2px;font-size:13px;color:#c9d3ea;font-weight:700}
+h1{margin:0;font-size:clamp(24px,6vw,32px);font-weight:900}
+.lead{margin:4px 0 0;color:#dfe6f5;font-size:14px}
+.rl{position:absolute;top:14px;right:max(4vw,14px);display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:99px;background:#fff;color:#002c83;border:1px solid #c9d2e3;font:700 13px/1 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#cmApp{background:#fff;border:1px solid #d9dfea;border-radius:16px;padding:16px;margin-top:14px}
+#adbusy{position:fixed;inset:0;z-index:99;background:rgba(255,255,255,.55);display:grid;place-items:center}#adbusy[hidden]{display:none}#adbusy div{background:#002c83;color:#fff;font-weight:900;padding:14px 22px;border-radius:12px}
+footer{color:#5f6878;font-size:13px;padding-bottom:28px}
+</style></head>
+<body>
+<header class="hero"><div class="in">
+  <a class="back" href="../" target="_top"><b>‹</b>ポータルへ戻る</a>
+  <a class="rl" href="javascript:location.reload()">↻ 再読み込み</a>
+  <p class="brand">株式会社日商　ウーブン走行業務</p>
+  <h1>車両整備記録</h1>
+  <p class="lead">号車ごとの整備記録と、オイル交換からの距離を確認できます（見るだけ。追記・修正は管理者が行います）。</p>
+</div></header>
+<main class="wrap"><section id="cmApp"><p style="color:#5f6878">読み込み中…</p></section></main>
+<footer class="wrap">内容は「日報管理表」の「各号車情報」から表示しています（10分ごとに更新）。</footer>
+<div id="adbusy" hidden><div>読み込み中…</div></div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec';
+  /* 管理者サイトの表示（car-maint.js）をそのまま使い、読み取りだけの関数（carMaintView）につなぐ */
+  window.__api = function (body) {
+    if (!body || body.api !== 'carMaintApi') return Promise.resolve({ ok: false, error: 'この画面では使えない操作です' });
+    var a = (body.args || []).slice(1);
+    return fetch(API, { method: 'POST', body: JSON.stringify({ api: 'carMaintView', args: a }) }).then(function (r) { return r.json(); });
+  };
+})();
+</script>
+<script src="../admin/car-maint.js?v=10"></script>
+<script>window.carMaint({ token: '' }, document.getElementById('cmApp'));</script>
+</body></html>
