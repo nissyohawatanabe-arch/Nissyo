@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261221b"></script><script src="core.js?v=6"></script>
+<script src="data.js?v=20261221c"></script><script src="core.js?v=7"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -615,7 +615,7 @@
   /* 保存してドライバーに反映 */
   function pubBar() {
     var at = S.pubAt(), when = at ? (function (d) { return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); })(new Date(at)) : '';
-    if (S.dirty(D)) return '<div class="pubbar"><b>⚠ まだドライバー画面に反映していない変更があります</b><span class="meta">入力した内容は下書きとして保存されています。「保存してドライバーに反映」を押すまで、ドライバー側には出ません。' + (when ? '（前回の反映：' + when + '）' : '') + '</span><span style="flex:1"></span><button class="btn sub small" id="pubdrop">変更を取り消す</button><button class="btn pub" id="pubgo">保存してドライバーに反映</button></div>';
+    if (S.dirty(D)) { var cb = S.changedBases(D); return '<div class="pubbar"><b>⚠ まだドライバー画面に反映していない変更があります' + (cb.length ? '（' + cb.join('・') + '）' : '') + '</b><span class="meta">反映すると、変更のあった拠点はドライバー画面で「最終更新」が新しくなり、1週間赤く表示されます。入力した内容は下書きとして保存されています。「保存してドライバーに反映」を押すまで、ドライバー側には出ません。' + (when ? '（前回の反映：' + when + '）' : '') + '</span><span style="flex:1"></span><button class="btn sub small" id="pubdrop">変更を取り消す</button><button class="btn pub" id="pubgo">保存してドライバーに反映</button></div>'; }
     return '<div class="pubbar ok"><b>✓ ドライバー画面と同じ内容です</b>' + (when ? '<span class="meta">（前回の反映：' + when + '）</span>' : '') + '</div>';
   }
   window.addEventListener('beforeunload', function (e) { if (S.dirty(D)) { e.preventDefault(); e.returnValue = ''; } });

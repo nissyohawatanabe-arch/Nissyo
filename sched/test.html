@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261221b"></script><script src="core.js?v=6"></script>
+<script src="data.js?v=20261221c"></script><script src="core.js?v=7"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -20,6 +20,13 @@
 .tag{font-size:13px;font-weight:800;border-radius:6px;padding:1px 8px;white-space:nowrap}
 .none{color:var(--sub);font-size:13px}
 .setrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.upd{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.upd .u{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;color:var(--sub);background:#fff;line-height:1.35}
+.upd .u b{display:block;font-size:13px;color:var(--ink)}
+.upd .u.new{border-color:#e7a1ab;background:#fff5f6;color:#c8102e}.upd .u.new b{color:#c8102e}
+.upd .u.me{outline:2px solid var(--navy);outline-offset:-1px}
+.newtag{display:inline-block;background:#c8102e;color:#fff;font-size:10px;font-weight:900;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.chip.new{color:#c8102e;border-color:#e7a1ab}
 .setrow label{font-size:12px;color:var(--sub);font-weight:700}
 .setrow label select{display:block;margin-top:2px;min-width:150px}
 .only{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
@@ -204,19 +211,27 @@
       }).join('') + '</table></div><p class="meta">空欄はその直に割り当てなし（走行しない）です。</p>';
     return h;
   }
+  /* 各拠点の最終更新日（管理者が反映したとき、その拠点に変更があれば更新）。1週間以内は赤で強調 */
+  var UPD = S.baseUpd(D);
+  function updHtml() {
+    return '<div class="meta" style="margin:10px 0 0;font-weight:700">各拠点の最終更新（1週間以内に更新があった拠点は赤）</div><div class="upd">' + S.ORDER.map(function (b) {
+      var r = S.isRecent(UPD[b]);
+      return '<span class="u' + (r ? ' new' : '') + (b === st.base ? ' me' : '') + '"><b>' + b + (r ? '<span class="newtag">更新</span>' : '') + '</b>' + S.updLabel(UPD[b]) + '</span>';
+    }).join('') + '</div>';
+  }
   function draw() {
     if (!st.base) {
-      app.innerHTML = '<section class="card"><h2>拠点を選んでください</h2><p class="meta">選んだ拠点はこの端末に記憶されます（あとで変更できます）。</p><div class="chips">' + S.ORDER.map(function (b) { return '<button class="chip" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div></section>';
+      app.innerHTML = '<section class="card"><h2>拠点を選んでください</h2><p class="meta">選んだ拠点はこの端末に記憶されます（あとで変更できます）。</p><div class="chips">' + S.ORDER.map(function (b) { return '<button class="chip' + (S.isRecent(UPD[b]) ? ' new' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div>' + updHtml() + '</section>';
       app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; LS('base', st.base); draw(); }; });
       return;
     }
     var names = S.people(D, st.base);
     if (st.name && names.indexOf(st.name) < 0) { st.name = ''; st.only = false; }
     var h = '<section class="card"><div class="setrow">' +
-      '<label>拠点（固定）<select id="sb">' + S.ORDER.map(function (b) { return '<option' + (b === st.base ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
+      '<label>拠点（固定）<select id="sb">' + S.ORDER.map(function (b) { return '<option value="' + b + '"' + (b === st.base ? ' selected' : '') + '>' + b + (S.isRecent(UPD[b]) ? '（' + S.updLabel(UPD[b]).split(' ')[0] + ' 更新）' : '') + '</option>'; }).join('') + '</select></label>' +
       '<label>自分の名前（固定）<select id="sn"><option value="">選んでください</option>' + names.map(function (n) { return '<option' + (n === st.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>' +
       '<label class="only"><input type="checkbox" id="so"' + (st.only ? ' checked' : '') + (st.name ? '' : ' disabled') + '>自分のスケジュールだけ表示</label></div>' +
-      '<p class="meta">拠点と名前はこの端末に記憶されます（PVT報告で固定した名前とは別に保存されます）。</p></section>';
+      '<p class="meta">拠点と名前はこの端末に記憶されます（PVT報告で固定した名前とは別に保存されます）。</p>' + updHtml() + '</section>';
     h += '<section class="card today">' + dayPanel(TODAY, '本日 ' + S.md(TODAY) + ' の勤務') + '</section>';
     h += '<section class="card"><h2>' + (st.only && st.name ? esc(st.name) + ' さんのスケジュール' : esc(st.base) + '拠点のスケジュール') + '</h2>' +
       '<div class="seg"><button class="chip' + (st.view === 'cal' ? ' on' : '') + '" data-v="cal">カレンダー</button><button class="chip' + (st.view === 'long' ? ' on' : '') + '" data-v="long">1日ずつ（縦長）</button><button class="chip' + (st.view === 'week' ? ' on' : '') + '" data-v="week">週の一覧</button><button class="chip' + (st.view === 'car' ? ' on' : '') + '" data-v="car">号車ごと</button></div>' +

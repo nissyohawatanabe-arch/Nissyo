@@ -32,9 +32,27 @@
   /* ドライバー用：反映済みの内容だけ */
   S.loadPub = function () { return loadKey(PUB) || fix(seedCopy(), PUB); };
   S.save = function (d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };
-  S.publish = function (d) { try { var o = JSON.parse(JSON.stringify(d)); o.pubAt = new Date().toISOString(); localStorage.setItem(PUB, JSON.stringify(o)); d.pubAt = o.pubAt; localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };
+  /* 拠点ごとの中身（メンバー・予定・点呼）。反映のときに前回と比べて、変わった拠点だけ最終更新日を新しくする */
+  function baseSig(o, b) {
+    var bb = (o.bases || {})[b] || {}, tk = {};
+    Object.keys(o.tenko || {}).forEach(function (d) { if (o.tenko[d][b]) tk[d] = o.tenko[d][b]; });
+    return JSON.stringify([bb.members || [], bb.days || {}, tk]);
+  }
+  S.baseUpd = function (o) { var u = (o && o.baseUpd) || {}, def = (window.SCHED_SEED || {}).baseUpdDefault || ''; var r = {}; S.ORDER.forEach(function (b) { r[b] = u[b] || def; }); return r; };
+  S.changedBases = function (d) { var p = S.loadPub(); return S.ORDER.filter(function (b) { return baseSig(p, b) !== baseSig(d, b); }); };
+  S.publish = function (d) {
+    try {
+      var prev = S.loadPub(), now = new Date().toISOString(), upd = S.baseUpd(prev);
+      S.ORDER.forEach(function (b) { if (baseSig(prev, b) !== baseSig(d, b)) upd[b] = now; });
+      d.baseUpd = upd; d.pubAt = now;
+      var o = JSON.parse(JSON.stringify(d)); localStorage.setItem(PUB, JSON.stringify(o)); localStorage.setItem(KEY, JSON.stringify(d)); return true;
+    } catch (e) { return false; }
+  };
+  /* 最終更新の表示（M/D H:MM）と、1週間以内か */
+  S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
+  S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.baseUpd; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
