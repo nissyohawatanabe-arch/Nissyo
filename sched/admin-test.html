@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261221b"></script><script src="core.js?v=5"></script>
+<script src="data.js?v=20261221b"></script><script src="core.js?v=6"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -56,7 +56,12 @@
 .hdl:hover{background:var(--navysoft);color:var(--navy)}
 .xdel{border:0;background:transparent;color:#b9c0cc;font-size:15px;font-weight:900;cursor:pointer;padding:2px 4px;border-radius:5px;line-height:1}
 .xdel:hover{background:var(--redsoft);color:var(--red)}
-.eye{border:0;background:transparent;font-size:13px;cursor:pointer;padding:2px 3px;border-radius:5px;line-height:1;opacity:.55}
+.eye{border:0;background:transparent;color:#5f6878;cursor:pointer;padding:2px 3px;border-radius:5px;line-height:0;opacity:.6}.eye svg{display:block}
+.grid tr.hid .eye{color:var(--red)}
+.pubbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8e6;border:2px solid #f0a000;border-radius:12px;padding:8px 12px;margin:0 0 12px}
+.pubbar.ok{background:#eef7f1;border-color:#9fd3b5}
+.pubbar b{font-size:14px}.pubbar .meta{margin:0}
+.btn.pub{background:#c8102e;border-color:#c8102e;color:#fff}
 .eye:hover{background:var(--navysoft);opacity:1}
 .grid tr.hid td{background:#e4e6ea!important}
 .grid tr.hid td .nmt,.grid tr.hid td .c{opacity:.45;filter:grayscale(1)}
@@ -106,7 +111,7 @@
   var app = document.getElementById('app');
   /* ひとつ前に戻る：保存のたびに直前の状態を積んでおく（最大50回） */
   var UNDO = [], lastJson = JSON.stringify(D);
-  function save() { var now = JSON.stringify(D); if (now !== lastJson) { UNDO.push(lastJson); if (UNDO.length > 50) UNDO.shift(); lastJson = now; } S.save(D); st.saved = '保存しました（この端末）'; schedIdx = null; }
+  function save() { var now = JSON.stringify(D); if (now !== lastJson) { UNDO.push(lastJson); if (UNDO.length > 50) UNDO.shift(); lastJson = now; } S.save(D); st.saved = '下書きに保存しました（まだドライバーには出ていません）'; schedIdx = null; }
   function undo() {
     if (!UNDO.length) { st.saved = 'これ以上戻せません'; drawKeep(); return; }
     lastJson = UNDO.pop(); D = JSON.parse(lastJson); S.save(D); schedIdx = null; st.saved = 'ひとつ前に戻しました（あと' + UNDO.length + '回戻せます）'; drawKeep();
@@ -149,14 +154,14 @@
   function head() {
     return '<section class="card"><div class="bar"><div class="chips"' + (st.tab === 'car' ? ' style="display:none"' : '') + '>' + S.ORDER.map(function (b) { return '<button class="chip' + (b === st.base ? ' on' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div><span class="sp"></span>' +
       '<label class="meta">月 <input type="month" id="ym" value="' + st.ym + '" style="font:inherit;padding:4px 8px;border:2px solid var(--line);border-radius:8px"></label></div>' +
-      '<p class="meta">テスト版：入力した内容はこの端末のブラウザにだけ保存されます（ドライバー側のテスト画面にも同じ端末なら反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/18更新分、点呼先は12/21以降を12/21に更新）。' +
+      '<p class="meta">テスト版：入力した内容はこの端末のブラウザにだけ保存されます（「保存してドライバーに反映」を押すと、同じ端末のドライバー側テスト画面に反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/18更新分、点呼先は12/21以降を12/21に更新）。' +
       ' <button class="btn sub small" id="rst">Excelの内容に戻す</button> <button class="btn sub small" id="exp">データを書き出す</button> <span class="saved">' + esc(st.saved) + '</span></p></section>';
   }
   /* ---------- スケジュール入力 ---------- */
   function inputView() {
     var days = monthDays(st.ym), dup = dupMap(days), selN = Object.keys(st.sel).length, cars = carsOf(st.base);
     var words = st.base === '北海道' ? ['朝', '夜', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修', '有休', '欠勤'] : ['机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修', '有休', '欠勤'];
-    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前や日付を押すと行・列ごと選択／名前の横の ⠿ をドラッグで並べ替え、👁 でドライバー画面の表示・非表示、× で削除）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
+    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前や日付を押すと行・列ごと選択／名前の横の ⠿ をドラッグで並べ替え、目のマークでドライバー画面の表示・非表示、× で削除）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
       '<div class="row"><b>号車</b>' + cars.map(function (c) { return '<button class="pb car" data-put="' + c + '">' + c + '</button>'; }).join('') + '<label style="display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;margin-left:6px"><input type="checkbox" id="ride"' + (st.ride ? ' checked' : '') + '>同乗として入れる</label></div>' +
       '<div class="row"><b>よく使う</b>' + words.map(function (w) { return '<button class="pb" data-put="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '<button class="pb del" data-put="">消す（休み）</button></div>' +
       '<div class="row"><b>自由入力</b><input type="text" id="free" placeholder="例：707 愛知→福山" style="flex:1;min-width:180px;font-size:14px;padding:4px 8px"><button class="pb" id="putfree">選んだマスに入れる</button></div></div>';
@@ -172,7 +177,7 @@
       h += '<tr class="shh" data-gh="' + esc(g.k) + '"><td colspan="2">' + esc(S.SH(g.k)) + (st.base !== '北海道' && g.k !== 'その他' ? (g.k === '1直' ? '　5:00〜15:00' : '　15:00〜25:00') : '') + '</td><td colspan="' + days.length + '" style="position:static"></td></tr>';
       g.list.forEach(function (m) {
         var n = days.filter(function (d) { return !S.isOff(get(m.id, d)); }).length;
-        h += '<tr data-mid="' + esc(m.id) + '" data-g="' + esc(g.k) + '"' + (m.hidden ? ' class="hid"' : '') + '><td class="nm" data-row="' + esc(m.id) + '"><div class="nmw"><span class="hdl" title="ドラッグで並べ替え・AM/PM（号車）の移動">⠿</span><span class="nmt">' + esc(m.name) + '<small>' + (m.hidden ? '<span class="hidtag">非表示中</span>' : '') + esc([m.role, m.note].filter(Boolean).join('・') || (m.hidden ? '' : '　')) + '</small></span><button class="eye" data-hide="' + esc(m.id) + '" title="' + (m.hidden ? 'ドライバー画面に表示する' : 'ドライバー画面で非表示にする') + '">' + (m.hidden ? '🙈' : '👁') + '</button><button class="xdel" data-del="' + esc(m.id) + '" title="この拠点から削除">×</button></div></td><td class="cnt">' + n + '日</td>' + days.map(function (d) {
+        h += '<tr data-mid="' + esc(m.id) + '" data-g="' + esc(g.k) + '"' + (m.hidden ? ' class="hid"' : '') + '><td class="nm" data-row="' + esc(m.id) + '"><div class="nmw"><span class="hdl" title="ドラッグで並べ替え・AM/PM（号車）の移動">⠿</span><span class="nmt">' + esc(m.name) + '<small>' + (m.hidden ? '<span class="hidtag">非表示中</span>' : '') + esc([m.role, m.note].filter(Boolean).join('・') || (m.hidden ? '' : '　')) + '</small></span><button class="eye" data-hide="' + esc(m.id) + '" title="' + (m.hidden ? 'ドライバー画面に表示する' : 'ドライバー画面で非表示にする') + '">' + (m.hidden ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2.6"/></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>') + '</button><button class="xdel" data-del="' + esc(m.id) + '" title="この拠点から削除">×</button></div></td><td class="cnt">' + n + '日</td>' + days.map(function (d) {
           var v = get(m.id, d), k = v ? S.kind(v) : '', key = m.id + '|' + d;
           return '<td><button class="c' + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
         }).join('') + '</tr>';
@@ -590,9 +595,16 @@
   }
   var scrollKeep = null;
   function drawKeep() { var g = app.querySelector('.grid'); scrollKeep = g ? [g.scrollLeft, g.scrollTop, window.scrollY] : null; draw(); }
+  /* 保存してドライバーに反映 */
+  function pubBar() {
+    var at = S.pubAt(), when = at ? (function (d) { return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); })(new Date(at)) : '';
+    if (S.dirty(D)) return '<div class="pubbar"><b>⚠ まだドライバー画面に反映していない変更があります</b><span class="meta">入力した内容は下書きとして保存されています。「保存してドライバーに反映」を押すまで、ドライバー側には出ません。' + (when ? '（前回の反映：' + when + '）' : '') + '</span><span style="flex:1"></span><button class="btn sub small" id="pubdrop">変更を取り消す</button><button class="btn pub" id="pubgo">保存してドライバーに反映</button></div>';
+    return '<div class="pubbar ok"><b>✓ ドライバー画面と同じ内容です</b>' + (when ? '<span class="meta">（前回の反映：' + when + '）</span>' : '') + '</div>';
+  }
+  window.addEventListener('beforeunload', function (e) { if (S.dirty(D)) { e.preventDefault(); e.returnValue = ''; } });
   function draw() {
     tabs();
-    var h = head();
+    var h = head() + pubBar();
     h += st.tab === 'input' ? inputView() : st.tab === 'car' ? carView() : st.tab === 'count' ? countView() : tenkoView();
     app.innerHTML = h;
     app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; st.sel = {}; st.saved = ''; draw(); }; });
@@ -600,6 +612,15 @@
     document.getElementById('rst').onclick = function () { if (!confirm('この端末で入力した内容を消して、Excelから取り込んだ内容に戻しますか？')) return; UNDO.push(lastJson); S.reset(); D = S.load(); lastJson = JSON.stringify(D); st.saved = 'Excelの内容に戻しました'; draw(); };
     document.getElementById('exp').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D)], { type: 'application/json' })); a.download = 'schedule-' + TODAY + '.json'; a.click(); };
     app.querySelectorAll('[data-undo]').forEach(function (b) { b.onclick = undo; });
+    var pb = document.getElementById('pubgo'); if (pb) pb.onclick = function () {
+      if (!confirm('入力した内容を保存して、ドライバー画面に反映しますか？')) return;
+      if (S.publish(D)) { lastJson = JSON.stringify(D); st.saved = 'ドライバー画面に反映しました'; } else st.saved = '保存できませんでした';
+      drawKeep();
+    };
+    var pd = document.getElementById('pubdrop'); if (pd) pd.onclick = function () {
+      if (!confirm('まだ反映していない変更をすべて取り消して、ドライバー画面と同じ内容に戻しますか？')) return;
+      UNDO.push(lastJson); D = S.loadPub(); S.save(D); lastJson = JSON.stringify(D); schedIdx = null; st.saved = '反映済みの内容に戻しました'; drawKeep();
+    };
     if (st.tab === 'input') bindInput();
     if (st.tab === 'tenko') bindTenko();
     if (st.tab === 'car') bindCar();

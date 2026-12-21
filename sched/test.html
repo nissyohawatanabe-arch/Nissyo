@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261221b"></script><script src="core.js?v=5"></script>
+<script src="data.js?v=20261221b"></script><script src="core.js?v=6"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -78,7 +78,7 @@
 <div class="wrap" id="app"></div>
 <script>
 (function () {
-  var S = SCHED, D = S.load(), esc = S.esc;
+  var S = SCHED, D = S.loadPub(), esc = S.esc; /* 管理者が「保存してドライバーに反映」した内容だけを表示 */
   /* 管理者画面で「非表示」にしたドライバーは、ドライバー画面には一切出さない */
   Object.keys(D.bases || {}).forEach(function (b) {
     var bb = D.bases[b], hid = {};

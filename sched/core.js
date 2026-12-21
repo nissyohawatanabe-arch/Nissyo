@@ -6,25 +6,36 @@
   S.WD = ['日', '月', '火', '水', '木', '金', '土'];
   /* 表示は AM／PM（データの中は 1直／2直 のまま） */
   S.SH = function (k) { return k === '1直' ? 'AM' : k === '2直' ? 'PM' : (k || ''); };
-  S.load = function () {
-    try { var t = localStorage.getItem(KEY); if (t) { var o = JSON.parse(t); if (o && o.ver === (window.SCHED_SEED || {}).ver) return o; localStorage.removeItem(KEY); } } catch (e) {}
-    /* Excelを取り込み直したとき（ver が変わったとき）は、端末に残っている古いテスト入力を捨てて新しいデータを使う */
-    return JSON.parse(JSON.stringify(window.SCHED_SEED));
-  };
-  /* 点呼の「相互」は使わない（12/21）：端末に残っている分も読み込み時に消す */
-  var _load = S.load;
-  S.load = function () {
-    var o = _load(), sd = window.SCHED_SEED || {};
-    /* 点呼先を取り込み直したとき（tenkoVer が変わったとき）は、その日以降の点呼だけ新しいデータに差し替える（ほかのテスト入力は残す） */
+  /* 下書き（管理者が入力中の内容）＝KEY、ドライバーに反映済みの内容＝PUB。
+     管理者が「保存してドライバーに反映」を押したときだけ PUB を更新する。 */
+  var PUB = KEY + '_pub';
+  function seedCopy() { return JSON.parse(JSON.stringify(window.SCHED_SEED)); }
+  function fix(o, key) {
+    var sd = window.SCHED_SEED || {};
+    /* 点呼先を取り込み直したとき（tenkoVer が変わったとき）は、その日以降の点呼だけ新しいデータに差し替える（ほかの入力は残す） */
     if (sd.tenkoVer && o.tenkoVer !== sd.tenkoVer) {
       o.tenko = o.tenko || {};
       Object.keys(sd.tenko || {}).forEach(function (d) { if (d >= (sd.tenkoFrom || '')) o.tenko[d] = JSON.parse(JSON.stringify(sd.tenko[d])); });
-      o.tenkoVer = sd.tenkoVer; S.save(o);
+      o.tenkoVer = sd.tenkoVer; try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) {}
     }
+    /* 点呼の「相互」は使わない（12/21） */
     Object.keys(o.tenko || {}).forEach(function (d) { Object.keys(o.tenko[d]).forEach(function (b) { Object.keys(o.tenko[d][b]).forEach(function (s) { var v = o.tenko[d][b][s]; Object.keys(v || {}).forEach(function (k) { if (/相互/.test(v[k])) v[k] = ''; }); }); }); });
     return o;
-  };
+  }
+  function loadKey(key) {
+    /* Excelを取り込み直したとき（ver が変わったとき）は、端末に残っている古い内容を捨てて新しいデータを使う */
+    try { var t = localStorage.getItem(key); if (t) { var o = JSON.parse(t); if (o && o.ver === (window.SCHED_SEED || {}).ver) return fix(o, key); localStorage.removeItem(key); } } catch (e) {}
+    return null;
+  }
+  /* 管理者用：下書き。なければ反映済み、それもなければExcelの内容 */
+  S.load = function () { return loadKey(KEY) || loadKey(PUB) || fix(seedCopy(), KEY); };
+  /* ドライバー用：反映済みの内容だけ */
+  S.loadPub = function () { return loadKey(PUB) || fix(seedCopy(), PUB); };
   S.save = function (d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };
+  S.publish = function (d) { try { var o = JSON.parse(JSON.stringify(d)); o.pubAt = new Date().toISOString(); localStorage.setItem(PUB, JSON.stringify(o)); d.pubAt = o.pubAt; localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };
+  /* 反映済みと比べて、まだドライバーに出していない変更があるか */
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   S.iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
