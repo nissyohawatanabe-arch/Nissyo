@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261221c"></script><script src="core.js?v=7"></script>
+<script src="data.js?v=20261221d"></script><script src="core.js?v=8"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -20,13 +20,21 @@
 .tag{font-size:13px;font-weight:800;border-radius:6px;padding:1px 8px;white-space:nowrap}
 .none{color:var(--sub);font-size:13px}
 .setrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-.upd{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
-.upd .u{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;color:var(--sub);background:#fff;line-height:1.35}
-.upd .u b{display:block;font-size:13px;color:var(--ink)}
-.upd .u.new{border-color:#e7a1ab;background:#fff5f6;color:#c8102e}.upd .u.new b{color:#c8102e}
-.upd .u.me{outline:2px solid var(--navy);outline-offset:-1px}
-.newtag{display:inline-block;background:#c8102e;color:#fff;font-size:10px;font-weight:900;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
-.chip.new{color:#c8102e;border-color:#e7a1ab}
+.updbtn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 12px;font:inherit;cursor:pointer;text-align:left;color:var(--ink)}
+.updbtn .l{font-size:12px;color:var(--sub);font-weight:700}.updbtn b{font-size:15px}
+.updbtn .go{margin-left:auto;font-size:12px;font-weight:800;color:var(--navy)}
+.updbtn.new{border-color:#e7a1ab;background:#fff5f6}.updbtn.new b{color:#c8102e}
+.newtag{display:inline-block;background:#c8102e;color:#fff;font-size:11px;font-weight:900;border-radius:4px;padding:1px 6px}
+.popbg{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}
+.pop{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);max-height:86vh;overflow:auto}
+.poph{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.poph b{font-size:18px;color:var(--navy)}
+.px{border:0;background:transparent;font-size:24px;line-height:1;color:#8a93a6;cursor:pointer;padding:2px 6px}
+.lg{border-top:1px solid var(--line);padding:8px 0}.lg h4{margin:0 0 6px;font-size:14px;color:var(--ink);display:flex;gap:8px;align-items:center}.lg h4 span{font-size:12px;color:var(--sub);font-weight:700}
+.lg.new h4{color:#c8102e}
+.lg ul{margin:0;padding:0;list-style:none}.lg li{font-size:13px;line-height:1.5;padding:3px 0;border-bottom:1px dashed #eef0f4}
+.lg li .dt{display:inline-block;min-width:5.2em;font-weight:800;color:var(--navy)}.lg li small{color:var(--sub)}.lg li .none{color:#9aa1ad}
+.tg{display:inline-block;font-size:11px;font-weight:900;border-radius:4px;padding:0 5px;margin-right:5px;color:#fff}.tg.add{background:#1d7a46}.tg.del{background:#c8102e}.tg.tk{background:#8a5300}
+
 .setrow label{font-size:12px;color:var(--sub);font-weight:700}
 .setrow label select{display:block;margin-top:2px;min-width:150px}
 .only{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
@@ -213,22 +221,43 @@
   }
   /* 各拠点の最終更新日（管理者が反映したとき、その拠点に変更があれば更新）。1週間以内は赤で強調 */
   var UPD = S.baseUpd(D);
+  /* 選んだ拠点の最終更新。押すと更新内容をポップアップで表示 */
   function updHtml() {
-    return '<div class="meta" style="margin:10px 0 0;font-weight:700">各拠点の最終更新（1週間以内に更新があった拠点は赤）</div><div class="upd">' + S.ORDER.map(function (b) {
-      var r = S.isRecent(UPD[b]);
-      return '<span class="u' + (r ? ' new' : '') + (b === st.base ? ' me' : '') + '"><b>' + b + (r ? '<span class="newtag">更新</span>' : '') + '</b>' + S.updLabel(UPD[b]) + '</span>';
-    }).join('') + '</div>';
+    var b = st.base, r = S.isRecent(UPD[b]);
+    return '<button class="updbtn' + (r ? ' new' : '') + '" id="updb"><span class="l">' + esc(b) + 'の最終更新</span><b>' + S.updLabel(UPD[b]) + '</b>' + (r ? '<span class="newtag">更新あり</span>' : '') + '<span class="go">更新内容を見る ›</span></button>';
+  }
+  function itemHtml(x) {
+    function v(t) { return t ? esc(String(t).replace(/\n/g, ' ')) : '<span class="none">なし</span>'; }
+    if (x.t === 'add') return '<li><span class="tg add">追加</span>' + esc(x.name) + (x.sh ? '（' + esc(x.sh) + '）' : '') + '</li>';
+    if (x.t === 'del') return '<li><span class="tg del">削除</span>' + esc(x.name) + (x.sh ? '（' + esc(x.sh) + '）' : '') + '</li>';
+    if (x.t === 'tenko') return '<li><span class="dt">' + S.md(x.d) + '</span><span class="tg tk">点呼</span>' + esc(x.sh) + ' ' + esc(x.f) + '：' + v(x.from) + ' → <b>' + v(x.to) + '</b></li>';
+    return '<li><span class="dt">' + S.md(x.d) + '</span>' + esc(x.name) + (x.sh ? '<small>（' + esc(x.sh) + '）</small>' : '') + '：' + v(x.from) + ' → <b>' + v(x.to) + '</b></li>';
+  }
+  function updPop() {
+    var b = st.base, log = ((D.changeLog || {})[b] || []), h = '';
+    log.forEach(function (e) {
+      var items = e.items.filter(function (x) { return !x.hid; }); if (!items.length) return;
+      items.sort(function (a, c) { return (a.d || '') < (c.d || '') ? -1 : (a.d || '') > (c.d || '') ? 1 : 0; });
+      h += '<div class="lg' + (S.isRecent(e.at) ? ' new' : '') + '"><h4>' + S.updLabel(e.at) + ' の更新<span>' + items.length + '件</span></h4><ul>' + items.map(itemHtml).join('') + '</ul>' + (e.more ? '<p class="meta">ほか ' + e.more + '件</p>' : '') + '</div>';
+    });
+    if (!h) h = '<p class="meta" style="font-size:14px">' + esc((window.SCHED_SEED || {}).changeLogDefault || 'まだ更新はありません。') + '</p>';
+    var w = document.createElement('div'); w.className = 'popbg'; w.id = 'updpop';
+    w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(b) + 'の更新内容</b><button class="px" id="updx">×</button></div><p class="meta" style="margin:0 0 8px">管理者がスケジュール・点呼を更新した内容です（最近30日分、新しい順）。</p>' + h + '</div>';
+    document.body.appendChild(w);
+    function close() { w.remove(); }
+    w.onclick = function (e) { if (e.target === w) close(); };
+    document.getElementById('updx').onclick = close;
   }
   function draw() {
     if (!st.base) {
-      app.innerHTML = '<section class="card"><h2>拠点を選んでください</h2><p class="meta">選んだ拠点はこの端末に記憶されます（あとで変更できます）。</p><div class="chips">' + S.ORDER.map(function (b) { return '<button class="chip' + (S.isRecent(UPD[b]) ? ' new' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div>' + updHtml() + '</section>';
+      app.innerHTML = '<section class="card"><h2>拠点を選んでください</h2><p class="meta">選んだ拠点はこの端末に記憶されます（あとで変更できます）。</p><div class="chips">' + S.ORDER.map(function (b) { return '<button class="chip" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div></section>';
       app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; LS('base', st.base); draw(); }; });
       return;
     }
     var names = S.people(D, st.base);
     if (st.name && names.indexOf(st.name) < 0) { st.name = ''; st.only = false; }
     var h = '<section class="card"><div class="setrow">' +
-      '<label>拠点（固定）<select id="sb">' + S.ORDER.map(function (b) { return '<option value="' + b + '"' + (b === st.base ? ' selected' : '') + '>' + b + (S.isRecent(UPD[b]) ? '（' + S.updLabel(UPD[b]).split(' ')[0] + ' 更新）' : '') + '</option>'; }).join('') + '</select></label>' +
+      '<label>拠点（固定）<select id="sb">' + S.ORDER.map(function (b) { return '<option value="' + b + '"' + (b === st.base ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
       '<label>自分の名前（固定）<select id="sn"><option value="">選んでください</option>' + names.map(function (n) { return '<option' + (n === st.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>' +
       '<label class="only"><input type="checkbox" id="so"' + (st.only ? ' checked' : '') + (st.name ? '' : ' disabled') + '>自分のスケジュールだけ表示</label></div>' +
       '<p class="meta">拠点と名前はこの端末に記憶されます（PVT報告で固定した名前とは別に保存されます）。</p>' + updHtml() + '</section>';
@@ -238,6 +267,7 @@
       (st.view === 'cal' ? calHtml() : st.view === 'long' ? longHtml() : st.view === 'car' ? carHtml() : weekHtml()) + '</section>';
     if (st.view === 'cal' && st.sel !== TODAY) h += '<section class="card" id="dp">' + dayPanel(st.sel, S.md(st.sel) + ' の勤務') + '</section>';
     app.innerHTML = h;
+    document.getElementById('updb').onclick = updPop;
     document.getElementById('sb').onchange = function () { st.base = this.value; LS('base', st.base); st.name = ''; st.only = false; LS('name', null); LS('only', '0'); draw(); };
     document.getElementById('sn').onchange = function () { st.name = this.value; LS('name', st.name || null); if (!st.name) { st.only = false; LS('only', '0'); } draw(); };
     document.getElementById('so').onchange = function () { st.only = this.checked; LS('only', st.only ? '1' : '0'); draw(); };

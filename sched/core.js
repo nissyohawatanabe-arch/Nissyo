@@ -40,11 +40,41 @@
   }
   S.baseUpd = function (o) { var u = (o && o.baseUpd) || {}, def = (window.SCHED_SEED || {}).baseUpdDefault || ''; var r = {}; S.ORDER.forEach(function (b) { r[b] = u[b] || def; }); return r; };
   S.changedBases = function (d) { var p = S.loadPub(); return S.ORDER.filter(function (b) { return baseSig(p, b) !== baseSig(d, b); }); };
+  /* 拠点ごとの変更点（ドライバーに見せる更新内容）。非表示の人に関する変更は hid を付けて、ドライバー側では出さない */
+  S.diffBase = function (p, n, b) {
+    var items = [], pb = (p.bases || {})[b] || { members: [], days: {} }, nb = (n.bases || {})[b] || { members: [], days: {} };
+    function key(m) { return m.name + '|' + (m.shift || m.car || ''); }
+    function lab(m) { return b === '北海道' ? (m.car ? m.car + '号車' : '') : S.SH(m.shift); }
+    var pm = {}, nm = {}; pb.members.forEach(function (m) { pm[key(m)] = m; }); nb.members.forEach(function (m) { nm[key(m)] = m; });
+    Object.keys(nm).forEach(function (k) { var m = nm[k]; if (!pm[k]) items.push({ t: 'add', name: m.name, sh: lab(m), hid: !!m.hidden }); });
+    Object.keys(pm).forEach(function (k) { var m = pm[k]; if (!nm[k]) items.push({ t: 'del', name: m.name, sh: lab(m), hid: !!m.hidden }); });
+    var ds = {}; Object.keys(pb.days || {}).concat(Object.keys(nb.days || {})).forEach(function (d) { ds[d] = 1; });
+    var all = {}; Object.keys(pm).forEach(function (k) { all[k] = pm[k]; }); Object.keys(nm).forEach(function (k) { all[k] = nm[k]; });
+    Object.keys(ds).sort().forEach(function (d) {
+      Object.keys(all).forEach(function (k) {
+        if (!nm[k]) return; /* 削除した人の予定は「削除」の1行だけにする */
+        var a = pm[k] ? ((pb.days[d] || {})[pm[k].id] || '') : '', z = nm[k] ? ((nb.days[d] || {})[nm[k].id] || '') : '';
+        if (a !== z) items.push({ t: 'day', d: d, name: all[k].name, sh: lab(all[k]), from: a, to: z, hid: !!(nm[k] || pm[k]).hidden });
+      });
+      ['1直', '2直'].forEach(function (sh) {
+        var a = ((p.tenko || {})[d] || {})[b] || {}, z = ((n.tenko || {})[d] || {})[b] || {};
+        a = a[sh] || {}; z = z[sh] || {};
+        [['start', '始業'], ['mid', '中間']].forEach(function (f) { if ((a[f[0]] || '') !== (z[f[0]] || '')) items.push({ t: 'tenko', d: d, sh: S.SH(sh), f: f[1], from: a[f[0]] || '', to: z[f[0]] || '' }); });
+      });
+    });
+    return items;
+  };
   S.publish = function (d) {
     try {
-      var prev = S.loadPub(), now = new Date().toISOString(), upd = S.baseUpd(prev);
-      S.ORDER.forEach(function (b) { if (baseSig(prev, b) !== baseSig(d, b)) upd[b] = now; });
-      d.baseUpd = upd; d.pubAt = now;
+      var prev = S.loadPub(), now = new Date().toISOString(), upd = S.baseUpd(prev), log = JSON.parse(JSON.stringify(prev.changeLog || {})), lim = Date.now() - 30 * 86400000;
+      S.ORDER.forEach(function (b) {
+        if (baseSig(prev, b) === baseSig(d, b)) return;
+        var items = S.diffBase(prev, d, b);
+        var vis = items.filter(function (x) { return !x.hid; });
+        if (vis.length) upd[b] = now; /* 非表示の人だけの変更なら、ドライバー側の最終更新は変えない */
+        log[b] = [{ at: now, items: items.slice(0, 300), more: Math.max(0, items.length - 300) }].concat(log[b] || []).filter(function (e) { return new Date(e.at).getTime() > lim; }).slice(0, 20);
+      });
+      d.baseUpd = upd; d.changeLog = log; d.pubAt = now;
       var o = JSON.parse(JSON.stringify(d)); localStorage.setItem(PUB, JSON.stringify(o)); localStorage.setItem(KEY, JSON.stringify(d)); return true;
     } catch (e) { return false; }
   };
@@ -52,7 +82,7 @@
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.baseUpd; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.baseUpd; delete x.changeLog; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
