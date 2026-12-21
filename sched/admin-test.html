@@ -24,6 +24,32 @@
 .grid tr.shh td{background:var(--navy);color:#fff;font-weight:900;text-align:left;padding:3px 8px;position:sticky;left:0}
 .grid tr.cov td{background:#f7f8fb;font-size:11px;color:var(--sub);padding:2px}
 .grid tr.cov td.nm{background:#f7f8fb;font-weight:700}
+/* 縦表示（縦：日付、横：名前） */
+.grid.v{max-height:75vh}
+.grid.v thead th{top:0;min-width:0}
+.grid.v thead tr:first-child th{height:30px;box-sizing:border-box;background:var(--navy);color:#fff;font-weight:900;font-size:13px;text-align:left;padding:4px 8px;cursor:default}
+.grid.v thead tr:first-child th small{font-weight:700;opacity:.8;margin-left:6px;font-size:11px}
+.grid.v thead tr.mh th{top:30px;background:var(--navysoft);vertical-align:top;padding:3px 3px 4px;width:86px;min-width:86px;max-width:86px;white-space:normal;cursor:pointer}
+.grid.v thead tr.mh th.hid{background:#d9dce2}
+.grid.v thead tr.mh th.hid .mnm,.grid.v thead tr.mh th.hid small{opacity:.5}
+.grid.v thead tr.mh th.empty{color:var(--sub);font-weight:700;font-size:11px;vertical-align:middle}
+.grid.v thead tr.mh th.covh{background:#eef0f5;color:var(--sub);font-size:11px;width:52px;min-width:52px;max-width:52px;vertical-align:middle;cursor:default}
+.mhw{display:flex;align-items:center;justify-content:space-between}
+.mhw .mbtn{display:flex;align-items:center}
+.mnm{font-size:13px;font-weight:900;color:var(--ink);line-height:1.2;overflow-wrap:anywhere;margin-top:1px}
+.grid.v thead tr.mh small{display:block;font-size:10px;color:var(--sub);font-weight:700;line-height:1.2;margin-top:1px}
+.grid.v .dt{position:sticky;left:0;z-index:1;background:#fff;font-weight:800;font-size:12px;padding:2px 6px;width:78px;min-width:78px;text-align:left;cursor:pointer}
+.grid.v thead th.dt.corner{z-index:4;background:var(--navy);color:#fff;vertical-align:middle;cursor:default}
+.grid.v .dt.sun{color:var(--red)}.grid.v .dt.sat{color:#1c5fa8}
+.grid.v tr.tdy .dt{background:#ffe9b8}.grid.v tr.tdy td{background:#fffaf0}
+.grid.v td.hid{background:#e4e6ea}.grid.v td.hid .c{opacity:.45;filter:grayscale(1)}
+.grid.v td.cov{background:#f7f8fb;font-size:11px;color:var(--sub);padding:2px;line-height:1.3}
+.grid.v tfoot th,.grid.v tfoot td{position:sticky;bottom:0;background:#f1f3f8;font-size:12px;color:var(--sub);font-weight:800;padding:4px 2px;border-top:2px solid var(--line)}
+.grid.v tfoot th.dt{z-index:3}
+.grid.v tfoot td.hid{background:#e4e6ea;opacity:.6}
+.grid.v .c{min-height:30px}
+.grid.v th.drag{opacity:.4}
+.grid.v th.dropl{box-shadow:inset 3px 0 0 #f0a000}.grid.v th.dropr{box-shadow:inset -3px 0 0 #f0a000}
 .c{display:block;width:100%;min-height:30px;border:0;background:transparent;font:inherit;font-size:12px;font-weight:800;padding:3px 2px;cursor:pointer;line-height:1.25;white-space:normal;word-break:break-all}
 .c.sel{outline:3px solid #f0a000;outline-offset:-3px;background:#fff6d6!important}
 .c.dup{box-shadow:inset 0 0 0 2px var(--red)}
@@ -177,7 +203,7 @@
   function inputView() {
     var days = monthDays(st.ym), dup = dupMap(days), selN = Object.keys(st.sel).length, cars = carsOf(st.base);
     var words = st.base === '北海道' ? ['朝', '夜', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修', '有休', '欠勤'] : ['机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修', '有休', '欠勤'];
-    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前や日付を押すと行・列ごと選択／名前の横の ⠿ をドラッグで並べ替え、目のマークでドライバー画面の表示・非表示、× で削除）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
+    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前を押すとその人の列、日付を押すとその日の行をまとめて選択／名前の上の ⠿ を左右にドラッグで並べ替え、目のマークでドライバー画面の表示・非表示、× で削除）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
       '<div class="row"><b>号車</b>' + cars.map(function (c) { return '<button class="pb car" data-put="' + c + '">' + c + '</button>'; }).join('') + '<label style="display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;margin-left:6px"><input type="checkbox" id="ride"' + (st.ride ? ' checked' : '') + '>同乗として入れる</label></div>' +
       '<div class="row"><b>よく使う</b>' + words.map(function (w) { return '<button class="pb" data-put="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '<button class="pb del" data-put="">消す（休み）</button></div>' +
       '<div class="row"><b>自由入力</b><input type="text" id="free" placeholder="例：707 愛知→福山" style="flex:1;min-width:180px;font-size:14px;padding:4px 8px"><button class="pb" id="putfree">選んだマスに入れる</button></div></div>';
@@ -186,26 +212,41 @@
       var seen = {}; dk.forEach(function (k) { var d = k.split('|').pop(); seen[d + ' ' + dup[k]] = 1; });
       h += '<div class="warn">⚠ 同じ日・同じAM/PMに同じ号車が2人入っています（同乗以外）：' + Object.keys(seen).map(function (x) { var p = x.split(' '); var q = p[1].split('|'); return S.md(p[0]) + ' ' + S.SH(q[0]) + ' ' + q[1]; }).join('、') + '</div>';
     }
-    h += '<div class="grid"><table><thead><tr><th class="nm">名前</th><th class="cnt">勤務</th>' + days.map(function (d) {
-      var wd = S.parse(d).getDay(); return '<th class="' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + (d === TODAY ? ' tdy' : '') + '" data-col="' + d + '">' + S.md(d).replace('（', '<br>（') + '</th>';
+    /* 縦：日付、横：名前（AM・PM／号車ごとにまとめる） */
+    var gs = groups(), cov = function (g) { return st.base !== '北海道' && g.k !== 'その他'; };
+    var EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var EYEOFF = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2.6"/></svg>';
+    h += '<div class="grid v"><table><thead><tr><th class="dt corner" rowspan="2">日付</th>' + gs.map(function (g) {
+      return '<th class="gh" data-gh="' + esc(g.k) + '" colspan="' + (g.list.length + (cov(g) ? 1 : 0) || 1) + '">' + esc(S.SH(g.k)) + (st.base !== '北海道' && g.k !== 'その他' ? '<small>' + (g.k === '1直' ? '5:00〜15:00' : '15:00〜25:00') + '</small>' : '') + '</th>';
+    }).join('') + '</tr><tr class="mh">' + gs.map(function (g) {
+      var x = g.list.map(function (m) {
+        return '<th class="mh' + (m.hidden ? ' hid' : '') + '" data-mid="' + esc(m.id) + '" data-g="' + esc(g.k) + '" data-row="' + esc(m.id) + '">' +
+          '<div class="mhw"><span class="hdl" title="ドラッグで並べ替え・AM/PM（号車）の移動">⠿</span><span class="mbtn"><button class="eye" data-hide="' + esc(m.id) + '" title="' + (m.hidden ? 'ドライバー画面に表示する' : 'ドライバー画面で非表示にする') + '">' + (m.hidden ? EYEOFF : EYE) + '</button><button class="xdel" data-del="' + esc(m.id) + '" title="この拠点から削除">×</button></span></div>' +
+          '<div class="mnm">' + esc(m.name) + '</div><small>' + (m.hidden ? '<span class="hidtag">非表示中</span>' : '') + esc([m.role, m.note].filter(Boolean).join('・')) + '</small></th>';
+      }).join('');
+      if (!g.list.length) x = '<th class="mh empty" data-gh="' + esc(g.k) + '">（ここにドラッグ）</th>';
+      return x + (cov(g) ? '<th class="covh">走る号車</th>' : '');
     }).join('') + '</tr></thead><tbody>';
-    groups().forEach(function (g) {
-      h += '<tr class="shh" data-gh="' + esc(g.k) + '"><td colspan="2">' + esc(S.SH(g.k)) + (st.base !== '北海道' && g.k !== 'その他' ? (g.k === '1直' ? '　5:00〜15:00' : '　15:00〜25:00') : '') + '</td><td colspan="' + days.length + '" style="position:static"></td></tr>';
-      g.list.forEach(function (m) {
-        var n = days.filter(function (d) { return !S.isOff(get(m.id, d)); }).length;
-        h += '<tr data-mid="' + esc(m.id) + '" data-g="' + esc(g.k) + '"' + (m.hidden ? ' class="hid"' : '') + '><td class="nm" data-row="' + esc(m.id) + '"><div class="nmw"><span class="hdl" title="ドラッグで並べ替え・AM/PM（号車）の移動">⠿</span><span class="nmt">' + esc(m.name) + '<small>' + (m.hidden ? '<span class="hidtag">非表示中</span>' : '') + esc([m.role, m.note].filter(Boolean).join('・') || (m.hidden ? '' : '　')) + '</small></span><button class="eye" data-hide="' + esc(m.id) + '" title="' + (m.hidden ? 'ドライバー画面に表示する' : 'ドライバー画面で非表示にする') + '">' + (m.hidden ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2.6"/></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>') + '</button><button class="xdel" data-del="' + esc(m.id) + '" title="この拠点から削除">×</button></div></td><td class="cnt">' + n + '日</td>' + days.map(function (d) {
+    days.forEach(function (d) {
+      var wd = S.parse(d).getDay();
+      h += '<tr' + (d === TODAY ? ' class="tdy"' : '') + '><th class="dt ' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + '" data-col="' + d + '">' + S.md(d) + '</th>' + gs.map(function (g) {
+        var x = g.list.map(function (m) {
           var v = get(m.id, d), k = v ? S.kind(v) : '', key = m.id + '|' + d;
-          return '<td><button class="c' + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
-        }).join('') + '</tr>';
-      });
-      if (st.base !== '北海道' && g.k !== 'その他') {
-        h += '<tr class="cov"><td class="nm">走る号車</td><td class="cnt"></td>' + days.map(function (d) {
-          var c = {}; g.list.forEach(function (m) { var v = get(m.id, d); if (S.kind(v) === '走行' && !/同乗/.test(v)) { var x = S.carOf(st.base, m, v); if (x) c[x] = 1; } });
-          return '<td>' + Object.keys(c).sort().join('<br>') + '</td>';
-        }).join('') + '</tr>';
-      }
+          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button class="c' + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
+        }).join('');
+        if (!g.list.length) x = '<td></td>';
+        if (cov(g)) {
+          var c = {}; g.list.forEach(function (m) { var v = get(m.id, d); if (S.kind(v) === '走行' && !/同乗/.test(v)) { var q = S.carOf(st.base, m, v); if (q) c[q] = 1; } });
+          x += '<td class="cov">' + Object.keys(c).sort().join('<br>') + '</td>';
+        }
+        return x;
+      }).join('') + '</tr>';
     });
-    h += '</tbody></table></div>';
+    h += '</tbody><tfoot><tr><th class="dt">勤務日数</th>' + gs.map(function (g) {
+      var x = g.list.map(function (m) { return '<td class="ct' + (m.hidden ? ' hid' : '') + '">' + days.filter(function (d) { return !S.isOff(get(m.id, d)); }).length + '日</td>'; }).join('');
+      if (!g.list.length) x = '<td></td>';
+      return x + (cov(g) ? '<td class="cov"></td>' : '');
+    }).join('') + '</tr></tfoot></table></div>';
     /* パターン入力 */
     var mem = B().members;
     h += '<h2 style="margin-top:16px">入力パターン</h2><div class="pat">' +
@@ -263,7 +304,7 @@
       };
     });
     bindDrag();
-    app.querySelectorAll('[data-row]').forEach(function (t) { t.onclick = function (e) { if (e.target.closest('.hdl')) return; var id = t.dataset.row, on = days.every(function (d) { return st.sel[id + '|' + d]; }); days.forEach(function (d) { if (on) delete st.sel[id + '|' + d]; else st.sel[id + '|' + d] = 1; }); drawKeep(); }; });
+    app.querySelectorAll('[data-row]').forEach(function (t) { t.onclick = function (e) { if (e.target.closest('.hdl,.eye,.xdel')) return; var id = t.dataset.row, on = days.every(function (d) { return st.sel[id + '|' + d]; }); days.forEach(function (d) { if (on) delete st.sel[id + '|' + d]; else st.sel[id + '|' + d] = 1; }); drawKeep(); }; });
     app.querySelectorAll('[data-col]').forEach(function (t) { t.onclick = function () { var d = t.dataset.col, on = all.every(function (id) { return st.sel[id + '|' + d]; }); all.forEach(function (id) { if (on) delete st.sel[id + '|' + d]; else st.sel[id + '|' + d] = 1; }); drawKeep(); }; });
     function put(v) {
       var ks = Object.keys(st.sel); if (!ks.length) { alert('先に入れるマスを選んでください'); return; }
@@ -331,29 +372,28 @@
       h.onclick = function (e) { e.stopPropagation(); };
       h.onpointerdown = function (e) {
         e.preventDefault(); e.stopPropagation();
-        var tr = h.closest('tr'), id = tr.dataset.mid, grid = app.querySelector('.grid'), drop = null;
-        tr.classList.add('drag'); document.body.style.cursor = 'grabbing';
-        function clear() { app.querySelectorAll('.dropt,.dropb').forEach(function (x) { x.classList.remove('dropt', 'dropb'); }); }
+        var th = h.closest('[data-mid]'), id = th.dataset.mid, grid = app.querySelector('.grid'), drop = null;
+        th.classList.add('drag'); document.body.style.cursor = 'grabbing';
+        function clear() { app.querySelectorAll('.dropl,.dropr').forEach(function (x) { x.classList.remove('dropl', 'dropr'); }); }
         var last = { x: e.clientX, y: e.clientY }, timer = setInterval(function () {
-          /* 端に近いときは自動でスクロール */
-          var r = grid.getBoundingClientRect(), y = last.y, dy = 0;
-          if (y < r.top + 50) dy = -14; else if (y > r.bottom - 30) dy = 14;
-          if (dy) { var before = grid.scrollTop; grid.scrollTop += dy; if (grid.scrollTop === before) window.scrollBy(0, dy); find(); }
-          else if (y > window.innerHeight - 30) { window.scrollBy(0, 14); find(); } else if (y < 30) { window.scrollBy(0, -14); find(); }
+          /* 左右の端に近いときは自動で横スクロール */
+          var r = grid.getBoundingClientRect(), x = last.x, dx = 0;
+          if (x < r.left + 110) dx = -16; else if (x > r.right - 40) dx = 16;
+          if (dx) { grid.scrollLeft += dx; find(); }
         }, 30);
         function mv(ev) { last = { x: ev.clientX, y: ev.clientY }; find(); }
         function find() {
           clear(); drop = null;
-          var ev = { clientX: last.x, clientY: last.y };
-          var el = document.elementFromPoint(ev.clientX, ev.clientY), t = el && el.closest('tr[data-mid],tr[data-gh]'); if (!t || t === tr) return;
-          if (t.dataset.gh) { t.classList.add('dropb'); drop = { id: null, after: false, g: t.dataset.gh }; return; }
-          var b = t.getBoundingClientRect(), after = ev.clientY > b.top + b.height / 2;
-          t.classList.add(after ? 'dropb' : 'dropt'); drop = { id: t.dataset.mid, after: after, g: t.dataset.g };
+          var r = th.getBoundingClientRect(), y = r.top + r.height / 2;
+          var el = document.elementFromPoint(last.x, y), t = el && el.closest('th[data-mid],th[data-gh]'); if (!t || t === th) return;
+          if (!t.dataset.mid) { t.classList.add('dropr'); drop = { id: null, after: false, g: t.dataset.gh }; return; }
+          var b = t.getBoundingClientRect(), after = last.x > b.left + b.width / 2;
+          t.classList.add(after ? 'dropr' : 'dropl'); drop = { id: t.dataset.mid, after: after, g: t.dataset.g };
         }
         function up() {
           clearInterval(timer);
           document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
-          document.body.style.cursor = ''; tr.classList.remove('drag'); clear();
+          document.body.style.cursor = ''; th.classList.remove('drag'); clear();
           if (drop) moveMember(id, drop.id, drop.after, drop.g);
         }
         document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
@@ -644,7 +684,8 @@
     if (st.tab === 'tenko') bindTenko();
     if (st.tab === 'car') bindCar();
     if (scrollKeep) { var g = app.querySelector('.grid'); if (g) { g.scrollLeft = scrollKeep[0]; g.scrollTop = scrollKeep[1]; } window.scrollTo(0, scrollKeep[2]); scrollKeep = null; }
-    else if (st.tab === 'input' || st.tab === 'car') { var g2 = app.querySelector('.grid'), th = app.querySelector('.grid thead th.tdy'); if (g2 && th) g2.scrollLeft = Math.max(0, th.offsetLeft - 260); }
+    else if (st.tab === 'input') { var g3 = app.querySelector('.grid.v'), tr = g3 && g3.querySelector('tr.tdy'); if (g3 && tr) g3.scrollTop = Math.max(0, tr.offsetTop - 140); }
+    else if (st.tab === 'car') { var g2 = app.querySelector('.grid'), th = app.querySelector('.grid thead th.tdy'); if (g2 && th) g2.scrollLeft = Math.max(0, th.offsetLeft - 260); }
   }
   draw();
 })();
