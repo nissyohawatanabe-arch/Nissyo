@@ -243,4 +243,12 @@ window.carMaint = function (D, root) {
   }
   window.__carMaintParse = parse; // 確認用
   load(false);
+  /* 12/21：画面を開いたままでも、5分ごと・画面に戻ってきたときに静かに読み直す（シートが変わっていれば新しい内容になる） */
+  function quiet() {
+    if (!DATA || !document.body.contains(root) || document.hidden) return;
+    var a = document.activeElement; if (a && root.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return;
+    run('carMaintApi', false).then(function (r) { if (!document.body.contains(root) || r.at === (DATA && DATA.at)) return; var p = parse(r.rows || [], r.bg || []); var y = window.scrollY; DATA = { cars: p.cars, recs: p.recs, at: r.at, url: r.url }; draw(); window.scrollTo(0, y); }, function () {});
+  }
+  if (!window.__cmQuiet) { window.__cmQuiet = 1; setInterval(function () { if (window.__cmQ) window.__cmQ(); }, 300000); document.addEventListener('visibilitychange', function () { if (!document.hidden && window.__cmQ) window.__cmQ(); }); }
+  window.__cmQ = quiet;
 };
