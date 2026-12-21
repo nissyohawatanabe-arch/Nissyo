@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>タイヤ溝 一覧｜ウーブン走行業務</title>
+<style>
+/* 日商ホームページの配色：ネイビー #002C83・ゴールド #B48044・本文 #333 */
+:root{--bg:#f2f4f8;--ink:#333;--card:#fff;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--navysoft:#e8ecf5;--acc:#b48044;--accsoft:#f7efe4;
+--ok:#1d7a46;--oksoft:#e3f3ea;--ca:#8a6100;--casoft:#fff4cc;--ch:#b45309;--chsoft:#ffe4cc;--dg:#c8102e;--dgsoft:#fde8eb;--gr:#8a9099;--grsoft:#eceef1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.hero{background:var(--navy);color:#fff}
+.hero .in,.wrap{max-width:1000px;margin:0 auto;padding:16px max(4vw,14px)}
+.hero .in{padding-top:14px;padding-bottom:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 18px 0 12px;border-radius:12px;background:#fff;color:var(--navy);font-weight:900;font-size:16px;text-decoration:none}
+.back b{font-size:24px;line-height:1;color:var(--acc)}
+.back.sub{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.brand{margin:12px 0 2px;font-size:13px;color:#c9d3ea;font-weight:700}
+h1{margin:0;font-size:clamp(26px,6vw,34px);font-weight:900;letter-spacing:.02em}
+.lead{margin:4px 0 0;color:#dfe6f5;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
+select{width:100%;max-width:360px;font:inherit;font-size:18px;font-weight:700;padding:12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.sbox{border-radius:12px;padding:10px 12px;border:2px solid transparent;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.sbox b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.sbox span{font-size:13px;font-weight:700}
+.sbox[aria-pressed=true]{border-color:var(--navy)}
+.st-dg{background:var(--dgsoft);color:var(--dg)}.st-ch{background:var(--chsoft);color:var(--ch)}.st-ca{background:var(--casoft);color:var(--ca)}
+.st-ok{background:var(--oksoft);color:var(--ok)}.st-no{background:#fff;color:var(--navy);border-color:var(--line)}.st-off{background:var(--grsoft);color:var(--gr)}
+.rule{font-size:13px;color:var(--sub);margin:10px 0 0}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px 14px;align-items:start}
+.row.off{background:#f6f7f9}
+.car{font-size:24px;font-weight:900;color:var(--navy);line-height:1.1}
+.row.off .car{color:var(--gr)}
+.badge{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:900;white-space:nowrap}
+.route{display:block;font-size:12px;color:var(--sub);margin-top:4px;overflow-wrap:anywhere}
+.tires{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tire{border:1px solid var(--line);border-radius:10px;padding:4px 6px;text-align:center}
+.tire .p{font-size:13px;font-weight:900;color:var(--navy)}
+.tire .v{display:flex;gap:3px;justify-content:center}
+.tire .v span{flex:1;border-radius:6px;font-size:15px;font-weight:700;padding:2px 0;font-variant-numeric:tabular-nums}
+.msg{font-size:14px;color:var(--sub);align-self:center}
+.min{font-size:13px;color:var(--sub);margin-top:6px}
+.min b{color:var(--ink)}
+.diff{font-size:12px;margin-left:4px}
+.empty{color:var(--sub)}
+.err{background:var(--dgsoft);border:2px solid var(--dg);border-radius:12px;padding:14px;margin-top:14px;color:var(--dg);font-weight:700}
+footer{color:var(--sub);font-size:13px;padding-bottom:28px}
+@media(max-width:600px){.row{grid-template-columns:1fr}.tires{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <div class="btns"><a class="back" id="toPortal" target="_top"><b>‹</b>ポータルへ戻る</a><a class="back sub" id="toInput" target="_top">入力画面へ</a></div>
+  <p class="brand">株式会社日商　ウーブン走行業務</p>
+  <h1>タイヤ溝 一覧</h1>
+  <p class="lead">号車ごとの残り溝と判定。危ない号車ほど上に表示します。</p>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap">値は「タイヤ溝測定表」から表示しています。ルートの有無は「日報管理表」の計画ルートで判定しています。</footer>
+
+<script>
+{
+const D = <?!= data ?>;
+const POS = ['右F', '右R', '左F', '左R'];
+const app = document.getElementById('app');
+const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+document.getElementById('toPortal').href = D.portalUrl || '#';
+document.getElementById('toInput').href = D.postUrl || '#';
+
+/* 判定（デプスゲージ測定方法の基準） */
+const LV = {
+  dg:  {rank: 0, label: '危険', note: '1.6mm未満'},
+  ch:  {rank: 1, label: '要交換', note: '1.6〜2.9mm'},
+  ca:  {rank: 2, label: '注意', note: '3.0〜4.9mm'},
+  no:  {rank: 3, label: '未入力', note: 'ルートあり・まだ入力なし'},
+  ok:  {rank: 4, label: '異常なし', note: '5.0mm以上'},
+  off: {rank: 5, label: 'ルートなし', note: 'この日は入力不要'}
+};
+const levelOf = function (n) { return n < 1.6 ? 'dg' : n < 3 ? 'ch' : n < 5 ? 'ca' : 'ok'; };
+
+if (D.error) {
+  app.innerHTML = '<div class="err">測定表を読み込めませんでした。時間をおいて開き直してください。</div>';
+} else {
+  const carNo = function (c) { const m = String(c.name).match(/\d{3}/); return m ? m[0] : String(c.name); };
+  const routeOf = function (c, d) {
+    if (!D.routes || !D.routes[d.iso]) return null;
+    const r = D.routes[d.iso][carNo(c)];
+    return r === undefined ? null : r;
+  };
+  /* 12/21：拠点（日報管理表「各号車情報」）。一覧はFTTも含めて全号車を出す */
+  const BASE_ORDER = ['愛知', '東京', '神奈川', '静岡', '大阪', '福岡', '北海道', 'FTT'];
+  const baseOf = function (c) { return (D.bases && D.bases[carNo(c)]) || '拠点未登録'; };
+  const BASES = (function () {
+    const have = {}; D.cars.forEach(function (c) { have[baseOf(c)] = 1; });
+    return BASE_ORDER.filter(function (b) { return have[b]; }).concat(Object.keys(have).filter(function (b) { return BASE_ORDER.indexOf(b) < 0; }).sort());
+  })();
+  let base = '';
+  try { base = localStorage.getItem('tire_list_base') || ''; } catch (e) {}
+  if (base && BASES.indexOf(base) < 0) base = '';
+  const cell = function (row, col) { const r = D.values[row - 3]; return r ? String(r[col - 3] || '').trim() : ''; };
+  const block = function (car, date) {
+    const out = [];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) out.push(cell(car.row + i, date.col + j));
+    return out;
+  };
+  const nums = function (b) { return b.map(function (v) { const n = Number(v); return v === '' || isNaN(n) ? null : n; }); };
+  const past = D.dates.filter(function (d) { return d.iso <= D.today; }).reverse();
+  const dates = past.length ? past.slice(0, 8) : D.dates.slice(0, 1);
+  let date = dates[0], filter = '';
+
+  const prevMin = function (c) {
+    const older = D.dates.filter(function (d) { return d.iso < date.iso; }).reverse();
+    for (let k = 0; k < older.length; k++) {
+      const n = nums(block(c, older[k])).filter(function (x) { return x !== null; });
+      if (n.length) return Math.min.apply(null, n);
+    }
+    return null;
+  };
+
+  const build = function () {
+    return D.cars.filter(function (c) { return !base || baseOf(c) === base; }).map(function (c) {
+      const v = nums(block(c, date)), got = v.filter(function (x) { return x !== null; });
+      const route = routeOf(c, date);
+      let lv, min = null, at = '';
+      if (got.length) {
+        min = Math.min.apply(null, got);
+        const k = v.indexOf(min); at = POS[Math.floor(k / 3)] + '・' + ['外', '中', '内'][k % 3];
+        lv = levelOf(min);
+      } else lv = route === '' ? 'off' : 'no';
+      return {c: c, v: v, lv: lv, min: min, at: at, route: route, prev: got.length ? prevMin(c) : null};
+    }).sort(function (a, b) {
+      return LV[a.lv].rank - LV[b.lv].rank || (a.min == null ? 99 : a.min) - (b.min == null ? 99 : b.min) || String(a.c.name).localeCompare(String(b.c.name));
+    });
+  };
+
+  const render = function () {
+    const rows = build();
+    const cnt = {}; Object.keys(LV).forEach(function (k) { cnt[k] = 0; });
+    rows.forEach(function (r) { cnt[r.lv]++; });
+    const opts = dates.map(function (d, i) { return '<option value="' + i + '"' + (d === date ? ' selected' : '') + '>' + esc(d.label) + (i === 0 ? '（今週）' : '') + '</option>'; }).join('');
+    const sum = Object.keys(LV).sort(function (a, b) { return LV[a].rank - LV[b].rank; }).map(function (k) {
+      return '<button type="button" class="sbox st-' + k + '" data-f="' + k + '" aria-pressed="' + (filter === k) + '"><b>' + cnt[k] + '</b><span>' + LV[k].label + '</span></button>';
+    }).join('');
+    const shown = rows.filter(function (r) { return !filter || r.lv === filter; });
+    const list = shown.length ? shown.map(function (r) {
+      let body;
+      if (r.min == null) {
+        body = '<div class="msg">' + (r.lv === 'off' ? 'この日はルートが展開されていないため、入力は不要です。' : 'まだ入力されていません。') + '</div>';
+      } else {
+        body = '<div><div class="tires">' + POS.map(function (p, i) {
+          return '<div class="tire"><div class="p">' + p + '</div><div class="v">' + [0, 1, 2].map(function (j) {
+            const n = r.v[i * 3 + j];
+            return n == null ? '<span>－</span>' : '<span class="st-' + levelOf(n) + '">' + n.toFixed(1) + '</span>';
+          }).join('') + '</div></div>';
+        }).join('') + '</div>' +
+        '<div class="min">いちばん浅い所：<b>' + esc(r.at) + '　' + r.min.toFixed(2) + 'mm</b>' +
+        (r.prev != null ? '<span class="diff">（前回 ' + r.prev.toFixed(2) + 'mm）</span>' : '') + '</div></div>';
+      }
+      return '<div class="row' + (r.lv === 'off' ? ' off' : '') + '"><div><div class="car">' + esc(r.c.name) + '</div>' +
+        '<span class="badge st-' + r.lv + '">' + LV[r.lv].label + '</span>' +
+        (D.bases ? '<span class="route">' + esc(baseOf(r.c)) + '</span>' : '') + (r.route ? '<span class="route">ルート ' + esc(r.route) + '</span>' : '') + '</div>' + body + '</div>';
+    }).join('') : '<p class="empty">該当する号車はありません。</p>';
+    app.innerHTML =
+      '<section class="card"><h2>測定日</h2><select id="date">' + opts + '</select>' +
+      (D.bases ? '<h2 style="margin-top:14px">拠点</h2><select id="base"><option value="">全体（' + D.cars.length + '台）</option>' + BASES.map(function (b) { return '<option' + (b === base ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' : '') + '</section>' +
+      '<section class="card"><h2>判定のまとめ</h2><div class="sum">' + sum + '</div>' +
+      '<p class="rule">判定はいちばん浅い所の値で決めます。異常なし＝5.0mm以上／注意＝3.0〜4.9mm／要交換＝1.6〜2.9mm／危険＝1.6mm未満。数字を押すとその号車だけ表示します。</p>' +
+      (D.routes ? '' : '<p class="rule">※ルート展開の情報を読み込めなかったため、「ルートなし」は判定していません。</p>') + '</section>' +
+      '<section class="card"><h2>号車ごと' + (base ? '（' + esc(base) + '）' : '') + (filter ? '（' + LV[filter].label + 'のみ）' : '') + '</h2><div class="list">' + list + '</div></section>';
+  };
+
+  app.addEventListener('change', function (e) {
+    if (e.target.id === 'date') { date = dates[Number(e.target.value)]; render(); }
+    if (e.target.id === 'base') { base = e.target.value; try { localStorage.setItem('tire_list_base', base); } catch (x) {} render(); }
+  });
+  app.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-f]');
+    if (b) { filter = filter === b.dataset.f ? '' : b.dataset.f; render(); }
+  });
+  render();
+}
+}
+</script>
+</body>
+</html>
