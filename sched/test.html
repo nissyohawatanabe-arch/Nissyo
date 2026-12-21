@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261221"></script><script src="core.js?v=4"></script>
+<script src="data.js?v=20261221b"></script><script src="core.js?v=5"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -79,6 +79,12 @@
 <script>
 (function () {
   var S = SCHED, D = S.load(), esc = S.esc;
+  /* 管理者画面で「非表示」にしたドライバーは、ドライバー画面には一切出さない */
+  Object.keys(D.bases || {}).forEach(function (b) {
+    var bb = D.bases[b], hid = {};
+    bb.members = bb.members.filter(function (m) { if (m.hidden) hid[m.id] = 1; return !m.hidden; });
+    Object.keys(bb.days || {}).forEach(function (d) { Object.keys(hid).forEach(function (id) { delete bb.days[d][id]; }); });
+  });
   var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem('schedtest_' + k) || ''; if (v === null) localStorage.removeItem('schedtest_' + k); else localStorage.setItem('schedtest_' + k, v); } catch (e) { return ''; } };
   var TODAY = S.iso(new Date());
   var st = { base: LS('base'), name: LS('name'), only: LS('only') === '1', ym: TODAY.slice(0, 7), sel: TODAY, view: 'cal' };

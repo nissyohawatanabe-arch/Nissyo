@@ -14,7 +14,13 @@
   /* 点呼の「相互」は使わない（12/21）：端末に残っている分も読み込み時に消す */
   var _load = S.load;
   S.load = function () {
-    var o = _load();
+    var o = _load(), sd = window.SCHED_SEED || {};
+    /* 点呼先を取り込み直したとき（tenkoVer が変わったとき）は、その日以降の点呼だけ新しいデータに差し替える（ほかのテスト入力は残す） */
+    if (sd.tenkoVer && o.tenkoVer !== sd.tenkoVer) {
+      o.tenko = o.tenko || {};
+      Object.keys(sd.tenko || {}).forEach(function (d) { if (d >= (sd.tenkoFrom || '')) o.tenko[d] = JSON.parse(JSON.stringify(sd.tenko[d])); });
+      o.tenkoVer = sd.tenkoVer; S.save(o);
+    }
     Object.keys(o.tenko || {}).forEach(function (d) { Object.keys(o.tenko[d]).forEach(function (b) { Object.keys(o.tenko[d][b]).forEach(function (s) { var v = o.tenko[d][b][s]; Object.keys(v || {}).forEach(function (k) { if (/相互/.test(v[k])) v[k] = ''; }); }); }); });
     return o;
   };
