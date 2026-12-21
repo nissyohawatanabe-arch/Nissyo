@@ -16,10 +16,10 @@
 .grid thead th{position:sticky;top:0;background:var(--navysoft);color:var(--navy);z-index:2;padding:4px 2px;cursor:pointer;font-size:12px;min-width:58px}
 .grid thead th.sun{color:var(--red)}.grid thead th.sat{color:#1c5fa8}
 .grid thead th.tdy{background:#ffe9b8}
-.grid .nm{position:sticky;left:0;background:#fff;z-index:1;text-align:left;padding:3px 8px;font-weight:800;min-width:150px;cursor:pointer}
+.grid .nm{position:sticky;left:0;background:#fff;z-index:1;text-align:left;padding:3px 6px;font-weight:800;width:176px;min-width:176px;max-width:176px;box-sizing:border-box;cursor:pointer}
 .grid thead th.nm{z-index:3;background:var(--navysoft)}
 .grid .nm small{display:block;font-size:11px;color:var(--sub);font-weight:700}
-.grid .cnt{position:sticky;left:150px;background:#fff;z-index:1;font-size:12px;color:var(--sub);min-width:40px}
+.grid .cnt{position:sticky;left:176px;background:#fff;z-index:1;font-size:12px;color:var(--sub);min-width:40px}
 .grid thead th.cnt{z-index:3;background:var(--navysoft)}
 .grid tr.shh td{background:var(--navy);color:#fff;font-weight:900;text-align:left;padding:3px 8px;position:sticky;left:0}
 .grid tr.cov td{background:#f7f8fb;font-size:11px;color:var(--sub);padding:2px}
@@ -51,7 +51,8 @@
 @media (min-width:900px) and (min-height:700px){.pal{position:sticky;top:0}}
 .saved{font-size:12px;color:var(--ok);font-weight:800}
 .nmw{display:flex;align-items:center;gap:4px}
-.nmw .nmt{flex:1;min-width:0}
+.nmw .nmt{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.nmw .hdl,.nmw .eye,.nmw .xdel{flex:0 0 auto}
 .hdl{cursor:grab;touch-action:none;user-select:none;color:#8a93a6;font-size:13px;line-height:1;padding:4px 3px;border-radius:5px;letter-spacing:-1px}
 .hdl:hover{background:var(--navysoft);color:var(--navy)}
 .xdel{border:0;background:transparent;color:#b9c0cc;font-size:15px;font-weight:900;cursor:pointer;padding:2px 4px;border-radius:5px;line-height:1}
@@ -107,6 +108,21 @@
 <script>
 (function () {
   var S = SCHED, D = S.load(), esc = S.esc, TODAY = S.iso(new Date());
+  /* 確認・お知らせは画面の中に出す（ブラウザの確認ダイアログが使えない環境でも動くように） */
+  function ask(msg, ok, okOnly, okLabel) {
+    var old = document.getElementById('askbg'); if (old) old.remove();
+    var w = document.createElement('div'); w.id = 'askbg'; w.className = 'popbg';
+    w.innerHTML = '<div class="pop" role="dialog" aria-modal="true" style="max-width:440px"><p style="white-space:pre-wrap;font-size:15px;line-height:1.6;margin:4px 0 14px">' + esc(msg) + '</p><div class="popf">' + (okOnly ? '' : '<button class="btn sub" id="askno">キャンセル</button>') + '<button class="btn" id="askyes">' + esc(okLabel || 'OK') + '</button></div></div>';
+    document.body.appendChild(w);
+    function close() { w.remove(); document.removeEventListener('keydown', key); }
+    function key(e) { if (e.key === 'Escape') close(); else if (e.key === 'Enter') { e.preventDefault(); close(); if (ok) ok(); } }
+    document.addEventListener('keydown', key);
+    w.onclick = function (e) { if (e.target === w) close(); };
+    var no = document.getElementById('askno'); if (no) no.onclick = close;
+    document.getElementById('askyes').onclick = function () { close(); if (ok) ok(); };
+    setTimeout(function () { document.getElementById('askyes').focus(); }, 20);
+  }
+  function alert(msg) { ask(msg, null, true); }
   var st = { tab: 'input', base: '東京', ym: TODAY.slice(0, 7), sel: {}, anchor: null, ride: false, saved: '' };
   var app = document.getElementById('app');
   /* ひとつ前に戻る：保存のたびに直前の状態を積んでおく（最大50回） */
@@ -230,11 +246,12 @@
         e.stopPropagation();
         var id = b.dataset.del, m = B().members.filter(function (x) { return x.id === id; })[0]; if (!m) return;
         var n = Object.keys(B().days).filter(function (d) { return B().days[d][id]; }).length;
-        if (!confirm(m.name + ' さんを ' + st.base + ' のメンバーから削除しますか？' + (n ? '\n入力済みの ' + n + '日分の予定も消えます。' : ''))) return;
-        B().members = B().members.filter(function (x) { return x.id !== id; });
-        Object.keys(B().days).forEach(function (d) { delete B().days[d][id]; });
-        Object.keys(st.sel).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete st.sel[k]; });
-        save(); st.saved = m.name + ' さんを削除しました'; drawKeep();
+        ask(m.name + ' さんを ' + st.base + ' のメンバーから削除しますか？' + (n ? '\n入力済みの ' + n + '日分の予定も消えます。' : ''), function () {
+          B().members = B().members.filter(function (x) { return x.id !== id; });
+          Object.keys(B().days).forEach(function (d) { delete B().days[d][id]; });
+          Object.keys(st.sel).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete st.sel[k]; });
+          save(); st.saved = m.name + ' さんを削除しました（「ひとつ前に戻る」で取り消せます）'; drawKeep();
+        }, false, '削除する');
       };
     });
     app.querySelectorAll('[data-hide]').forEach(function (b) {
@@ -287,7 +304,7 @@
   }
   /* ---------- ドラッグで並べ替え（⠿） ---------- */
   function groupKeyOf(m) { return st.base === '北海道' ? (m.car ? m.car + '号車' : '拠点管理') : (m.shift || 'その他'); }
-  function moveMember(id, targetId, after, targetGroup) {
+  function moveMember(id, targetId, after, targetGroup, ok) {
     var list = B().members, m = list.filter(function (x) { return x.id === id; })[0]; if (!m || id === targetId) return;
     if (targetGroup && targetGroup !== groupKeyOf(m)) {
       if (st.base === '北海道') {
@@ -295,7 +312,7 @@
       } else {
         var nid = m.name + '|' + targetGroup;
         if (list.some(function (x) { return x.id === nid; })) { alert(m.name + ' さんは移動先（' + S.SH(targetGroup) + '）にすでにいます'); return; }
-        if (!confirm(m.name + ' さんを ' + S.SH(m.shift) + ' から ' + S.SH(targetGroup) + ' に移しますか？（入力済みの予定も一緒に移ります）')) return;
+        if (!ok) { ask(m.name + ' さんを ' + S.SH(m.shift) + ' から ' + S.SH(targetGroup) + ' に移しますか？（入力済みの予定も一緒に移ります）', function () { moveMember(id, targetId, after, targetGroup, true); }, false, '移す'); return; }
         Object.keys(B().days).forEach(function (d) { var r = B().days[d]; if (r[id] != null) { r[nid] = r[id]; delete r[id]; } });
         Object.keys(st.sel).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete st.sel[k]; });
         m.shift = targetGroup; m.id = nid; id = nid;
@@ -545,7 +562,7 @@
       if (m.from === m.to) { alert('出発と到着が同じです'); return; }
       D.moves = D.moves || []; D.moves.push(m); save(); st.saved = m.car + '号車の移動予定を登録しました'; redraw();
     };
-    app.querySelectorAll('[data-mdel]').forEach(function (b) { b.onclick = function () { if (!confirm('この移動予定を削除しますか？')) return; D.moves = (D.moves || []).filter(function (m) { return m.id !== b.dataset.mdel; }); save(); redraw(); }; });
+    app.querySelectorAll('[data-mdel]').forEach(function (b) { b.onclick = function () { ask('この移動予定を削除しますか？', function () { D.moves = (D.moves || []).filter(function (m) { return m.id !== b.dataset.mdel; }); save(); redraw(); }, false, '削除する'); }; });
     app.querySelectorAll('[data-home]').forEach(function (s) { s.onclick = function (e) { e.stopPropagation(); }; s.onchange = function () { D.carInfo = D.carInfo || {}; var c = s.dataset.home, x = D.carInfo[c] = D.carInfo[c] || {}; if (s.value) x.home = s.value; else delete x.home; st.ctile = ''; save(); st.saved = c + '号車の所属を変更しました'; redraw(); }; });
     document.getElementById('caddgo').onclick = function () { var c = document.getElementById('cadd').value.replace(/\D/g, ''); if (!/^\d{3}$/.test(c)) { alert('号車は3けたの数字で入れてください'); return; } D.carInfo = D.carInfo || {}; D.carInfo[c] = D.carInfo[c] || {}; save(); redraw(); };
   }
@@ -609,17 +626,19 @@
     app.innerHTML = h;
     app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; st.sel = {}; st.saved = ''; draw(); }; });
     document.getElementById('ym').onchange = function () { if (this.value) { st.ym = this.value; st.sel = {}; draw(); } };
-    document.getElementById('rst').onclick = function () { if (!confirm('この端末で入力した内容を消して、Excelから取り込んだ内容に戻しますか？')) return; UNDO.push(lastJson); S.reset(); D = S.load(); lastJson = JSON.stringify(D); st.saved = 'Excelの内容に戻しました'; draw(); };
+    document.getElementById('rst').onclick = function () { ask('Excelから取り込んだ内容に戻しますか？\n（ドライバー画面には「保存してドライバーに反映」を押すまで出ません）', function () { UNDO.push(lastJson); D = JSON.parse(JSON.stringify(window.SCHED_SEED)); S.save(D); lastJson = JSON.stringify(D); schedIdx = null; st.saved = 'Excelの内容に戻しました（まだドライバーには出ていません）'; draw(); }, false, '戻す'); };
     document.getElementById('exp').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D)], { type: 'application/json' })); a.download = 'schedule-' + TODAY + '.json'; a.click(); };
     app.querySelectorAll('[data-undo]').forEach(function (b) { b.onclick = undo; });
     var pb = document.getElementById('pubgo'); if (pb) pb.onclick = function () {
-      if (!confirm('入力した内容を保存して、ドライバー画面に反映しますか？')) return;
-      if (S.publish(D)) { lastJson = JSON.stringify(D); st.saved = 'ドライバー画面に反映しました'; } else st.saved = '保存できませんでした';
-      drawKeep();
+      ask('入力した内容を保存して、ドライバー画面に反映しますか？', function () {
+        if (S.publish(D)) { lastJson = JSON.stringify(D); st.saved = 'ドライバー画面に反映しました'; } else st.saved = '保存できませんでした';
+        drawKeep();
+      }, false, '反映する');
     };
     var pd = document.getElementById('pubdrop'); if (pd) pd.onclick = function () {
-      if (!confirm('まだ反映していない変更をすべて取り消して、ドライバー画面と同じ内容に戻しますか？')) return;
-      UNDO.push(lastJson); D = S.loadPub(); S.save(D); lastJson = JSON.stringify(D); schedIdx = null; st.saved = '反映済みの内容に戻しました'; drawKeep();
+      ask('まだ反映していない変更をすべて取り消して、ドライバー画面と同じ内容に戻しますか？', function () {
+        UNDO.push(lastJson); D = S.loadPub(); S.save(D); lastJson = JSON.stringify(D); schedIdx = null; st.saved = '反映済みの内容に戻しました'; drawKeep();
+      }, false, '取り消す');
     };
     if (st.tab === 'input') bindInput();
     if (st.tab === 'tenko') bindTenko();
