@@ -204,7 +204,7 @@
       '<div class="runbtns" style="margin-top:8px"><button type="button" class="warn" id="runx">走行停止<small>途中で終了（最後まで走れないとき）</small></button></div>' +
       '<button type="button" class="fx2" id="runun" style="margin-top:10px">このルートを走行できない（走行不可を報告）</button>' +
       '<div class="pn" id="runpn" hidden><h3 id="runpnh"></h3><label>理由<select id="runpr"></select></label><label id="runplw">停止した場所（わかれば）<input type="text" id="runpl" placeholder="例：〇〇交差点付近" autocomplete="off"></label><label>詳しい内容（任意）<input type="text" id="runpt" placeholder="例：エラー表示が出て走行データが取れない" autocomplete="off"></label><div class="bt"><button type="button" class="ok2" id="runpok">報告する</button><button type="button" class="cx no" id="runpno">やめる</button></div></div>' +
-            '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
+            '<ul id="runlist"></ul><ul id="rununl"></ul></div><p class="runmsg" id="runmsg"></p>';
     anchor.parentNode.insertBefore(sec, anchor);
 
     var QK = 'woven_run_q', askId = null, editId = null, manual = null;
@@ -333,13 +333,24 @@
       Q('runlist').innerHTML = runs.map(function (r, i) {
         var ask = askId === r.sid;
         return '<li><div class="lirow"><span class="tx">' + (i + 1) + U + '目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b>' + (r.x ? '　<span class="stpx">走行停止：' + esc(r.x) + '</span>' : '') + '</span>' +
-          (ask || editId === r.sid ? '' : '<button type="button" class="fx2" data-f="' + esc(r.sid) + '">時刻を訂正</button><button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
+          (ask || editId === r.sid ? '' : '<button type="button" class="fx2" data-f="' + esc(r.sid) + '">時刻を訂正</button>' + (r.x ? '<button type="button" class="fx2" data-u="' + esc(r.sid) + '">停止を取り消す</button>' : '') + '<button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
           (editId === r.sid ? '<div class="ed"><label>開始<input type="time" id="eds" value="' + esc(pad(r.s)) + '"></label>' + (r.e ? '<label>終了<input type="time" id="ede" value="' + esc(pad(r.e)) + '"></label>' : '<span style="color:#5f6878">（終了は、走行終了を押したあとに訂正できます）</span>') +
             '<div class="bt"><button type="button" class="ok2" data-sv="' + esc(r.sid) + '">訂正する</button><button type="button" class="cx no" data-en="1">やめる</button></div></div>' : '') +
           (kpi || /^KPI_/.test(r.sc || '') || COUNT_ONLY.test(curR()) ? '' : '<div class="gt"><span>この走行の取得回数</span><button type="button" data-m="' + esc(r.sid) + '" aria-label="減らす">−</button><input type="text" class="n" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-i="' + esc(r.sid) + '" value="' + (r.n || 0) + '" aria-label="取得回数"><button type="button" data-p="' + esc(r.sid) + '" aria-label="増やす">＋</button></div>') +
           (ask ? '<div class="ask">本当に取り消しますか？（' + (i + 1) + U + '目の記録を削除します）<br><button type="button" class="cx yes" data-y="' + esc(r.sid) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
       }).join('');
+      var ul = jget(ukey(), []);
+      Q('rununl').innerHTML = ul.map(function (u) {
+        var a = askId === 'u:' + u.id;
+        return '<li><div class="lirow"><span class="tx"><span class="stpx">走行不可の報告　' + esc(u.t) + '　' + esc(u.r) + '</span></span>' + (a ? '' : '<button type="button" class="cx" data-uc="' + esc(u.id) + '">取り消し</button>') + '</div>' +
+          (a ? '<div class="ask">この走行不可の報告を取り消しますか？<br><button type="button" class="cx yes" data-uy="' + esc(u.id) + '">取り消す</button><button type="button" class="cx no" data-n="1">やめる</button></div>' : '') + '</li>';
+      }).join('');
+      var U2 = Q('rununl');
+      U2.querySelectorAll('[data-uc]').forEach(function (b) { b.onclick = function () { askId = 'u:' + b.getAttribute('data-uc'); editId = null; draw(); }; });
+      U2.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { askId = null; draw(); }; });
+      U2.querySelectorAll('[data-uy]').forEach(function (b) { b.onclick = function () { cancelUnable(b.getAttribute('data-uy')); }; });
       var L = Q('runlist');
+      L.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { unstop(b.getAttribute('data-u')); }; });
       L.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { askId = b.getAttribute('data-c'); editId = null; draw(); }; });
       L.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { editId = b.getAttribute('data-f'); askId = null; draw(); }; });
       L.querySelectorAll('[data-en]').forEach(function (b) { b.onclick = function () { editId = null; draw(); }; });
@@ -413,6 +424,24 @@
     var STOP_R = ['エラー・不具合（システム）', '車両の不具合・故障', '体調不良', '天候・路面状況', '通行止め・交通状況', '時間切れ（直の終了）', 'その他'];
     var UNABLE_R = ['通行止め・道路規制', '工事', '天候（雪・雨など）', 'ルートの誤り・指示が不明', '車両・機材の都合', 'その他'];
     var pnKind = null;
+    function ukey() { return skey().replace(/^woven_(run|test):/, 'woven_$1un:'); }
+    /* 12/22 追加：誤って押した「走行停止」「走行不可」の取り消し */
+    function unstop(sid) {
+      var runs = jget(skey(), []), r = runs.filter(function (x) { return x.sid === sid; })[0];
+      if (!r || !r.x) return;
+      r.e = ''; delete r.x; jset(skey(), runs);
+      var q = jget(QK, []), pending = q.some(function (x) { return x.act === 'stop' && x.rid === sid; });
+      if (pending) jset(QK, q.filter(function (x) { return !(x.act === 'stop' && x.rid === sid); }));
+      else { var o = base('unstop', sid); o.scenario = r.sc; push(o); }
+      msg('走行停止を取り消しました。走行中に戻しました。', 'ok'); draw();
+    }
+    function cancelUnable(id) {
+      jset(ukey(), jget(ukey(), []).filter(function (u) { return u.id !== id; })); askId = null;
+      var q = jget(QK, []), pending = q.some(function (x) { return x.act === 'unable' && x.id === id; });
+      if (pending) { jset(QK, q.filter(function (x) { return x.id !== id && x.rid !== id; })); msg('走行不可の報告を取り消しました。', 'ok'); }
+      else push(base('cancel', id));
+      draw();
+    }
     function openPn(kind) {
       pnKind = kind;
       var R = kind === 'stop' ? STOP_R : UNABLE_R;
@@ -437,7 +466,7 @@
         msg('走行停止を報告しました（' + rs + '）。', 'ok');
       } else {
         var o2 = base('unable'); o2.rid = o2.id; o2.reason = rs; o2.note = note; o2.area = '';
-        closePn(); push(o2); msg('走行不可を報告しました（' + rs + '）。管理者に届きます。', 'ok');
+        closePn(); push(o2); var ul2 = jget(ukey(), []); ul2.push({ id: o2.id, t: o2.time, r: rs }); jset(ukey(), ul2); draw(); msg('走行不可を報告しました（' + rs + '）。管理者に届きます。', 'ok');
       }
     };
     var prev = window.fxRefresh;
