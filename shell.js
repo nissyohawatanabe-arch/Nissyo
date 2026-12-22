@@ -189,6 +189,8 @@
       '#runsec .ed input[type=time]{font:inherit;font-size:17px;padding:6px 8px;border:1px solid #9aa3b5;border-radius:8px;background:#fff}#runsec .ed .bt{display:flex;gap:8px;flex-wrap:wrap}' +
       '#runsec .ok2{min-height:40px;padding:0 16px;border-radius:10px;border:0;background:#002c83;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}' +
       '#runsec .fx2{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #002c83;background:#fff;color:#002c83;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
+      '#runsec .runbtns button.warn{border-color:#c8102e;color:#c8102e}#runsec .runbtns button.warn small{display:block;font-size:12px;font-weight:400}#runsec .runbtns button.warn:disabled{opacity:.35}' +
+      '#runsec .pn{margin-top:10px;padding:12px;border-radius:12px;background:#fff1f2;border:1px solid #f0a3b0}#runsec .pn h3{margin:0 0 8px;font-size:15px;color:#8a0d20}#runsec .pn label{display:block;margin:0 0 8px;font-weight:700;font-size:13px;color:#333}#runsec .pn select,#runsec .pn input[type=text]{width:100%;box-sizing:border-box}#runsec .pn .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}#runsec .stpx{color:#c8102e;font-weight:700}' +
       '#runsec .runmsg{margin:10px 0 0;font-size:13px;color:#5f6878;min-height:1.2em}#runsec .runmsg.err{color:#c8102e;font-weight:700}#runsec .runmsg.ok{color:#0a7a3d;font-weight:700}';
     document.head.appendChild(css);
     var sec = document.createElement('section');
@@ -199,7 +201,10 @@
       '<div class="runf" id="runoth" hidden><label>走行するルートID<input id="runoid" type="text" placeholder="例：TO_335" autocapitalize="characters" autocomplete="off"></label><label>対象シナリオ<input id="runosc" type="text" placeholder="例：SBR4-1／KPI_22／指定ルート" autocomplete="off"></label></div>' +
       '<div class="runsum" id="runsum"></div><div class="runcnt" id="runcnt"></div>' +
       '<div class="runbtns"><button type="button" class="go" id="runs">走行開始</button><button type="button" id="rune">走行終了</button></div>' +
-      '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
+      '<div class="runbtns" style="margin-top:8px"><button type="button" class="warn" id="runx">走行停止<small>途中で終了（最後まで走れないとき）</small></button></div>' +
+      '<button type="button" class="fx2" id="runun" style="margin-top:10px">このルートを走行できない（走行不可を報告）</button>' +
+      '<div class="pn" id="runpn" hidden><h3 id="runpnh"></h3><label>理由<select id="runpr"></select></label><label id="runplw">停止した場所（わかれば）<input type="text" id="runpl" placeholder="例：〇〇交差点付近" autocomplete="off"></label><label>詳しい内容（任意）<input type="text" id="runpt" placeholder="例：エラー表示が出て走行データが取れない" autocomplete="off"></label><div class="bt"><button type="button" class="ok2" id="runpok">報告する</button><button type="button" class="cx no" id="runpno">やめる</button></div></div>' +
+            '<ul id="runlist"></ul></div><p class="runmsg" id="runmsg"></p>';
     anchor.parentNode.insertBefore(sec, anchor);
 
     var QK = 'woven_run_q', askId = null, editId = null, manual = null;
@@ -321,13 +326,13 @@
         return '<span' + (x === curR() ? ' class="on"' : '') + '>' + esc(x) + '：' + c + u + '</span>';
       }).join('') : '';
       Q('runcnt').innerHTML = kpi ? '<span>周回数：<b>' + n + '</b> 周</span>' : '<span>走行回数：<b>' + n + '</b> 回</span><span>取得回数（合計）：<b>' + tot + '</b> 回</span>';
-      Q('runs').disabled = !!open; Q('rune').disabled = !open;
+      Q('runs').disabled = !!open; Q('rune').disabled = !open; Q('runx').disabled = !open;
       Q('runs').textContent = open ? n + U + '目 走行中' : (n ? (n + 1) + U + '目を開始' : '走行開始');
       Q('rune').textContent = open ? n + U + '目を終了' : '走行終了';
       Q('runsc').disabled = !!open; Q('runsel').disabled = !!open; Q('runoid').disabled = !!open; Q('runosc').disabled = !!open;
       Q('runlist').innerHTML = runs.map(function (r, i) {
         var ask = askId === r.sid;
-        return '<li><div class="lirow"><span class="tx">' + (i + 1) + U + '目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b></span>' +
+        return '<li><div class="lirow"><span class="tx">' + (i + 1) + U + '目の走行　開始 <b>' + r.s + '</b>　終了 <b>' + (r.e || '—') + '</b>' + (r.x ? '　<span class="stpx">走行停止：' + esc(r.x) + '</span>' : '') + '</span>' +
           (ask || editId === r.sid ? '' : '<button type="button" class="fx2" data-f="' + esc(r.sid) + '">時刻を訂正</button><button type="button" class="cx" data-c="' + esc(r.sid) + '">取り消し</button>') + '</div>' +
           (editId === r.sid ? '<div class="ed"><label>開始<input type="time" id="eds" value="' + esc(pad(r.s)) + '"></label>' + (r.e ? '<label>終了<input type="time" id="ede" value="' + esc(pad(r.e)) + '"></label>' : '<span style="color:#5f6878">（終了は、走行終了を押したあとに訂正できます）</span>') +
             '<div class="bt"><button type="button" class="ok2" data-sv="' + esc(r.sid) + '">訂正する</button><button type="button" class="cx no" data-en="1">やめる</button></div></div>' : '') +
@@ -403,6 +408,37 @@
       var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) return;
       var last = runs[runs.length - 1], o = base('end', last.sid); o.scenario = last.sc;
       last.e = o.time; jset(skey(), runs); push(o); draw();
+    };
+    /* 12/22 追加：走行停止（途中で終了）と走行不可の報告 */
+    var STOP_R = ['エラー・不具合（システム）', '車両の不具合・故障', '体調不良', '天候・路面状況', '通行止め・交通状況', '時間切れ（直の終了）', 'その他'];
+    var UNABLE_R = ['通行止め・道路規制', '工事', '天候（雪・雨など）', 'ルートの誤り・指示が不明', '車両・機材の都合', 'その他'];
+    var pnKind = null;
+    function openPn(kind) {
+      pnKind = kind;
+      var R = kind === 'stop' ? STOP_R : UNABLE_R;
+      Q('runpnh').textContent = kind === 'stop' ? '走行停止の報告（途中で終了）' : '走行不可の報告（このルートを走行できない）';
+      Q('runpr').innerHTML = '<option value="">選んでください</option>' + R.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+      Q('runplw').style.display = kind === 'stop' ? '' : 'none';
+      Q('runpl').value = ''; Q('runpt').value = ''; Q('runpn').hidden = false; msg('');
+    }
+    function closePn() { pnKind = null; Q('runpn').hidden = true; }
+    Q('runx').onclick = function () { var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) return; openPn('stop'); };
+    Q('runun').onclick = function () { openPn('unable'); };
+    Q('runpno').onclick = closePn;
+    Q('runpok').onclick = function () {
+      var rs = Q('runpr').value;
+      if (!rs) { msg('理由を選んでください。', 'err'); return; }
+      var note = String(Q('runpt').value || '').trim(), place = String(Q('runpl').value || '').trim();
+      if (rs.indexOf('その他') === 0 && !note) { msg('「その他」のときは、詳しい内容を入れてください。', 'err'); return; }
+      if (pnKind === 'stop') {
+        var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) { closePn(); draw(); return; }
+        var last = runs[runs.length - 1], o = base('stop', last.sid); o.scenario = last.sc; o.reason = rs; o.place = place; o.note = note;
+        last.e = o.time; last.x = rs; jset(skey(), runs); closePn(); push(o); draw();
+        msg('走行停止を報告しました（' + rs + '）。', 'ok');
+      } else {
+        var o2 = base('unable'); o2.rid = o2.id; o2.reason = rs; o2.note = note; o2.area = '';
+        closePn(); push(o2); msg('走行不可を報告しました（' + rs + '）。管理者に届きます。', 'ok');
+      }
     };
     var prev = window.fxRefresh;
     window.fxRefresh = function () { if (prev) prev.apply(this, arguments); askId = null; editId = null; draw(); };

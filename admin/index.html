@@ -672,7 +672,10 @@ if (D.login) {
     const q = function (id) { return document.getElementById(id); };
     const draw = function () {
       const d = q('rl-d').value.replace(/-/g, '/'), c = q('rl-c').value, rt = q('rl-r').value, sc = q('rl-s').value, sh = q('rl-h').value;
-      const L = R.filter(function (x) { return (!d || x.date === d) && (!c || x.car === c) && (!rt || x.route === rt) && (!sc || x.sc === sc) && (!sh || x.shift === sh); });
+      const isUn = function (x) { return /^走行不可/.test(x.note || ''); };
+      const LA = R.filter(function (x) { return (!d || x.date === d) && (!c || x.car === c) && (!rt || x.route === rt) && (!sc || x.sc === sc) && (!sh || x.shift === sh); });
+      /* 12/22：走行不可の報告は、回数に数えず別に並べる（備考に理由） */
+      const L = LA.filter(function (x) { return !isUn(x); }), UN = LA.filter(isUn);
       const noGet = function (x) { return /^KPI_/.test(x.sc || '') || /^TO_44[68]$/.test(x.route || ''); };
       let g = 0; L.forEach(function (x) { if (!noGet(x)) g += Number(x.g) || 0; });
       /* 12/14〜：同じ日・号車・直・ルートを1行にまとめて「何回走ったか」を出す。行を押すと時刻などの詳細 */
@@ -687,18 +690,22 @@ if (D.login) {
       q('rl-sum').innerHTML = '走行回数の合計 <span style="font-size:20px;color:#002c83">' + (runs + laps) + '</span> 回' +
         (runs && laps ? '（SBR・指定ルート ' + runs + ' 回／KPI・周回 ' + laps + ' 周）' : '') +
         '　／　取得回数の合計 <span style="font-size:20px;color:#002c83">' + g + '</span> 回' +
-        '<span style="font-weight:400;margin-left:10px">（' + G.length + ' 件にまとめて表示・記録 ' + L.length + ' 件／全 ' + R.length + ' 件）</span>';
+        '<span style="font-weight:400;margin-left:10px">（' + G.length + ' 件にまとめて表示・記録 ' + L.length + ' 件／全 ' + R.length + ' 件）</span>' + (UN.length ? '<span style="margin-left:10px;color:#c8102e;font-weight:700">走行不可の報告 ' + UN.length + ' 件</span>' : '');
       q('rl-b').innerHTML = G.length ? G.map(function (o, gi) {
         const rs = o.runs.slice().sort(function (a, b) { const P = function (v) { return ('0' + String(v || '')).slice(-5); }; return P(a.s).localeCompare(P(b.s)); });
-        const open = rs.filter(function (x) { return !x.e; }).length;
+        const open = rs.filter(function (x) { return !x.e; }).length, stp = rs.filter(function (x) { return /^走行停止/.test(x.note || ''); }).length;
         const det = '<tr class="rl-det" data-g="' + gi + '" hidden><td colspan="8" style="background:#f7f9fc;padding:8px 14px">' +
-          '<table class="btab" style="margin:0;background:#fff"><thead><tr><th>回</th><th>走行開始</th><th>走行終了</th><th>対象シナリオ</th><th>取得回数</th></tr></thead><tbody>' +
-          rs.map(function (x, i) { return '<tr><td>' + (i + 1) + (o.ng ? '周目' : '回目') + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '走行中') + '</td><td>' + esc(x.sc) + '</td><td>' + (noGet(x) ? '—' : esc(x.g)) + '</td></tr>'; }).join('') +
+          '<table class="btab" style="margin:0;background:#fff"><thead><tr><th>回</th><th>走行開始</th><th>走行終了</th><th>対象シナリオ</th><th>取得回数</th><th>備考</th></tr></thead><tbody>' +
+          rs.map(function (x, i) { return '<tr><td>' + (i + 1) + (o.ng ? '周目' : '回目') + '</td><td>' + esc(x.s || '—') + '</td><td>' + esc(x.e || '走行中') + '</td><td>' + esc(x.sc) + '</td><td>' + (noGet(x) ? '—' : esc(x.g)) + '</td><td style="color:#c8102e;font-weight:700">' + esc(x.note || '') + '</td></tr>'; }).join('') +
           '</tbody></table></td></tr>';
         return '<tr class="rl-g" data-g="' + gi + '" style="cursor:pointer" title="押すと走行ごとの時刻が見られます"><td><b>' + esc(o.date.slice(5)) + '</b></td><td>' + esc(o.car) + '</td><td>' + esc(o.shift) + '</td><td>' + esc(o.route) + '</td><td>' + esc(o.sc.join('・')) + '</td>' +
-          '<td><b style="font-size:18px;color:#002c83">' + o.runs.length + '</b> ' + (o.ng ? '周' : '回') + (open ? '<span style="color:#c8102e;font-size:12px;margin-left:4px">（走行中' + open + '）</span>' : '') + '</td>' +
+          '<td><b style="font-size:18px;color:#002c83">' + o.runs.length + '</b> ' + (o.ng ? '周' : '回') + (open ? '<span style="color:#c8102e;font-size:12px;margin-left:4px">（走行中' + open + '）</span>' : '') + (stp ? '<span style="color:#c8102e;font-size:12px;font-weight:700;margin-left:4px">（走行停止' + stp + '）</span>' : '') + '</td>' +
           '<td>' + (o.ng ? '—' : '<b>' + o.g + '</b> 回') + '</td><td class="rl-ar" style="color:#5f6878">▼ 詳細</td></tr>' + det;
       }).join('') : '<tr><td colspan="8" class="meta">該当する記録はありません。</td></tr>';
+      /* 走行不可の報告（新しい順で一覧の上に） */
+      if (UN.length) q('rl-b').innerHTML = UN.map(function (x) {
+        return '<tr style="background:#fff1f2"><td><b>' + esc(String(x.date).slice(5)) + '</b></td><td>' + esc(x.car) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.sc) + '</td><td colspan="3" style="color:#c8102e;font-weight:700">' + esc(x.note) + '<span style="font-weight:400;color:#5f6878;margin-left:8px">（' + esc(x.at) + ' 報告）</span></td></tr>';
+      }).join('') + q('rl-b').innerHTML;
       q('rl-b').querySelectorAll('.rl-g').forEach(function (tr) {
         tr.addEventListener('click', function () {
           const d = q('rl-b').querySelector('.rl-det[data-g="' + tr.getAttribute('data-g') + '"]');
