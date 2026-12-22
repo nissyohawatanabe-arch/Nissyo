@@ -2,7 +2,7 @@
    車両傷情報＝未確認の傷報告、ルート訂正＝未対応・対応中、体温・PVT＝未確認の異常値（体温37.0℃以上・見逃し8回以上） */
 (function () {
   var KIZU_EXEC = 'https://script.google.com/macros/s/AKfycbzKlSaCzBkrcNqHnR5Dpp7owit7uCZXqA8_ZSMj9v1eaH3OXO0zdDRHotsMyiRD3GJaHw/exec';
-  var LABEL = { kizu: ['車両傷情報', '未確認'], fix: ['ルート訂正', '未対応'], pvt: ['体温・PVT', '異常値'] };
+  var LABEL = { kizu: ['車両傷情報', '未確認'], fix: ['ルート訂正', '未対応'], pvt: ['体温・PVT', '異常値'], runlog: ['走行記録', '本日の停止・不可'] };
   function put(tab, n) {
     document.querySelectorAll('#tabs input[name=tab][value=' + tab + ']').forEach(function (i) {
       var b = i.form && i.form.querySelector('button'); if (!b) return;
@@ -19,7 +19,7 @@
     if (D.tab === 'pvt' && D.pvt) { put('pvt', D.pvt.length); keep('pvt', D.pvt.length); }
     window.__api({ api: 'adminBadges', args: [D.token] }).then(function (r) {
       if (!r || !r.ok) return;
-      ['fix', 'pvt'].forEach(function (k) { var n = r.result[k]; if (n >= 0) { put(k, n); keep(k, n); } });
+      [['fix','fix'], ['pvt','pvt'], ['run','runlog']].forEach(function (kk) { var k = kk[1], n = r.result[kk[0]]; if (n >= 0) { put(k, n); keep(k, n); } });
     }, function () {});
     fetch(KIZU_EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'getPending', args: [] }) })
       .then(function (r) { return r.json(); })

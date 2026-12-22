@@ -237,7 +237,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="car-maint.js?v=13"></script>
 <script src="manual-admin.js?v=2"></script>
 <script src="roster-admin.js?v=41"></script>
-<script src="badges.js?v=1"></script>
+<script src="badges.js?v=2"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script>
 window.__main = function (__D) {
@@ -590,6 +590,7 @@ if (D.login) {
     const uniq = function (k) { return R.map(function (x) { return x[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); };
     const opt = function (arr) { return '<option value="">すべて</option>' + arr.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); };
     h += '<section class="card"><h2>走行記録（SBR・KPIルート・指定ルート）</h2>' +
+      '<div id="rl-alert"></div>' +
       '<p class="meta">ドライバーが、ルート展開の画面で「走行開始／走行終了」を押した記録です（新しい順）。同じ日・号車・直・ルートごとに、何回走行したかをまとめています。行を押すと、走行ごとの開始・終了の時刻と取得回数が見られます（KPIルート・TO_446・TO_448は取得回数なし。走行回数＝何周したか）。</p>' +
       '<div class="rlfil" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0">' +
       '<label>日付<br><input type="date" id="rl-d"></label>' +
@@ -670,6 +671,20 @@ if (D.login) {
   if (D.tab === 'runlog') {
     const R = (D.runlog && D.runlog.rows) || [];
     const q = function (id) { return document.getElementById(id); };
+    /* 12/22 走行停止・走行不可の報告：直近3日分を一番上に（理由つき・新しい順） */
+    (function () {
+      const pad = function (n) { return ('0' + n).slice(-2); };
+      const lim = new Date(Date.now() + 9 * 3600000 - 2 * 86400000), from = lim.getUTCFullYear() + '/' + pad(lim.getUTCMonth() + 1) + '/' + pad(lim.getUTCDate());
+      const A = R.filter(function (x) { return /^(走行停止|走行不可)/.test(x.note || '') && x.date >= from; });
+      const box = q('rl-alert'); if (!box) return;
+      box.innerHTML = A.length ? '<div style="border:2px solid #c8102e;background:#fff1f2;border-radius:10px;padding:10px 14px;margin:8px 0"><div style="font-weight:800;color:#c8102e;margin-bottom:6px">⚠ 走行停止・走行不可の報告（直近3日・' + A.length + '件）</div>' +
+        A.map(function (x) {
+          const un = /^走行不可/.test(x.note);
+          return '<div style="padding:6px 0;border-top:1px solid #f3c5cb"><b>' + esc(String(x.date).slice(5)) + '　' + esc(x.car) + '号車　' + esc(x.shift) + '　' + esc(x.route) + '</b>' +
+            '<span style="display:inline-block;background:#c8102e;color:#fff;border-radius:99px;padding:0 8px;font-size:12px;margin-left:6px">' + (un ? '走行不可' : '走行停止' + (x.e ? ' ' + esc(x.e) : '')) + '</span>' +
+            '<div style="margin-top:2px">' + esc(x.note) + '<span style="color:#5f6878;margin-left:8px;font-size:12px">（' + esc(x.at) + ' 報告）</span></div></div>';
+        }).join('') + '</div>' : '<p class="meta">直近3日に、走行停止・走行不可の報告はありません。</p>';
+    })();
     const draw = function () {
       const d = q('rl-d').value.replace(/-/g, '/'), c = q('rl-c').value, rt = q('rl-r').value, sc = q('rl-s').value, sh = q('rl-h').value;
       const isUn = function (x) { return /^走行不可/.test(x.note || ''); };
