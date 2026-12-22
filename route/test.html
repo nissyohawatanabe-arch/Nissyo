@@ -70,6 +70,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       '<div class="runbtns" style="margin-top:8px"><button type="button" class="warn" id="runx">走行停止<small>途中で終了（最後まで走れないとき）</small></button></div>' +
       '<button type="button" class="fx2" id="runun" style="margin-top:10px">このルートを走行できない（走行不可を報告）</button>' +
       '<div class="pn" id="runpn" hidden><h3 id="runpnh"></h3><label>理由<select id="runpr"></select></label><label id="runplw">停止した場所（わかれば）<input type="text" id="runpl" placeholder="例：〇〇交差点付近" autocomplete="off"></label><label>詳しい内容（任意）<input type="text" id="runpt" placeholder="例：エラー表示が出て走行データが取れない" autocomplete="off"></label><div class="bt"><button type="button" class="ok2" id="runpok">報告する</button><button type="button" class="cx no" id="runpno">やめる</button></div></div>' +
+      '<div class="pn" id="runcf" hidden><h3>走行を完走できましたか？</h3><div class="bt"><button type="button" class="ok2" id="runcfy">はい、完走した（終了する）</button><button type="button" class="fx2" id="runcfn">いいえ、途中で終わった</button><button type="button" class="cx no" id="runcfb">戻る（走行中のまま）</button></div></div>' +
       '<ul id="runlist"></ul><ul id="rununl"></ul></div><p class="runmsg" id="runmsg"></p>';
     anchor.parentNode.insertBefore(sec, anchor);
 
@@ -266,11 +267,19 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       var o = base('start'); o.rid = o.id;
       runs.push({ sid: o.id, s: o.time, e: '', sc: o.scenario, n: 0 }); jset(skey(), runs); push(o); draw();
     };
+    /* 12/22 追加：「走行終了」を押したら、まず「完走できましたか？」と確認する */
     Q('rune').onclick = function () {
+      var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) return;
+      closePn(); Q('runcf').hidden = false; msg('');
+    };
+    Q('runcfb').onclick = function () { Q('runcf').hidden = true; };
+    Q('runcfn').onclick = function () { Q('runcf').hidden = true; Q('runx').onclick(); };
+    Q('runcfy').onclick = function () { Q('runcf').hidden = true; doEnd(); };
+    function doEnd() {
       var runs = jget(skey(), []); if (!runs.length || runs[runs.length - 1].e) return;
       var last = runs[runs.length - 1], o = base('end', last.sid); o.scenario = last.sc;
       last.e = o.time; jset(skey(), runs); push(o); draw();
-    };
+    }
     /* 12/22 追加：走行停止（途中で終了）と走行不可の報告 */
     var STOP_R = ['エラー・不具合（システム）', '車両の不具合・故障', '体調不良', '天候・路面状況', '通行止め・交通状況', '時間切れ（直の終了）', 'その他'];
     var UNABLE_R = ['通行止め・道路規制', '工事', '天候（雪・雨など）', 'ルートの誤り・指示が不明', '車両・機材の都合', 'その他'];
@@ -294,7 +303,7 @@ RAW.routes={TO_446:{id:'TO_446',sbr:''},TO_375:{id:'TO_375',sbr:'4-1'},AI_392:{i
       draw();
     }
     function openPn(kind) {
-      pnKind = kind;
+      Q('runcf').hidden = true; pnKind = kind;
       var R = kind === 'stop' ? STOP_R : UNABLE_R;
       Q('runpnh').textContent = kind === 'stop' ? '走行停止の報告（途中で終了）' : '走行不可の報告（このルートを走行できない）';
       Q('runpr').innerHTML = '<option value="">選んでください</option>' + R.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
