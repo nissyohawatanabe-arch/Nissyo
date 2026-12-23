@@ -675,15 +675,28 @@ if (D.login) {
     (function () {
       const pad = function (n) { return ('0' + n).slice(-2); };
       const lim = new Date(Date.now() + 9 * 3600000 - 2 * 86400000), from = lim.getUTCFullYear() + '/' + pad(lim.getUTCMonth() + 1) + '/' + pad(lim.getUTCDate());
-      const A = R.filter(function (x) { return /^(走行停止|走行不可)/.test(x.note || '') && x.date >= from; });
+      const A = R.filter(function (x) { return /^(走行停止|走行不可)/.test(x.note || '') && x.date >= from && !x.ok; });
       const box = q('rl-alert'); if (!box) return;
       box.innerHTML = A.length ? '<div style="border:2px solid #c8102e;background:#fff1f2;border-radius:10px;padding:10px 14px;margin:8px 0"><div style="font-weight:800;color:#c8102e;margin-bottom:6px">⚠ 走行停止・走行不可の報告（直近3日・' + A.length + '件）</div>' +
         A.map(function (x) {
           const un = /^走行不可/.test(x.note);
           return '<div style="padding:6px 0;border-top:1px solid #f3c5cb"><b>' + esc(String(x.date).slice(5)) + '　' + esc(x.car) + '号車　' + esc(x.shift) + '　' + esc(x.route) + '</b>' +
             '<span style="display:inline-block;background:#c8102e;color:#fff;border-radius:99px;padding:0 8px;font-size:12px;margin-left:6px">' + (un ? '走行不可' : '走行停止' + (x.e ? ' ' + esc(x.e) : '')) + '</span>' +
-            '<div style="margin-top:2px">' + esc(x.note) + '<span style="color:#5f6878;margin-left:8px;font-size:12px">（' + esc(x.at) + ' 報告）</span></div></div>';
+            '<div style="margin-top:2px">' + esc(x.note) + '<span style="color:#5f6878;margin-left:8px;font-size:12px">（' + esc(x.at) + ' 報告）</span></div>' +
+            '<div style="margin-top:6px"><button type="button" class="btn sub small" data-ack-ask="' + esc(x.k) + '">確認済み</button>' +
+            '<span data-ack-box="' + esc(x.k) + '" hidden style="margin-left:8px"><b style="color:#c8102e">この報告を確認済みにして、一覧から消しますか？</b> ' +
+            form(hid('action', 'runlog_ack') + hid('tab', 'runlog') + hid('key', x.k) + '<button class="btn navy small" type="submit">はい、消す</button> <button type="button" class="btn sub small" data-ack-no="' + esc(x.k) + '">やめる</button>', ' style="display:inline"') +
+            '</span></div></div>';
         }).join('') + '</div>' : '<p class="meta">直近3日に、走行停止・走行不可の報告はありません。</p>';
+    })();
+    (function () {
+      const box = q('rl-alert'); if (!box) return;
+      box.addEventListener('click', function (ev) {
+        const t = ev.target, ask = t.getAttribute && t.getAttribute('data-ack-ask'), no = t.getAttribute && t.getAttribute('data-ack-no');
+        const find = function (k) { return Array.prototype.filter.call(box.querySelectorAll('[data-ack-box]'), function (e) { return e.getAttribute('data-ack-box') === k; })[0]; };
+        if (ask) { const e = find(ask); if (e) { e.hidden = false; t.hidden = true; } }
+        if (no) { const e = find(no); if (e) { e.hidden = true; const b = e.parentNode.querySelector('[data-ack-ask]'); if (b) b.hidden = false; } }
+      });
     })();
     const draw = function () {
       const d = q('rl-d').value.replace(/-/g, '/'), c = q('rl-c').value, rt = q('rl-r').value, sc = q('rl-s').value, sh = q('rl-h').value;
