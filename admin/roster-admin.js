@@ -74,7 +74,7 @@
       var rows = d.rows.map(function (r) { r.st = statusOf(r, today); return r; });
       var cnt = { now: 0, active: 0, fresh: 0, leaving: 0, gone: 0, coming: 0, tenjo: 0, all: rows.length };
       rows.forEach(function (r) { r.tj = tenjoOf(r, today); cnt[r.st]++; if (r.st !== 'gone') { cnt.now++; if (r.tj.need) cnt.tenjo++; } });
-      var F = [['now', '在籍中（全員）'], ['fresh', '新規（未確認）'], ['coming', '入社予定'], ['leaving', '退職予定'], ['gone', '離籍'], ['tenjo', '添乗 要対応'], ['all', 'すべて']];
+      var F = [['now', '在籍中（全員）'], ['fresh', '新規（未確認）'], ['coming', '入社予定'], ['leaving', '退職予定'], ['gone', '離籍'], ['tenjo', '添乗記録なし'], ['all', 'すべて']];
       h += '<div class="rs-sum">' + F.map(function (f) { return '<button type="button" class="' + (f[0] === 'fresh' ? 'fresh ' : '') + (st.f === f[0] ? 'on' : '') + '" data-f="' + f[0] + '">' + f[1] + ' ' + cnt[f[0]] + '人</button>'; }).join('') + '</div>';
       var cand = d.cands || [];
       if (cand.length) {
