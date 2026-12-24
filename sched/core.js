@@ -16,10 +16,11 @@
      メンバーは since（いつから）・until（いつまで）で月ごとに出し分け、役割・北海道の号車は日付つきで記録する */
   /* Excelの最新版で差し替え（1回だけ）：pt＝{ver, at, bases:{拠点:{days, add:[追加の人]}}}。変わったマスを更新内容・更新日として残す */
   function applyPatch(o, pt) {
-    if (!pt || o.patchVer === pt.ver) return; var old = JSON.parse(JSON.stringify(o));
+    if (!pt || (o.patchVer || '') >= pt.ver) return; /* ver は文字の順で新しくなるように付ける */ var old = JSON.parse(JSON.stringify(o));
     Object.keys(pt.bases).forEach(function (b) {
-      var B = o.bases[b], P = pt.bases[b]; P.add.forEach(function (m) { if (!B.members.some(function (x) { return x.id === m.id; })) B.members.push(JSON.parse(JSON.stringify(m))); });
-      Object.keys(P.days).forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(P.days[d])); });
+      var B = o.bases[b], P = pt.bases[b]; (P.add || []).forEach(function (m) { if (!B.members.some(function (x) { return x.id === m.id; })) B.members.push(JSON.parse(JSON.stringify(m))); });
+      Object.keys(P.days || {}).forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(P.days[d])); });
+      Object.keys(P.cells || {}).forEach(function (d) { var q = B.days[d] = B.days[d] || {}; Object.keys(P.cells[d]).forEach(function (id) { q[id] = P.cells[d][id]; }); }); /* マス単位の変更 */
       var it = S.diffBase(old, o, b); if (!it.length) return;
       o.changeLog = o.changeLog || {}; o.changeLog[b] = [{ at: pt.at, items: it }].concat(o.changeLog[b] || []); o.baseUpd = o.baseUpd || {}; if ((o.baseUpd[b] || '') < pt.at) o.baseUpd[b] = pt.at;
     });
@@ -80,7 +81,7 @@
     mergeAdd(o, sd.add);
     /* 北海道の予定を白紙にする（12/24の依頼）。端末に残っている分も1回だけ消し、その後の入力は残す。メンバー・点呼は残す */
     if (o.blankHk !== '2026-12-24' && (o.bases || {})['北海道']) { o.bases['北海道'].days = {}; if (o.updP) delete o.updP['北海道']; o.blankHk = '2026-12-24'; }
-    applyPatch(o, sd.patch);
+    [sd.patch].concat(sd.patches || []).forEach(function (pt) { applyPatch(o, pt); });
     Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
     return o;
   }
