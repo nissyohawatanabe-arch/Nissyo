@@ -112,6 +112,9 @@
 .g.wkv td{height:38px;font-size:14px}.g.wkv td.t{font-size:12px}.g.wkv td small.s{font-size:10px}
 .g td.aw,.g td.e.aw{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px)!important;color:#7d8492!important;font-weight:600}
 .cw2 td.cc.noc{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px);color:#7d8492;font-size:12px;font-weight:600;text-align:center}
+.extc{align-items:center;margin-bottom:8px;border-top:1px dashed #c3c9d4;padding-top:8px}.extl{font-size:13px;font-weight:900;color:#5f6878}.extl small{font-size:11px;font-weight:700}
+.chip.out{background:#e1e4e9;border-color:#c3c8d1;color:#6b7280}.chip.out small{font-size:11px;font-weight:700;margin-left:5px}.chip.out.on{background:#5f6878;border-color:#5f6878;color:#fff}
+.cw2 th.outh{background:#d3d6dc!important;color:#5f6878!important}
 .legend .awl{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px);color:#5f6878}
 /* AM・PM を1段で並べるとき */
 .g th.gp{font-size:14px;padding:3px 0}.g thead th.gp-AM{background:#ffe0a8;color:#7a4200}.g thead th.gp-PM{background:#3b4a8f;color:#fff}.g thead th.gp-X{background:#e3e6ec;color:#444;font-size:11px;white-space:nowrap;overflow:hidden}
@@ -381,11 +384,15 @@
     for (var d = 1; d <= n; d++) ds.push(S.iso(new Date(p[0], p[1] - 1, d)));
     var cars = {};
     ds.forEach(function (iso) { var L = dayList(iso); ['1直', '2直'].forEach(function (k) { L[k].forEach(function (x) { if (x.car && (x.kind === '走行' || x.kind === '同乗')) cars[x.car] = 1; }); }); });
-    var all = Object.keys(cars).sort(), show = st.car && cars[st.car] ? [st.car] : all;
+    /* 本日その拠点にある号車と、拠点外の号車に分ける */
+    var out = {}, all = Object.keys(cars).sort(); all.forEach(function (c) { var o = CARAT(c, st.base, TODAY); if (o) out[c] = o; });
+    var inn = all.filter(function (c) { return !out[c]; }), ext = all.filter(function (c) { return out[c]; }); all = inn.concat(ext);
+    var show = st.car && cars[st.car] ? [st.car] : all;
     var h = '<div class="mh"><button id="pm">‹</button><b>' + p[0] + '年' + p[1] + '月</b><button id="nm">›</button></div>' +
-      '<div class="chips" style="margin-bottom:6px"><button class="chip' + (!st.car ? ' on' : '') + '" data-car="">全号車</button>' + all.map(function (c) { return '<button class="chip' + (st.car === c ? ' on' : '') + '" data-car="' + c + '">' + c + '</button>'; }).join('') + '</div>';
+      '<div class="chips" style="margin-bottom:6px"><button class="chip' + (!st.car ? ' on' : '') + '" data-car="">全号車</button>' + inn.map(function (c) { return '<button class="chip' + (st.car === c ? ' on' : '') + '" data-car="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+      (ext.length ? '<div class="chips extc"><span class="extl">拠点外<small>（本日時点）</small></span>' + ext.map(function (c) { return '<button class="chip out' + (st.car === c ? ' on' : '') + '" data-car="' + c + '">' + c + (out[c] === '―' ? '' : '<small>' + esc(out[c]) + '</small>') + '</button>'; }).join('') + '</div>' : '');
     if (!all.length) return h + '<p class="none">この月の号車の割り当てはありません。</p>';
-    h += '<div class="wk cw2"><table><tr><th rowspan="2" class="dc">日付</th>' + show.map(function (c) { return '<th colspan="2">' + c + '号車</th>'; }).join('') + '</tr><tr>' + show.map(function () { return '<th class="ap">AM</th><th class="ap">PM</th>'; }).join('') + '</tr>' +
+    h += '<div class="wk cw2"><table><tr><th rowspan="2" class="dc">日付</th>' + show.map(function (c) { return '<th colspan="2"' + (out[c] ? ' class="outh"' : '') + '>' + c + '号車</th>'; }).join('') + '</tr><tr>' + show.map(function () { return '<th class="ap">AM</th><th class="ap">PM</th>'; }).join('') + '</tr>' +
       ds.map(function (iso) {
         var L = dayList(iso), wd = S.parse(iso).getDay();
         var cell = function (c, k) {
