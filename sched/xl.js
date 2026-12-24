@@ -133,6 +133,17 @@
     });
     return { bases: out, notes: notes };
   };
+  /* 号車の重なりは同乗にする（12/24の決まり）。前に決めた同乗（SCHED_SEED.rides）はそのまま使い、新しい重なりは、取り込む前に同乗だった人か、表で右側の人を同乗にする */
+  function ride(D, b, d, old) {
+    var r = D.bases[b].days[d], fix = (((window.SCHED_SEED || {}).rides || {})[b] || {})[d] || {}, g = {}, plain = /^(\d{3}|(朝|夜)( \d{3})?)$/;
+    Object.keys(fix).forEach(function (id) { if (r[id] === fix[id][0]) r[id] = fix[id][1]; });
+    D.bases[b].members.forEach(function (m) { var v = r[m.id]; if (!v || S.gone(m.name) || S.kind(v) !== '走行') return; var c = S.carOf(b, m, v, d); if (c) { var k = S.shiftOf(b, m, v) + c; (g[k] = g[k] || []).push(m.id); } });
+    Object.keys(g).forEach(function (k) {
+      var l = g[k]; if (l.length < 2) return; var was = function (id) { return /同乗/.test(old[id] || ''); };
+      var dr = l.filter(function (id) { return !plain.test(r[id]); })[0] || l.filter(function (id) { return !was(id); })[0] || l[0];
+      l.forEach(function (id) { if (id !== dr && plain.test(r[id])) r[id] += (b === '北海道' ? ' ' : '') + '同乗'; });
+    });
+  }
   /* 読み取った内容を下書き D に入れる。opt={bases:[入れる拠点], from:この日以降だけ}。期間の外の予定・点呼・号車配置は変えない */
   S.applySched = function (D, X, opt) {
     opt.bases.forEach(function (b) {
@@ -147,7 +158,7 @@
         if (x.role && S.role(m, a) !== x.role) { m.roles = (m.roles || []).filter(function (r) { return r.d < a; }).concat([{ d: a, role: x.role }]); }
         if (b === '北海道' && x.car && x.at <= a && S.mcar(m, a) !== x.car) m.carLog = (m.carLog || []).filter(function (r) { return r.d < a; }).concat([{ d: a, car: x.car }]);
       });
-      ds.forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(A.days[d])); });
+      ds.forEach(function (d) { var old = B.days[d] || {}; B.days[d] = JSON.parse(JSON.stringify(A.days[d])); ride(D, b, d, old); });
     });
     return D;
   };

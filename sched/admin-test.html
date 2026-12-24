@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224f"></script><script src="core.js?v=28"></script><script src="view.js?v=3"></script><script src="xl.js?v=2"></script>
+<script src="data.js?v=20261224g"></script><script src="core.js?v=28"></script><script src="view.js?v=4"></script><script src="xl.js?v=3"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=1">
 <style>
@@ -361,7 +361,7 @@
   /* ---------- Excelから更新 ---------- */
   var XL = null;
   function excelView() {
-    var h = '<section class="card"><h2>Excelから更新</h2><p class="meta" style="font-size:14px">走行スケジュールのExcel（拠点ごとのシート）を選ぶと、今の内容とのちがいが出ます。確認してから取り込めます。取り込んだだけではドライバー画面には出ません。Googleドライブのファイルは、ドライブで「ダウンロード」してから選んでください。ファイルはこの画面の中だけで読み取り、どこにも送りません。</p>' +
+    var h = '<section class="card"><h2>Excelから更新</h2><p class="meta" style="font-size:14px">走行スケジュールのExcel（拠点ごとのシート）を選ぶと、今の内容とのちがいが出ます。確認してから取り込めます。同じ号車に2人入っている日は、1人を同乗にして取り込みます。取り込んだだけではドライバー画面には出ません。Googleドライブのファイルは、ドライブで「ダウンロード」してから選んでください。ファイルはこの画面の中だけで読み取り、どこにも送りません。</p>' +
       '<div class="drop" id="drop"><input type="file" id="xf" accept=".xlsx" style="display:none"><button class="btn" id="xgo">Excelファイルを選ぶ</button><p class="meta">または、ここにファイルをドラッグ</p></div>';
     if (!XL) return h + '</section>';
     if (XL.err) return h + '<div class="warn">' + esc(XL.err) + '</div></section>';
