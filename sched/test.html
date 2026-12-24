@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224a"></script><script src="core.js?v=13"></script>
+<script src="data.js?v=20261224a"></script><script src="core.js?v=14"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -86,7 +86,6 @@
 .seg{flex-wrap:wrap}.seg .chip{white-space:nowrap;padding:5px 12px}
 /* 月・週の一覧（横スクロールなし：名前は縦書き、マスは号車だけ） */
 .gx{display:grid;gap:14px}
-@media (min-width:860px){.gx.two{grid-template-columns:1fr 1fr}}
 .gt h3{margin:0 0 4px;font-size:16px}.gt h3 small{font-size:12px;color:var(--sub);margin-left:6px}
 .g{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border-left:1px solid #dfe5ef;border-top:1px solid #dfe5ef}
 .g th,.g td{border-right:1px solid #dfe5ef;border-bottom:1px solid #dfe5ef;padding:0;text-align:center}
@@ -113,6 +112,9 @@
 .g.wkv td{height:38px;font-size:14px}.g.wkv td.t{font-size:12px}.g.wkv td small.s{font-size:10px}
 .g td.aw,.g td.e.aw{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px)!important;color:#7d8492!important;font-weight:600}
 .legend .awl{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px);color:#5f6878}
+/* AM・PM を1段で並べるとき */
+.g th.gp{font-size:14px;padding:3px 0}.g thead th.gp-AM{background:#ffe0a8;color:#7a4200}.g thead th.gp-PM{background:#3b4a8f;color:#fff}.g thead th.gp-X{background:#e3e6ec;color:#444;font-size:11px;white-space:nowrap;overflow:hidden}
+.g th.fs,.g td.fs{border-left:2px solid #6b7690}
 /* 自分の予定 */
 .now1{border:2px solid var(--navy);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .now1 .l{font-size:13px;font-weight:800;color:var(--sub)}
@@ -129,7 +131,7 @@
 .nsr{width:100%;margin:4px 0 8px}
 .pop h4{margin:10px 0 4px;font-size:13px;color:var(--sub)}
 .dtl{font-size:18px;font-weight:900;white-space:pre-line;margin:6px 0 10px}
-@media (max-width:520px){.g col.mec{width:30px}.g th.vn.me{width:36px}.wrap{padding-left:8px;padding-right:8px}.card{padding:12px 8px}.g .dc{width:34px}.g td{font-size:11px}.g td.t{font-size:9.5px}.g th.vn span{font-size:12px}.g.hk td{font-size:9.5px;letter-spacing:-.4px}.g.hk td.t{font-size:8.5px}.g.hk td small.s{font-size:7.5px}.g.hk td.d{font-size:12px}.g.hk .dc{width:32px}.g.hk th.cg{font-size:12px}.g.hk th.cg small{font-size:8.5px}.g td.me{box-shadow:inset 2px 0 0 #d6006c,inset -2px 0 0 #d6006c}.g td.t3,.g.wkv td.t3{font-size:8px;letter-spacing:-.3px;white-space:nowrap}.seg{gap:4px}.seg .chip{padding:5px 8px;font-size:13px}.chip{padding:5px 11px}}
+@media (max-width:520px){.g col.mec{width:30px}.g th.vn.me{width:36px}.wrap{padding-left:8px;padding-right:8px}.card{padding:12px 8px}.g .dc{width:34px}.g td{font-size:11px}.g td.t{font-size:9.5px}.g th.vn span{font-size:12px}.g.hk td{font-size:9.5px;letter-spacing:-.4px}.g.hk td.t{font-size:8.5px}.g.hk td small.s{font-size:7.5px}.g.hk td.d{font-size:12px}.g.hk .dc{width:32px}.g.hk th.cg{font-size:12px}.g.hk th.cg small{font-size:8.5px}.g td.me{box-shadow:inset 2px 0 0 #d6006c,inset -2px 0 0 #d6006c}.g td.t3,.g.wkv td.t3{font-size:7.7px;letter-spacing:-.5px;white-space:nowrap}.seg{gap:4px}.seg .chip{padding:5px 8px;font-size:13px}.chip{padding:5px 11px}}
 </style></head>
 <body>
 <div class="hero"><div class="in"><p class="brand">株式会社日商　ウーブン走行業務</p><h1>走行スケジュール・点呼<span class="test">テスト画面</span></h1></div></div>
@@ -277,36 +279,41 @@
     var inT = function (m, v) { var s = S.shiftOf(st.base, m, v); return s === '1直' || s === '2直' ? s : 'その他'; };
     var tbl = {};
     ['1直', '2直', 'その他'].forEach(function (k) { tbl[k] = B.members.filter(function (m) { return ds.some(function (iso) { var v = val(iso, m); return !S.isOff(v) && inT(m, v) === k && !away(m, iso); }); }); });
-    var one = function (k) {
-      var mem = tbl[k]; if (!mem.length) return '';
-      var me = function (m) { return real(m.name) === st.name ? ' me' : ''; };
-      return '<div class="gt"><h3>' + S.SH(k) + '<small>' + (k === '1直' ? '朝 5:00〜15:00' : k === '2直' ? '夜 15:00〜25:00' : '') + '</small></h3><table class="g' + (week ? ' wkv' : '') + '"><thead>' +
-        '<tr><th class="dc"></th>' + mem.map(function (m) { return '<th class="vn' + me(m) + '"><span>' + esc(m.name) + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
+    /* ks の表を1つにまとめて出す（日付の列は1つ、AM・PM は見出しで分ける） */
+    var one = function (ks) {
+      ks = ks.filter(function (k) { return tbl[k].length; }); if (!ks.length) return '';
+      var multi = ks.length > 1, tm = function (k) { return k === '1直' ? '朝 5:00〜15:00' : k === '2直' ? '夜 15:00〜25:00' : ''; };
+      var me = function (m) { return real(m.name) === st.name ? ' me' : ''; }, each = function (f) { return ks.map(function (k) { return tbl[k].map(function (m, i) { return f(m, k, multi && !i ? ' fs' : ''); }).join(''); }).join(''); };
+      return '<div class="gt">' + (multi ? '' : '<h3>' + S.SH(ks[0]) + '<small>' + tm(ks[0]) + '</small></h3>') + '<table class="g' + (week ? ' wkv' : '') + '"><colgroup><col class="dc">' + each(function (m) { return '<col' + (me(m) ? ' class="mec"' : '') + '>'; }) + '</colgroup><thead>' +
+        (multi ? '<tr><th class="dc"></th>' + ks.map(function (k) { return '<th class="gp fs gp-' + (S.SH(k) === 'その他' ? 'X' : S.SH(k)) + '" colspan="' + tbl[k].length + '">' + S.SH(k) + '</th>'; }).join('') + '</tr>' : '') +
+        '<tr><th class="dc"></th>' + each(function (m, k, c) { return '<th class="vn' + c + me(m) + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
         ds.map(function (iso) {
           var d = S.parse(iso);
-          return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + mem.map(function (m) {
-            var v = val(iso, m), s = v && inT(m, v);
-            var aw = away(m, iso) ? ' aw' : '';
-            if (!v || s !== k) return '<td class="e' + me(m) + aw + '"></td>';
+          return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + each(function (m, k, c) {
+            var v = val(iso, m), s = v && inT(m, v), aw = away(m, iso) ? ' aw' : '';
+            if (!v || s !== k) return '<td class="e' + c + me(m) + aw + '"></td>';
             var x = short(m, v);
-            return '<td class="k-' + esc(S.kind(v)) + (x.w ? ' t' : '') + (x.t.length > 2 && x.w ? ' t3' : '') + me(m) + aw + '" data-c="' + iso + '|' + B.members.indexOf(m) + '">' + esc(x.t) + (x.s ? '<small class="s">' + esc(x.s) + '</small>' : '') + '</td>';
-          }).join('') + '</tr>';
+            return '<td class="k-' + esc(S.kind(v)) + (x.w ? ' t' : '') + (x.t.length > 2 && x.w ? ' t3' : '') + c + me(m) + aw + '" data-c="' + iso + '|' + B.members.indexOf(m) + '">' + esc(x.t) + (x.s ? '<small class="s">' + esc(x.s) + '</small>' : '') + '</td>';
+          }) + '</tr>';
         }).join('') + '</tbody></table></div>';
     };
-    var sh = shNow(), body = sh === 'both' ? one('1直') + one('2直') : one(sh);
-    var none = !body; body += one('その他');
+    /* 画面の幅に AM・PM（とその他）が全員分入るなら、横に並べて1段で出す */
+    var W = innerW(), n = tbl['1直'].length + tbl['2直'].length + tbl['その他'].length, fit = W >= 38 + n * (week ? 30 : 25) + (st.name ? 12 : 0);
+    var sh = st.sh || (fit ? 'both' : shNow()), body, none;
+    if (sh === 'both' && fit) { body = one(['1直', '2直', 'その他']); none = !body; }
+    else { body = sh === 'both' ? one(['1直']) + one(['2直']) : one([sh]); none = !body; body += one(['その他']); }
     return navHtml(week) + '<div class="seg" style="margin-top:0">' + [['1直', 'AM'], ['2直', 'PM'], ['both', 'AM・PM両方']].map(function (a) { return '<button class="chip' + (sh === a[0] ? ' on' : '') + '" data-sh="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
-      (none ? '<p class="none">この期間の予定はまだ登録されていません。</p>' : '') + '<div class="gx' + (sh === 'both' ? ' two' : '') + '">' + body + '</div>' +
+      (none ? '<p class="none">この期間の予定はまだ登録されていません。</p>' : '') + '<div class="gx">' + body + '</div>' +
       '<p class="meta">数字は号車です（「勤務」は号車がまだ決まっていない日）。マスを押すと詳しい内容が出ます。期間中に予定のない人は表示していません。</p>' +
       '<div class="legend">' + ['走行', '同乗', '事務', '移動', '研修等', 'その他', '休み'].map(function (k) { return '<span class="k-' + k + '">' + k + '</span>'; }).join('') + '<span class="awl">ほかの拠点の期間</span></div>';
   }
-  /* AM／PM：選んでいなければ、パソコンは両方、スマホは自分の直（わからなければ AM） */
+  /* 1段に入らないとき：自分の直（わからなければ AM）を出す */
   function shNow() {
-    if (st.sh) return st.sh;
-    if (window.innerWidth >= 860) return 'both';
     var m = st.name && D.bases[st.base].members.filter(function (x) { return real(x.name) === st.name; })[0];
     return m && m.shift === '2直' ? '2直' : '1直';
   }
+  /* 表に使える横幅 */
+  function innerW() { var w = document.documentElement.clientWidth, sm = w <= 520; return Math.min(w, 1100) - 2 * (sm ? 8 : Math.max(w * .03, 12)) - (sm ? 18 : 30); }
   function popup(title, body) {
     var w = document.createElement('div'); w.className = 'popbg';
     w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(title) + '</b><button class="px" aria-label="閉じる">×</button></div>' + body + '</div>';
@@ -464,6 +471,7 @@
     on('pw', function () { st.sel = S.add(st.sel, -7); draw(); }); on('nw', function () { st.sel = S.add(st.sel, 7); draw(); });
   }
   if (st.name) goDuty();
+  var lastW = innerW(); window.addEventListener('resize', function () { var w = innerW(); if (Math.abs(w - lastW) < 8 || document.querySelector('.popbg')) return; lastW = w; draw(); });
   draw();
 })();
 </script>
