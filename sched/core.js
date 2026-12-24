@@ -67,6 +67,8 @@
     /* 表示の最終日。この月の一覧ではいちばん右に並べる（色は変えない） */
     var END = { '日比野覚嗣': '2026-12-26', '川内春香': '2026-12-31' };
     mergeAdd(o, sd.add);
+    /* 北海道の予定を白紙にする（12/24の依頼）。端末に残っている分も1回だけ消し、その後の入力は残す。メンバー・点呼は残す */
+    if (o.blankHk !== '2026-12-24' && (o.bases || {})['北海道']) { o.bases['北海道'].days = {}; if (o.updP) delete o.updP['北海道']; o.blankHk = '2026-12-24'; }
     Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
     return o;
   }
@@ -156,7 +158,7 @@
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.blankHk; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };

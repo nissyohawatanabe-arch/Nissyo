@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224c"></script><script src="core.js?v=25"></script><script src="view.js?v=2"></script><script src="xl.js?v=1"></script>
+<script src="data.js?v=20261224d"></script><script src="core.js?v=26"></script><script src="view.js?v=2"></script><script src="xl.js?v=1"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=1">
 <style>
@@ -201,7 +201,7 @@
     days.forEach(function (d) {
       var seen = {};
       B().members.forEach(function (m) {
-        var v = get(m.id, d); if (S.isOff(v) || /同乗/.test(v) || S.kind(v) !== '走行') return;
+        var v = get(m.id, d); if (S.gone(m.name) || S.isOff(v) || /同乗/.test(v) || S.kind(v) !== '走行') return; /* 離籍した人との重なりは警告しない */
         var car = S.carOf(st.base, m, v, d), sh = S.shiftOf(st.base, m, v); if (!car) return;
         var k = sh + '|' + car; (seen[k] = seen[k] || []).push(m.id);
       });
@@ -247,7 +247,7 @@
     var b = st.base, hk = b === '北海道', m = B().members.filter(function (x) { return x.id === id; })[0]; if (!m) return;
     var cur = get(id, d), aw = V.away(m, d), pub = S.loadPub(), was = (((pub.bases[b] || {}).days || {})[d] || {})[id] || '', u = V.updDays(b, m.name)[d];
     /* その日・同じ直で号車に乗る人 */
-    var by = {}; B().members.forEach(function (x) { var v = get(x.id, d); if (x.id === id || S.isOff(v)) return; var c = S.carOf(b, x, v, d); if (c) (by[c] = by[c] || []).push({ n: x.name, sh: S.shiftOf(b, x, v), r: /同乗/.test(v), k: S.kind(v) }); });
+    var by = {}; B().members.forEach(function (x) { var v = get(x.id, d); if (x.id === id || S.gone(x.name) || S.isOff(v)) return; var c = S.carOf(b, x, v, d); if (c) (by[c] = by[c] || []).push({ n: x.name, sh: S.shiftOf(b, x, v), r: /同乗/.test(v), k: S.kind(v) }); });
     var inn = [], out = []; carsOf(b).forEach(function (c) { (V.carAt(c, b, d) ? out : inn).push(c); });
     var words = hk ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修'] : ['勤務', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修'];
     var shN = function () { return S.shiftOf(b, m, val()); }, oth = others(m, d), apd = !hk && m.shift !== 'その他';
