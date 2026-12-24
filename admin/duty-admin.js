@@ -1,0 +1,98 @@
+/* 管理者サイト：走行スケジュールとの連動（12/24）
+   ・dutyAdmin ＝「体温・PVT」タブの一番上に、本日の勤務状況（予定と、体温・PVTの報告状況）を出す
+   ・schedAdmin＝「走行スケジュール」タブ（管理者用の画面 sched/admin-test.html を中に表示） */
+(function () {
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
+  var FILES = ['../sched/data.js?v=20261224i', '../sched/core.js?v=30'];
+  var TYPES = ['業務開始', '60分休憩後', '10分休憩', '業務終了'], HEAD = ['業務開始', '60分休憩後', '10分休憩', '業務終了'];
+  var CSS = '.dty .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.dty .top h2{margin:0}.dty .sg{display:flex;gap:6px}.dty .sg button{font:inherit;font-weight:900;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:6px 16px;cursor:pointer}.dty .sg button.on{background:var(--navy);border-color:var(--navy);color:#fff}' +
+    '.dty .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 10px}.dty .sum div{border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--sub)}.dty .sum b{display:block;font-size:24px;line-height:1.2;color:var(--navy)}.dty .sum .bad{border-color:#f0a3b0;background:#fff7f8}.dty .sum .bad b{color:var(--red)}' +
+    '.dty table{width:100%;border-collapse:collapse;font-size:14px}.dty th{font-size:12px;color:var(--sub);text-align:left;padding:4px 6px;border-bottom:2px solid var(--line);white-space:nowrap}.dty td{padding:6px;border-bottom:1px solid #eef0f4;vertical-align:middle}.dty tr.bs td{background:var(--navysoft);color:var(--navy);font-weight:900;padding:4px 8px}.dty tr.late td{background:#fff3f5}' +
+    '.dty .cn{font-weight:900;white-space:nowrap}.dty .nm{font-weight:800}.dty .z{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:900;white-space:nowrap}.dty .ok{background:var(--oksoft);color:var(--ok)}.dty .ng{background:var(--red);color:#fff}.dty .td{background:#fff3df;color:#8a5300}.dty .rs{background:#eceff1;color:#455a64}.dty .no{color:#a3abb8;font-weight:700}.dty .off{margin:10px 0 0;font-size:14px}' +
+    '.dty .n{display:none}@media (max-width:600px){.dty .w{display:none}.dty .n{display:inline}.dty .cn{white-space:normal;max-width:84px;line-height:1.3}.dty .nm{white-space:nowrap}.dty .z{text-align:center;line-height:1.25}.dty td,.dty th{padding:5px 3px}.dty table{font-size:13px}.dty .z{font-size:11px;padding:1px 4px}.dty .tw{overflow-x:auto}}';
+  function load(cb, ng) { var i = 0; (function nx() { if (i >= FILES.length) { cb(); return; } var s = document.createElement('script'); s.src = FILES[i++]; s.onload = nx; s.onerror = ng; document.head.appendChild(s); })(); }
+
+  window.dutyAdmin = function (el) {
+    if (!el) return;
+    var css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
+    el.innerHTML = '<section class="card dty"><h2>本日の勤務状況</h2><p class="meta">読み込み中…</p></section>';
+    load(function () {
+      var S = window.SCHED, go = false, run = function () { if (go) return; go = true; start(S, el); };
+      /* 名前の書き方を在籍者リストに合わせるため、先にリストを受け取る */
+      S.syncRoster(function () { if (go) { go = false; } run(); });
+      if (S.rosterReady()) run(); else setTimeout(run, 8000);
+    }, function () { el.innerHTML = '<section class="card dty"><h2>本日の勤務状況</h2><div class="err">スケジュールを読み込めませんでした。「再読み込み」を押してください。</div></section>'; });
+  };
+
+  function start(S, el) {
+    var esc = S.esc, D = S.live(), H = S.homes(D);
+    var j = new Date(Date.now() + 9 * 3600000), hr = j.getUTCHours(), day = new Date(j.getTime() - (hr < 4 ? 86400000 : 0)).toISOString().slice(0, 10);
+    var h = hr < 4 ? hr + 24 : hr, sh = h < 15 ? 'AM' : 'PM', stat = {}, seq = 0, at = '';
+    var ros = []; try { ros = JSON.parse(localStorage.getItem('sched_roster') || '[]'); } catch (e) {}
+    var full = {}; ros.forEach(function (n) { full[S.nameKey(n)] = n; });
+    var real = function (n) { return String(n || '').replace(/（\d+）$/, ''); };
+    function people(s) {
+      var k0 = s === 'AM' ? '1直' : '2直', seen = {}, out = [];
+      S.ORDER.forEach(function (b) {
+        S.dayList(D, b, day)[k0].forEach(function (x) {
+          var n = real(x.m.name), k = S.nameKey(n); if (S.gone(n) || x.m.hidden || S.away(H, D, b, x.m.name, day)) return;
+          if (seen[k]) { if (!seen[k].x.car && x.car) { seen[k].x = x; seen[k].b = b; } return; }
+          seen[k] = { b: b, n: full[k] || n, k: k, x: x }; out.push(seen[k]);
+        });
+      });
+      out.forEach(function (p) { p.ts = /^TS/.test(p.n); p.need = !p.ts && !!p.x.car && (p.x.kind === '走行' || p.x.kind === '同乗'); });
+      return out;
+    }
+    function offs() {
+      var seen = {}, out = [];
+      S.ORDER.forEach(function (b) { var B = D.bases[b], r = B.days[day] || {}; B.members.forEach(function (m) { var k = S.kind(r[m.id]); if ((k === '欠勤' || k === '有休') && !S.gone(m.name) && !S.away(H, D, b, m.name, day) && !seen[real(m.name)]) { seen[real(m.name)] = 1; out.push(b + ' ' + real(m.name) + '（' + k + '）'); } }); });
+      return out;
+    }
+    function ask(p, s, my, done) {
+      fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'getShiftStatus', args: [p.n, s, day] }) }).then(function (r) { return r.json(); }).then(function (r) {
+        if (my !== seq) return; stat[s + p.k] = r && r.ok && r.result ? r.result : { err: 1 };
+      }, function () { if (my === seq) stat[s + p.k] = { err: 1 }; }).then(function () { if (my === seq) done(); });
+    }
+    function fetchAll() {
+      var my = ++seq, s = sh, q = people(s).filter(function (p) { return !/^TS/.test(p.n); }), run = 0;
+      q.forEach(function (p) { delete stat[s + p.k]; });
+      (function nx() { while (run < 5 && q.length) { run++; ask(q.shift(), s, my, function () { run--; if (!q.length && !run) at = new Date().toTimeString().slice(0, 5); draw(); nx(); }); } })();
+      draw();
+    }
+    /* 状態：ok 報告済み／ng 再実施／rs 理由あり／late 未報告（時間を過ぎている）／wait まだ */
+    function cell(p, i) {
+      var z = stat[sh + p.k], t = TYPES[i]; if (!z) return ['load', '…']; if (z.err) return ['err', '取得できず'];
+      var v = z.done && z.done[t], tm = (z.times && z.times[t]) || '';
+      if (v) { v = String(v); if (v === '理由あり') return ['rs', '理由あり']; return v.indexOf('再実施') >= 0 ? ['ng', '再実施 ' + tm] : ['ok', '済 ' + tm]; }
+      if (!p.need) return ['wait', '―'];
+      var from = sh === 'AM' ? 5 : 15; if (i === 0 ? h >= from + 1 : h >= from + 10) return [i ? 'td' : 'late', '未報告'];
+      return ['wait', '―'];
+    }
+    function draw() {
+      var L = people(sh), need = L.filter(function (p) { return p.need; }), cs = L.map(function (p) { return TYPES.map(function (t, i) { return cell(p, i); }); });
+      var cnt = function (i, k) { return L.filter(function (p, n) { return p.need && k.indexOf(cs[n][i][0]) >= 0; }).length; };
+      var CL = { ok: 'ok', ng: 'ng', rs: 'rs', late: 'ng', td: 'td' }, late = cnt(0, ['late']), last = '', wait = L.some(function (p, n) { return cs[n][0][0] === 'load' && !/^TS/.test(p.n); }), O = offs();
+      el.innerHTML = '<section class="card dty"><div class="top"><h2>本日の勤務状況　' + S.md(day) + '</h2><div class="sg">' + ['AM', 'PM'].map(function (x) { return '<button type="button" data-s="' + x + '" class="' + (x === sh ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div><button type="button" class="btn sub small" id="dtyR">↻ 報告状況を更新</button><span class="meta">' + (wait ? '報告状況を確認中…' : at ? at + ' 時点' : '') + '</span></div>' +
+        '<div class="sum"><div>勤務予定<b>' + L.length + '人</b></div><div>うち走行・同乗<b>' + need.length + '人</b></div><div>業務開始 報告済み<b>' + cnt(0, ['ok', 'ng', 'rs']) + '人</b></div><div class="' + (late ? 'bad' : '') + '">業務開始 未報告<b>' + (wait ? '…' : late + '人') + '</b></div><div>業務終了 報告済み<b>' + cnt(3, ['ok', 'ng', 'rs']) + '人</b></div></div>' +
+        (L.length ? '<div class="tw"><table><tr><th>予定</th><th>名前</th>' + HEAD.map(function (t, i) { return '<th><span class="w">' + t + '</span><span class="n">' + ['開始', '60分', '10分', '終了'][i] + '</span></th>'; }).join('') + '</tr>' + L.map(function (p, n) {
+          var hd = p.b !== last ? '<tr class="bs"><td colspan="6">' + p.b + '拠点</td></tr>' : ''; last = p.b;
+          var lab = String(p.x.label).replace(/\n/g, ' '); if (p.x.car && (p.x.kind === '走行' || p.x.kind === '同乗')) lab = p.x.car + '号車' + (p.x.kind === '同乗' ? ' 同乗' : '');
+          return hd + '<tr' + (cs[n][0][0] === 'late' ? ' class="late"' : '') + '><td class="cn">' + esc(lab) + '</td><td class="nm">' + esc(p.n) + '</td>' + (/^TS/.test(p.n) ? '<td colspan="4"><span class="no">TSの方（報告は照合していません）</span></td>' : cs[n].map(function (c) { return '<td><span class="' + (CL[c[0]] ? 'z ' + CL[c[0]] : 'no') + '">' + esc(c[1].trim()).replace(/^済 /, '<span class="w">済 </span>').replace(/^再実施 /, '再実施<span class="w"> </span><br class="n">') + '</span></td>'; }).join('')) + '</tr>';
+        }).join('') + '</table></div>' : '<p class="meta">この時間帯の勤務予定はありません。</p>') +
+        (O.length ? '<p class="off"><b>欠勤・有休：</b>' + O.map(esc).join('、') + '</p>' : '') +
+        '<p class="meta" style="margin:8px 0 0">走行スケジュールの予定と、体温・PVTの報告を名前で照らし合わせています。走行・同乗の方で、業務開始の報告が始業から1時間を過ぎても出ていないと「未報告」が赤くなります。机上・移動・研修などの方は赤くしません。人数の「走行・同乗」にTSの方は含みません。</p></section>';
+      el.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { if (sh === b.dataset.s) return; sh = b.dataset.s; at = ''; fetchAll(); }; });
+      document.getElementById('dtyR').onclick = fetchAll;
+    }
+    fetchAll();
+  }
+
+  window.schedAdmin = function (el) {
+    if (!el) return;
+    document.getElementById('app').style.maxWidth = '1400px';
+    el.innerHTML = '<iframe src="../sched/admin-test.html?emb=1" title="走行スケジュール・点呼表（管理者用）" style="display:block;width:100%;border:1px solid var(--line);border-radius:14px;margin-top:14px;background:var(--bg)"></iframe>';
+    /* 編集の小窓が画面の中央に出るよう、高さは画面に合わせて中でスクロールさせる */
+    var f = el.querySelector('iframe'), fit = function () { f.style.height = Math.max(560, window.innerHeight - 24) + 'px'; };
+    fit(); window.addEventListener('resize', fit);
+  };
+})();

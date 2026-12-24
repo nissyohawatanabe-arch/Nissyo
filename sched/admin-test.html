@@ -141,7 +141,8 @@
 .xb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}.xb.no{opacity:.6}.xb label{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;flex-wrap:wrap}.xb label input{width:20px;height:20px}.xb summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:13px;margin-top:4px}
 .xb ul{margin:4px 0 0;padding:0;list-style:none;max-height:280px;overflow:auto}.xb li{font-size:13px;padding:3px 0;border-bottom:1px dashed #eef0f4}.xb li .dt{display:inline-block;min-width:5.6em;font-weight:800;color:var(--navy)}
 @media (max-width:520px){.tabs button{padding:0 10px;font-size:13px;min-height:36px;border-radius:8px}.pop{padding:12px}}
-</style></head>
+</style><style>.emb .hero .brand,.emb .hero h1{display:none}.emb .hero .in{padding-top:2px}.emb .hero .tabs{margin-top:8px}</style><script>if (/[?&]emb=1/.test(location.search)) document.documentElement.className = 'emb';</script>
+</head>
 <body>
 <div class="hero"><div class="in"><p class="brand">株式会社日商　ウーブン走行業務　管理者</p><h1>走行スケジュール・点呼表<span class="test">テスト画面</span></h1>
 <div class="tabs" id="tabs"></div></div></div>
@@ -910,7 +911,7 @@
   var scrollKeep = null;
   function drawKeep() { var g = app.querySelector('.grid'); scrollKeep = g ? [g.scrollLeft, g.scrollTop, window.scrollY] : [0, 0, window.scrollY]; draw(); }
   /* 保存してドライバーに反映 */
-  function pubBar() { return '<div class="warn" style="margin:0">テスト画面です。ここで変更・反映しても、この端末のドライバー用テスト画面に出るだけで、ポータルの本番画面は変わりません。</div>' + pubBar0(); }
+  function pubBar() { return '<div class="warn" style="margin:0">ここでの変更は、今のところこの端末の中だけに保存されます。「反映」を押しても、ドライバーの本番画面や、ほかの管理者の画面は変わりません（本番に出すときは渡辺までご連絡ください）。</div>' + pubBar0(); }
   function pubBar0() {
     var at = S.pubAt(), when = at ? (function (d) { return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); })(new Date(at)) : '';
     if (S.dirty(D)) { var cb = S.changedBases(D); return '<div class="pubbar"><b>⚠ まだドライバー画面に反映していない変更があります' + (cb.length ? '（' + cb.join('・') + '）' : '') + '</b><span class="meta">反映すると、変更のあった拠点はドライバー画面で「最終更新」が新しくなり、1週間赤く表示されます。入力した内容は下書きとして保存されています。「保存してドライバーに反映」を押すまで、ドライバー側には出ません。' + (when ? '（前回の反映：' + when + '）' : '') + '</span><span style="flex:1"></span><button class="btn sub small" id="pubdrop">変更を取り消す</button><button class="btn pub" id="pubgo">保存してドライバーに反映</button></div>'; }

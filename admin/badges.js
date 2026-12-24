@@ -5,7 +5,8 @@
   var LABEL = { kizu: ['車両傷情報', '未確認'], fix: ['ルート訂正', '未対応'], pvt: ['体温・PVT', '異常値'], runlog: ['走行記録', '本日の停止・不可'] };
   function put(tab, n) {
     document.querySelectorAll('#tabs input[name=tab][value=' + tab + ']').forEach(function (i) {
-      var b = i.form && i.form.querySelector('button'); if (!b) return;
+      if (!i.form || i.form.classList.contains('rlf')) return; /* 「再読み込み」ボタンの文字は変えない */
+      var b = i.form.querySelector('button'); if (!b) return;
       b.innerHTML = LABEL[tab][0] + (n > 0 ? ' <span style="display:inline-block;background:#c8102e;color:#fff;border-radius:99px;padding:0 8px;font-size:12px;line-height:20px;margin-left:4px">' + LABEL[tab][1] + ' ' + n + '</span>' : '');
     });
   }

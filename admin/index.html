@@ -239,6 +239,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="roster-admin.js?v=42"></script>
 <script src="badges.js?v=3"></script>
 <script src="gijiroku-admin.js?v=5"></script>
+<script src="duty-admin.js?v=1"></script>
 <script>
 window.__main = function (__D) {
 const D = __D;
@@ -286,10 +287,15 @@ if (D.login) {
   let GIJI = false;
   try { GIJI = !D.fk && sessionStorage.getItem('admGiji') === '1'; } catch (e) {}
   if (GIJI) D.tab = 'giji';
-  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['runlog', '走行記録'], ['anke', 'アンケート'], ['carmaint', '車両情報・車両整備情報'], ['manual', 'マニュアル編集'], ['roster', '在籍者'], ['ssd', 'SSD管理'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
+  /* 12/24 追加：「走行スケジュール」タブも画面側だけで切り替える */
+  let SCHT = false;
+  try { SCHT = !D.fk && !GIJI && sessionStorage.getItem('admSched') === '1'; } catch (e) {}
+  if (SCHT) D.tab = 'sched';
+  const TABS = D.fk ? [['fix', 'ルート訂正']] : [['notice', 'お知らせ'], ['route', 'ルート展開'], ['fix', 'ルート訂正'], ['kizu', '車両傷情報'], ['pvt', '体温・PVT'], ['sched', '走行スケジュール'], ['runlog', '走行記録'], ['anke', 'アンケート'], ['carmaint', '車両情報・車両整備情報'], ['manual', 'マニュアル編集'], ['roster', '在籍者'], ['ssd', 'SSD管理'], ['bihin', '備品管理'], ['kyujin', '求人応募対応']];
   document.getElementById('tabs').innerHTML = TABS.map(function (t) {
+    if (t[0] === 'sched') return '<form><button type="button" id="schedTab" class="' + (SCHT ? 'on' : '') + '">' + t[1] + '</button></form>';
     return form(hid('tab', t[0]) + '<button type="submit" class="' + (D.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>');
-  }).join('') + (D.fk ? '' : '<form><button type="button" id="gijiTab" class="' + (GIJI ? 'on' : '') + '">議事録・TODO</button></form>') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', GIJI ? 'notice' : D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
+  }).join('') + (D.fk ? '' : '<form><button type="button" id="gijiTab" class="' + (GIJI ? 'on' : '') + '">議事録・TODO</button></form>') + form((D.tab === 'route' && D.car ? hid('action', 'route_car') + hid('car', D.car) : '') + hid('tab', GIJI || SCHT ? 'notice' : D.tab) + '<button type="submit">↻ 再読み込み</button>', ' class="rlf"');
 
   let h = '';
   if (D.error) h += '<div class="err">' + esc(D.error) + '</div>';
@@ -575,8 +581,11 @@ if (D.login) {
     }
   }
 
+  if (D.tab === 'sched') h += '<div id="schedApp"></div>';
+
   if (D.tab === 'pvt') {
     const P = D.pvt || [];
+    h += '<div id="dutyApp"></div>';
     h += '<section class="card"><h2>体温・PVT結果報告</h2><p class="meta">体温37.0℃以上・見逃し回数8回以上で、まだ確認していない報告です。PVTは、同じ勤務・報告種別でその後に合格していれば表示しません（確認も不要）。確認は体温・PVTの管理者ツールで「確認した」を押してください。</p>' +
       (P.length ? '<div class="tblw"><table class="btab"><tr><th>送信日時</th><th>勤務</th><th>号車</th><th>名前</th><th>報告種別</th><th>体温</th><th>見逃し</th><th>判定</th></tr>' +
         P.map(function (x) { return '<tr><td>' + esc(x.sent) + '</td><td>' + esc(x.workDate) + ' ' + esc(x.shift) + '</td><td>' + esc(x.car) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.type) + '</td><td style="' + (Number(x.temp) >= 37 ? 'color:#c62828;font-weight:bold' : '') + '">' + esc(x.temp || '-') + '</td><td style="' + (Number(x.miss) >= 8 ? 'color:#c62828;font-weight:bold' : '') + '">' + esc(x.miss) + '</td><td style="color:#c62828;font-weight:bold">' + esc(x.judge) + '</td></tr>'; }).join('') + '</table></div>'
@@ -661,10 +670,14 @@ if (D.login) {
   if (D.tab === 'giji' && window.gijiAdmin) window.gijiAdmin(D, document.getElementById('gijiApp'));
   (function () {
     const gb = document.getElementById('gijiTab');
-    if (gb) gb.onclick = function () { try { sessionStorage.setItem('admGiji', '1'); } catch (e) {} location.reload(); };
+    if (gb) gb.onclick = function () { try { sessionStorage.setItem('admGiji', '1'); sessionStorage.removeItem('admSched'); } catch (e) {} location.reload(); };
+    const sb = document.getElementById('schedTab');
+    if (sb) sb.onclick = function () { try { sessionStorage.setItem('admSched', '1'); sessionStorage.removeItem('admGiji'); } catch (e) {} location.reload(); };
     /* ほかのタブを押したら「議事録・TODO」を閉じる */
-    document.querySelectorAll('#tabs form').forEach(function (f) { if (!f.querySelector('#gijiTab') && !f.classList.contains('rlf')) f.addEventListener('submit', function () { try { sessionStorage.removeItem('admGiji'); } catch (e) {} }, true); });
+    document.querySelectorAll('#tabs form').forEach(function (f) { if (!f.querySelector('#gijiTab,#schedTab') && !f.classList.contains('rlf')) f.addEventListener('submit', function () { try { sessionStorage.removeItem('admGiji'); sessionStorage.removeItem('admSched'); } catch (e) {} }, true); });
   })();
+  if (D.tab === 'pvt' && window.dutyAdmin) window.dutyAdmin(document.getElementById('dutyApp'));
+  if (D.tab === 'sched' && window.schedAdmin) window.schedAdmin(document.getElementById('schedApp'));
   if (window.ssdFaxBadge) window.ssdFaxBadge();
   if (window.admBadges) window.admBadges(D);
 
