@@ -17,9 +17,12 @@
     // 開いているタブは画面の内容から数える（いちばん新しい）
     if (D.tab === 'fix' && D.fixes) { var nf = D.fixes.filter(function (f) { return f.status === '未対応' || f.status === '対応中'; }).length; put('fix', nf); keep('fix', nf); }
     if (D.tab === 'pvt' && D.pvt) { put('pvt', D.pvt.length); keep('pvt', D.pvt.length); }
+    if (D.tab === 'runlog' && D.runlog && D.runlog.rows) { // 本日の停止・不可のうち、確認済みにしていないもの（画面の赤い欄と同じ）
+      var td = new Date(Date.now() + 9 * 3600000), p2 = function (n) { return ('0' + n).slice(-2); }, ts = td.getUTCFullYear() + '/' + p2(td.getUTCMonth() + 1) + '/' + p2(td.getUTCDate());
+      var nr = D.runlog.rows.filter(function (x) { return x.date === ts && /^(走行停止|走行不可)/.test(x.note || '') && !x.ok; }).length; put('runlog', nr); keep('runlog', nr); }
     window.__api({ api: 'adminBadges', args: [D.token] }).then(function (r) {
       if (!r || !r.ok) return;
-      [['fix','fix'], ['pvt','pvt'], ['run','runlog']].forEach(function (kk) { var k = kk[1], n = r.result[kk[0]]; if (n >= 0) { put(k, n); keep(k, n); } });
+      [['fix','fix'], ['pvt','pvt'], ['run','runlog']].forEach(function (kk) { var k = kk[1], n = r.result[kk[0]]; if (k === 'runlog' && D.tab === 'runlog' && D.runlog) return; if (n >= 0) { put(k, n); keep(k, n); } });
     }, function () {});
     fetch(KIZU_EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'getPending', args: [] }) })
       .then(function (r) { return r.json(); })
