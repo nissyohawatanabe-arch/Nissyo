@@ -3,6 +3,8 @@
 window.carMaint = function (D, root) {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var busyEl = document.getElementById('adbusy');
+  /* 12/24：ナンバー（全車 富士山303 は ＋ 見出しの番号） */
+  function plateTxt(p) { p = String(p || '').trim(); return /^\d{2}-\d{2}$/.test(p) ? '富士山303 は ' + p : p; }
   var S = { view: 'car', car: '', fCar: '', fBase: '', fText: '', cBase: '', cSort: 'no', fPlace: '', fMonth: '', fKind: '', sort: 'date', dir: -1 };
   try { var sv = JSON.parse(sessionStorage.getItem('cmState') || 'null'); if (sv) Object.keys(S).forEach(function (k) { if (sv[k] != null) S[k] = sv[k]; }); } catch (e) {}
   function keep() { try { sessionStorage.setItem('cmState', JSON.stringify(S)); } catch (e) {} }
@@ -183,11 +185,11 @@ window.carMaint = function (D, root) {
     h += viewStatus(cs);
     h += '<div class="cars">' + cs.map(function (x) {
       var lv = oilLv(x.oil, x.base);
-      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span><small style="margin-top:2px">ワイパー ' + esc((doneOf(WIPER, x.no) || {}).d || (doneOf(WIPER, x.no) || {}).date || '―') + '</small></button>';
+      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b>' + (x.plate ? '<small style="font-weight:700;color:#1e2a44">' + esc(plateTxt(x.plate)) + '</small>' : '') + '<small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span><small style="margin-top:2px">ワイパー ' + esc((doneOf(WIPER, x.no) || {}).d || (doneOf(WIPER, x.no) || {}).date || '―') + '</small></button>';
     }).join('') + '</div>';
     if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>' + stockHtml();
-    h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(c.plate) + '）</span>' : '') + '</div>' +
-      '<div class="kv"><div><span>拠点</span><b>' + esc(c.base || '―') + '</b></div><div><span>走行距離（ODOメーター）</span><b>' + esc(c.odo || '―') + '</b></div>' +
+    h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(plateTxt(c.plate)) + '）</span>' : '') + '</div>' +
+      '<div class="kv">' + (c.plate ? '<div><span>ナンバー</span><b>' + esc(plateTxt(c.plate)) + '</b></div>' : '') + '<div><span>拠点</span><b>' + esc(c.base || '―') + '</b></div><div><span>走行距離（ODOメーター）</span><b>' + esc(c.odo || '―') + '</b></div>' +
       '<div><span>ワイパーゴム（最後の交換）</span><b>' + esc(wiperTxt(doneOf(WIPER, c.no)) || '記録なし') + '</b>' + ((doneOf(WIPER, c.no) || {}).place ? '<span class="meta2">' + esc(doneOf(WIPER, c.no).place) + '</span>' : '') + '</div>' +
       '<div><span>録画時間計</span><b>' + esc(c.rec || '―') + '</b></div><div class="' + oilLv(c.oil, c.base) + '"><span>オイル交換からの距離</span><b>' + esc(c.oil || '―') + '</b>' + (oilLv(c.oil, c.base) === 'oilR' ? '<span style="font-weight:900;color:#c8102e">10,000kmを超えています</span>' : oilLv(c.oil, c.base) === 'oilY' ? '<span style="font-weight:900;color:#8a6a00">' + (yLine(c.base) === 5000 ? '5,000kmを超えました（愛知）' : 'まもなく10,000km') + '</span>' : '') + '</div></div>';
     KINDS.forEach(function (k) {
@@ -249,7 +251,7 @@ window.carMaint = function (D, root) {
 
   function draw() {
     keep();
-    var h = CSS + '<div class="cm-top"><h2>車両整備記録</h2><div>' +
+    var h = CSS + '<div class="cm-top"><h2>車両情報・車両整備情報</h2><div>' +
       (DATA ? '<span class="meta2" style="margin-right:8px">' + esc(DATA.at) + ' 時点</span>' : '') +
       '<button class="ab" id="cm-reload">最新にする</button> ' + (DATA && DATA.url ? '<a class="ab" style="text-decoration:none;display:inline-block" href="' + esc(DATA.url) + '" target="_blank" rel="noopener">シートを開く ↗</a>' : '') + '</div></div>' +
       '<p class="meta2">日報管理表の「各号車情報」シートの内容です。記録の追加・修正はシートで行ってください。</p>' +
@@ -273,7 +275,7 @@ window.carMaint = function (D, root) {
   }
   function load(fresh) {
     DATA = null; draw();
-    run('carMaintApi', !!fresh).then(function (r) { var p = parse(r.rows || [], r.bg || []); DATA = { cars: p.cars, recs: p.recs, at: r.at, url: r.url }; draw(); }, function (e) { root.innerHTML = CSS + '<h2>車両整備記録</h2><p class="warn">' + esc(e.message || e) + '</p>'; });
+    run('carMaintApi', !!fresh).then(function (r) { var p = parse(r.rows || [], r.bg || []); DATA = { cars: p.cars, recs: p.recs, at: r.at, url: r.url }; draw(); }, function (e) { root.innerHTML = CSS + '<h2>車両情報・車両整備情報</h2><p class="warn">' + esc(e.message || e) + '</p>'; });
   }
   window.__carMaintParse = parse; // 確認用
   load(false);
