@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=17"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=18"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -145,10 +145,12 @@
 <script>
 (function () {
   var S = SCHED, D = S.loadPub(), esc = S.esc; /* 管理者が「保存してドライバーに反映」した内容だけを表示 */
-  /* 管理者画面で「非表示」にしたドライバーは、ドライバー画面には一切出さない */
+  /* 車両のある場所は、離籍・非表示の人の走行も含めて先に判定しておく */
+  var CARAT = S.carPlaces(D);
+  /* 管理者画面で「非表示」にしたドライバーと離籍の人は、ドライバー画面には一切出さない */
   Object.keys(D.bases || {}).forEach(function (b) {
     var bb = D.bases[b], hid = {};
-    bb.members = bb.members.filter(function (m) { if (m.hidden) hid[m.id] = 1; return !m.hidden; });
+    bb.members = bb.members.filter(function (m) { var x = m.hidden || S.gone(m.name); if (x) hid[m.id] = 1; return !x; });
     Object.keys(bb.days || {}).forEach(function (d) { Object.keys(hid).forEach(function (id) { delete bb.days[d][id]; }); });
   });
   var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem('schedtest_' + k) || ''; if (v === null) localStorage.removeItem('schedtest_' + k); else localStorage.setItem('schedtest_' + k, v); } catch (e) { return ''; } };
@@ -184,7 +186,7 @@
     if (week) { var w = weekDays(); return '<div class="mh"><button id="pw" aria-label="前の週">‹</button><b>' + S.md(w[0]) + ' 〜 ' + S.md(w[6]) + '</b><button id="nw" aria-label="次の週">›</button></div>'; }
     var p = st.ym.split('-').map(Number); return '<div class="mh"><button id="pm" aria-label="前の月">‹</button><b>' + p[0] + '年' + p[1] + '月</b><button id="nm" aria-label="次の月">›</button></div>';
   }
-  var pointTo = S.pointTo, HOME = S.homes(D), CARAT = S.carPlaces(D);
+  var pointTo = S.pointTo, HOME = S.homes(D);
   function away(m, iso) { return S.away(HOME, D, st.base, m.name, iso); }
   /* 机上の日は AM／PM の区別をしない */
   function desk(v) { return /机上/.test(v); }
@@ -504,6 +506,7 @@
     on('pw', function () { st.sel = S.add(st.sel, -7); draw(); }); on('nw', function () { st.sel = S.add(st.sel, 7); draw(); });
   }
   if (st.name) goDuty();
+  S.syncRoster(function () { location.reload(); });
   var lastW = innerW(); window.addEventListener('resize', function () { var w = innerW(); if (Math.abs(w - lastW) < 8 || document.querySelector('.popbg')) return; lastW = w; draw(); });
   draw();
 })();

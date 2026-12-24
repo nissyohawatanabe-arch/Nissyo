@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=17"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=18"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -166,7 +166,7 @@
   function B() { return D.bases[st.base]; }
   /* 表示中の月のメンバーだけ（月ごとに異動があるため） */
   function M0() { return st.ym + '-01'; }
-  function mem(b) { var bb = D.bases[b || st.base], ds = monthDays(st.ym); return bb.members.filter(function (m) { return S.active(bb, m, ds[0], ds[ds.length - 1]); }); }
+  function mem(b) { var bb = D.bases[b || st.base], ds = monthDays(st.ym); return bb.members.filter(function (m) { return !S.gone(m.name) && S.active(bb, m, ds[0], ds[ds.length - 1]); }); }
   function get(id, d) { return ((B().days[d] || {})[id]) || ''; }
   function set(id, d, v) { var x = B().days[d] = B().days[d] || {}; if (v) x[id] = v; else delete x[id]; }
   function carsOf(base) {
@@ -347,6 +347,7 @@
     document.getElementById('amgo').onclick = function () {
       var n = document.getElementById('amn').value.replace(/\s+/g, ''), s = document.getElementById('ams').value, r = document.getElementById('amr').value.trim();
       if (!n) return;
+      if (S.gone(n)) { alert('「' + n + '」さんは在籍者リストにいません。\n先に管理者サイトの「在籍者」に追加してください（漢字のちがいも確認してください）。'); return; }
       var m = st.base === '北海道' ? { id: n, name: n, shift: '', role: r, car: s, note: '' } : { id: n + '|' + s, name: n, shift: s, role: r, car: '', note: '' };
       var old = B().members.filter(function (x) { return x.id === m.id; })[0];
       if (old && mem().indexOf(old) < 0) { delete old.until; if (old.since && old.since > M0()) old.since = M0(); if (r) setRole(old, r); if (st.base === '北海道') joinTeam(old, s); save(); drawKeep(); return; }
@@ -720,6 +721,8 @@
     tabs();
     var h = head() + pubBar();
     h += st.tab === 'input' ? inputView() : st.tab === 'car' ? carView() : st.tab === 'count' ? countView() : tenkoView();
+    var gn = {}; S.ORDER.forEach(function (b) { D.bases[b].members.forEach(function (m) { if (S.gone(m.name)) (gn[b] = gn[b] || {})[m.name] = 1; }); });
+    if (Object.keys(gn).length) h += '<section class="card" id="gonebox"><h2>離籍のため表示していない人</h2><p class="meta">管理者サイトの「在籍者」にいない人（離籍）は、ドライバー画面とこの画面に出しません。在籍しているのに載っている人は、在籍者リストの名前を確認してください。' + (S.rosterReady() ? '' : '（在籍者リストをまだ読み取れていないため、前に確認した離籍者だけです）') + '</p>' + Object.keys(gn).map(function (b) { return '<p style="margin:4px 0"><b>' + b + '</b>　' + Object.keys(gn[b]).map(esc).join('・') + '</p>'; }).join('') + '</section>';
     app.innerHTML = h;
     app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; st.sel = {}; st.saved = ''; draw(); }; });
     document.getElementById('ym').onchange = function () { if (this.value) { st.ym = this.value; st.sel = {}; draw(); } };
@@ -745,6 +748,7 @@
     else if (st.tab === 'car') { var g2 = app.querySelector('.grid'), th = app.querySelector('.grid thead th.tdy'); if (g2 && th) g2.scrollLeft = Math.max(0, th.offsetLeft - 260); }
   }
   draw();
+  S.syncRoster(function () { drawKeep(); });
 })();
 </script>
 </body></html>

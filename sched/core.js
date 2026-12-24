@@ -280,6 +280,28 @@
     };
   };
   S.tenko = function (D, base, iso) { return ((D.tenko || {})[iso] || {})[base] || {}; };
+  /* 在籍者（管理者サイトの在籍者リストと連動）。リストにない人＝離籍として、スケジュールに出さない。
+     名前だけを読み取り専用で受け取り、端末に覚えておく。読み取れないときは前回の内容、初めてなら下の離籍者だけを外す */
+  var ROSTER_API = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
+  var GONE0 = ['鈴木辰也', '長武諭', '前田浩延', '小倉宏明', '松田靖之', '近藤想空'], ros = null;
+  function nk(n) { n = String(n || '').normalize('NFKC').replace(/\s+/g, '').replace(/\(\d+\)$/, ''); return S.fullName(n).replace(/髙/g, '高').replace(/﨑/g, '崎').replace(/[邉邊]/g, '辺').replace(/靍/g, '鶴').replace(/籔/g, '藪'); }
+  function readRos() { try { var x = JSON.parse(localStorage.getItem('sched_roster') || 'null'); return x && x.length >= 20 ? x : null; } catch (e) { return null; } }
+  S.gone = function (name) {
+    if (/^TS/.test(name)) return false; /* TSの方は在籍者リストの対象外 */
+    if (!ros) { var l = readRos(); ros = {}; if (l) { ros.list = {}; l.forEach(function (n) { ros.list[nk(n)] = 1; }); } }
+    return ros.list ? !ros.list[nk(name)] : GONE0.map(nk).indexOf(nk(name)) >= 0;
+  };
+  S.rosterReady = function () { return !!readRos(); };
+  /* 最新の在籍者を読み取り、変わっていたら cb を呼ぶ */
+  S.syncRoster = function (cb) {
+    if (typeof fetch !== 'function' || !/^https/.test(location.protocol)) return;
+    fetch(ROSTER_API, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'ankeDriverList', args: [{ name: '', dev: '', withRoster: true }] }) }).then(function (x) { return x.json(); }).then(function (x) {
+      var l = x && x.ok && x.result && x.result.roster; if (!l || l.length < 20) return;
+      l = l.map(function (n) { return String(n && n.name || n); }).sort(); var a = JSON.stringify(l);
+      if (a === localStorage.getItem('sched_roster')) return;
+      localStorage.setItem('sched_roster', a); ros = null; cb();
+    }).catch(function () {});
+  };
   S.people = function (D, base) { var seen = {}, out = []; D.bases[base].members.forEach(function (m) { if (!seen[m.name]) { seen[m.name] = 1; out.push(m.name); } }); return out; };
   S.CSS = ':root{--bg:#f2f4f8;--ink:#333;--card:#fff;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--navysoft:#e8ecf5;--acc:#b48044;--accsoft:#f7efe4;--red:#c8102e;--redsoft:#fde8eb;--ok:#1d7a46;--oksoft:#e3f3ea}' +
     '*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}' +
