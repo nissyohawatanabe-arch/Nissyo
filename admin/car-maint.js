@@ -145,7 +145,7 @@ window.carMaint = function (D, root) {
     var h = '<div class="sec" style="margin-top:22px"><h3 style="margin:0 0 6px;font-size:17px;color:#002c83">整備品の在庫</h3>';
     if (!STOCK) return h + '<p class="meta2">読み込み中…</p></div>';
     if (STOCK.err) return h + '<p class="warn">' + esc(STOCK.err) + '</p></div>';
-    var locs = (STOCK.locs || []).filter(function (l) { return !S.cBase || l.replace('（保管）', '') === S.cBase; });
+    var locs = (STOCK.locs || []).filter(function (l) { return baseIs(l.replace('（保管）', ''), S.cBase); });
     if (!locs.length) return h + '<p class="meta2">この拠点の在庫の記録はありません。</p></div>';
     var get = function (loc, item) { return (STOCK.stock || []).filter(function (s) { return s.loc === loc && s.item === item; })[0]; };
     h += '<p class="meta2">「整備品在庫」アプリの内容です（入庫・出庫・棚卸はそちらで記録します）。<span style="background:#fde2e2;padding:0 6px;border-radius:4px">赤</span>＝発注点以下。</p>' +
@@ -163,7 +163,7 @@ window.carMaint = function (D, root) {
     var c = DATA.cars.filter(function (x) { return x.no === S.car; })[0];
     var bn = function (x) { return String(x.base || '').trim(); };
     var bases = sortBases(DATA.cars.map(bn).filter(function (p, i, a) { return p && a.indexOf(p) === i; }));
-    var cs = DATA.cars.filter(function (x) { return !S.cBase || bn(x) === S.cBase; });
+    var cs = DATA.cars.filter(function (x) { return baseIs(bn(x), S.cBase); });
     var oilN = function (x) { var n = km(x.oil); return String(x.oil || '').trim() === '' || n == null ? -1 : n; };
     var lvN = function (x) { var l = oilLv(x.oil, x.base); return l === 'oilR' ? 2 : l === 'oilY' ? 1 : 0; };
     var SORTS = [['no', '号車順'], ['base', '拠点順'], ['oil', 'オイル交換からの距離が長い順'], ['lv', '交換が近い順（赤→黄）'], ['odo', '走行距離が長い順']];
@@ -203,9 +203,14 @@ window.carMaint = function (D, root) {
   /* 12/21：拠点は選択式ではなくボタンで選ぶ（タイヤ溝報告と同じ並び・台数つき） */
   var BASE_ORDER = ['愛知', '東京', '神奈川', '静岡', '大阪', '福岡', '北海道', 'FTT'];
   function sortBases(list) { return list.slice().sort(function (a, b) { var x = BASE_ORDER.indexOf(a), y = BASE_ORDER.indexOf(b); x = x < 0 ? 99 : x; y = y < 0 ? 99 : y; return x - y || (a < b ? -1 : a > b ? 1 : 0); }); }
+  // 12/24：「FTT以外」ボタン（FTTの車両を除いた全拠点）
+  var NOT_FTT = '!FTT';
+  function isFtt(b) { return /FTT/i.test(String(b || '')); }
+  function baseIs(b, cur) { b = String(b || '').trim(); return !cur || (cur === NOT_FTT ? !isFtt(b) : b === cur); }
   function baseBtns(key, bases, cur, count, unit) {
-    var total = 0; bases.forEach(function (b) { total += count(b); });
-    return '<div class="bset"><button type="button" data-bset="' + key + '" data-v=""' + (cur ? '' : ' class="on"') + '>すべて<small>' + total + unit + '</small></button>' + bases.map(function (b) {
+    var total = 0, nf = 0; bases.forEach(function (b) { var n = count(b); total += n; if (!isFtt(b)) nf += n; });
+    return '<div class="bset"><button type="button" data-bset="' + key + '" data-v=""' + (cur ? '' : ' class="on"') + '>すべて<small>' + total + unit + '</small></button>' +
+      '<button type="button" data-bset="' + key + '" data-v="' + NOT_FTT + '"' + (cur === NOT_FTT ? ' class="on"' : '') + '>FTT以外<small>' + nf + unit + '</small></button>' + bases.map(function (b) {
       return '<button type="button" data-bset="' + key + '" data-v="' + esc(b) + '"' + (cur === b ? ' class="on"' : '') + '>' + esc(b) + '<small>' + count(b) + unit + '</small></button>';
     }).join('') + '</div>';
   }
@@ -219,7 +224,7 @@ window.carMaint = function (D, root) {
     var L = R.filter(function (r) {
       var q = String(S.fText || '').replace(/\s+/g, '').toLowerCase();
       var hay = [r.kind, r.label, r.place, r.info, r.filter ? 'オイルフィルター交換' : ''].join(' ').replace(/\s+/g, '').toLowerCase();
-      return (!q || q.split(/[,、，]/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; })) && (!S.fBase || r.base === S.fBase) && (!S.fCar || r.car === S.fCar) && (!S.fPlace || r.place === S.fPlace) && (!S.fMonth || r.ym === S.fMonth) && (!S.fKind || r.kind === S.fKind);
+      return (!q || q.split(/[,、，]/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; })) && baseIs(r.base, S.fBase) && (!S.fCar || r.car === S.fCar) && (!S.fPlace || r.place === S.fPlace) && (!S.fMonth || r.ym === S.fMonth) && (!S.fKind || r.kind === S.fKind);
     });
     var key = { date: function (r) { return r.key; }, car: function (r) { return r.car; }, base: function (r) { return (bases.indexOf(r.base) + 1000) + r.car; }, kind: function (r) { return KINDS.indexOf(r.kind); }, place: function (r) { return r.place; }, info: function (r) { return r.info; } }[S.sort] || function (r) { return r.key; };
     L = L.slice().sort(function (a, b) { var x = key(a), y = key(b); if (x < y) return -S.dir; if (x > y) return S.dir; return b.key - a.key || (a.car < b.car ? -1 : 1); });
@@ -227,7 +232,7 @@ window.carMaint = function (D, root) {
     var hitCars = L.map(function (r) { return r.car; }).filter(function (c, i, a) { return a.indexOf(c) === i; }).sort();
     var h = baseBtns('fBase', bases, S.fBase, function (b) { return R.filter(function (r) { return r.base === b; }).length; }, '件') + '<div class="flt">' +
       '<div style="flex:1 1 260px"><label>内容で検索（例：フロントガラス、エアーエレメント、80,000km）</label><input id="cm-fText" type="search" value="' + esc(S.fText) + '" placeholder="キーワードを入力" style="font:inherit;font-size:15px;width:100%;padding:6px 10px;border:1px solid #d0d7e2;border-radius:8px"></div>' +
-      '<div><label>号車</label><select id="cm-fCar">' + opts(DATA.cars.filter(function (c) { return !S.fBase || BASE[c.no] === S.fBase; }).map(function (c) { return [c.no, c.no + '号車']; }), S.fCar, 'すべて') + '</select></div>' +
+      '<div><label>号車</label><select id="cm-fCar">' + opts(DATA.cars.filter(function (c) { return baseIs(BASE[c.no], S.fBase); }).map(function (c) { return [c.no, c.no + '号車']; }), S.fCar, 'すべて') + '</select></div>' +
       '<div><label>整備場所</label><select id="cm-fPlace">' + opts(places.map(function (p) { return [p, p]; }), S.fPlace, 'すべて') + '</select></div>' +
       '<div><label>月</label><select id="cm-fMonth">' + opts(months.map(function (m) { return [m, m.replace(/^(\d{4})-0?(\d+)$/, '$1年$2月')]; }), S.fMonth, 'すべて') + '</select></div>' +
       '<div><label>種類</label><select id="cm-fKind">' + opts(KINDS.map(function (k) { return [k, k]; }), S.fKind, 'すべて') + '</select></div>' +
