@@ -131,6 +131,34 @@ window.carMaint = function (D, root) {
     });
     return h + '<p class="meta2" style="margin:4px 0 0">「その他」「タイヤ交換」欄の記録から判定しています（号車を押すとその号車の記録が開きます）。</p></div>';
   }
+  /* 12/24：整備品の在庫（整備品在庫アプリと同じデータ）を号車一覧の下に出す。見るだけ */
+  var STOCK = null, STOCK_AT = 0;
+  function loadStock() {
+    if (STOCK_AT && Date.now() - STOCK_AT < 120000) return;
+    STOCK_AT = Date.now();
+    fetch('https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec', { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'seibiGet', args: [] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r && r.ok) { STOCK = r.result; if (S.view === 'car' && document.body.contains(root)) draw(); } else STOCK = { err: (r && r.error) || '読み込めませんでした' }; }, function () { STOCK = { err: '通信に失敗しました' }; });
+  }
+  function stockHtml() {
+    loadStock();
+    var h = '<div class="sec" style="margin-top:22px"><h3 style="margin:0 0 6px;font-size:17px;color:#002c83">整備品の在庫</h3>';
+    if (!STOCK) return h + '<p class="meta2">読み込み中…</p></div>';
+    if (STOCK.err) return h + '<p class="warn">' + esc(STOCK.err) + '</p></div>';
+    var locs = (STOCK.locs || []).filter(function (l) { return !S.cBase || l.replace('（保管）', '') === S.cBase; });
+    if (!locs.length) return h + '<p class="meta2">この拠点の在庫の記録はありません。</p></div>';
+    var get = function (loc, item) { return (STOCK.stock || []).filter(function (s) { return s.loc === loc && s.item === item; })[0]; };
+    h += '<p class="meta2">「整備品在庫」アプリの内容です（入庫・出庫・棚卸はそちらで記録します）。<span style="background:#fde2e2;padding:0 6px;border-radius:4px">赤</span>＝発注点以下。</p>' +
+      '<div style="overflow-x:auto"><table class="tbl" style="min-width:' + (220 + locs.length * 80) + 'px"><thead><tr><th>品目</th>' + locs.map(function (l) { return '<th style="text-align:center">' + esc(l.replace('（保管）', '')) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (STOCK.items || []).map(function (it) {
+        return '<tr><td><b>' + esc(it.name) + '</b>' + (it.pn ? '<span class="meta2" style="display:block;font-size:11px">' + esc(it.pn) + '</span>' : '') + '</td>' + locs.map(function (l) {
+          var s = get(l, it.name); if (!s) return '<td style="text-align:center;color:#9aa3b2">―</td>';
+          var low = s.min != null && s.qty <= s.min;
+          return '<td style="text-align:center;font-weight:900' + (low ? ';background:#fde2e2;color:#c8102e' : '') + '" title="' + esc((s.min != null ? '発注点 ' + s.min + ' ／ ' : '') + '更新 ' + (s.at || '')) + '">' + s.qty + '<small style="font-weight:600;color:#5f6878"> ' + esc(it.unit || '') + '</small></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>' + (STOCK.now ? '<p class="meta2" style="margin-top:4px">' + esc(STOCK.now) + ' 時点</p>' : '') + '</div>';
+    return h;
+  }
   function viewCar() {
     var c = DATA.cars.filter(function (x) { return x.no === S.car; })[0];
     var bn = function (x) { return String(x.base || '').trim(); };
@@ -210,6 +238,7 @@ window.carMaint = function (D, root) {
       (L.length ? L.map(function (r) {
         return '<tr><td>' + esc(r.d) + '</td><td><a href="#" data-go="' + esc(r.car) + '">' + esc(r.car) + '</a></td><td>' + esc(r.base || '―') + '</td><td><span class="tag k-' + esc(r.kind) + '">' + esc(r.kind) + (r.label ? ' ' + esc(r.label) : '') + '</span></td><td>' + esc(r.place || '―') + '</td><td>' + esc(r.info) + (r.filter ? ' <span class="tag flt-on">オイルフィルター交換</span>' : '') + '</td></tr>';
       }).join('') : '<tr><td colspan="6" class="meta2">該当する記録はありません</td></tr>') + '</table></div>';
+    h += stockHtml();
     return h;
   }
 
@@ -235,7 +264,7 @@ window.carMaint = function (D, root) {
       ft.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { var pos = ft.selectionStart; S.fText = ft.value; draw(); var n = document.getElementById('cm-fText'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }, 250); };
     }
     var clr = document.getElementById('cm-clr'); if (clr) clr.onclick = function () { S.fText = ''; S.fBase = S.fCar = S.fPlace = S.fMonth = S.fKind = ''; draw(); };
-    var rl = document.getElementById('cm-reload'); if (rl) rl.onclick = function () { load(true); };
+    var rl = document.getElementById('cm-reload'); if (rl) rl.onclick = function () { STOCK_AT = 0; load(true); };
   }
   function load(fresh) {
     DATA = null; draw();
