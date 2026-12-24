@@ -75,6 +75,7 @@
     try { var t = localStorage.getItem(key); if (t) { var o = JSON.parse(t); if (o && o.ver === (window.SCHED_SEED || {}).ver) return fix(o, key); localStorage.removeItem(key); } } catch (e) {}
     return null;
   }
+  S.seed = function () { return fix(seedCopy(), KEY); };
   /* 管理者用：下書き。なければ反映済み、それもなければExcelの内容 */
   S.load = function () { return loadKey(KEY) || loadKey(PUB) || fix(seedCopy(), KEY); };
   /* ドライバー用：反映済みの内容だけ */
@@ -132,15 +133,30 @@
         if (vis.length) upd[b] = now; /* 非表示の人だけの変更なら、ドライバー側の最終更新は変えない */
         log[b] = [{ at: now, items: items.slice(0, 300), more: Math.max(0, items.length - 300) }].concat(log[b] || []).filter(function (e) { return new Date(e.at).getTime() > lim; }).slice(0, 20);
       });
-      d.baseUpd = upd; d.changeLog = log; d.pubAt = now;
+      d.updP = S.updMap(d, prev); d.baseUpd = upd; d.changeLog = log; d.pubAt = now;
       var o = JSON.parse(JSON.stringify(d)); localStorage.setItem(PUB, JSON.stringify(o)); localStorage.setItem(KEY, JSON.stringify(d)); return true;
     } catch (e) { return false; }
+  };
+  /* だれの・どの日の予定が・いつ更新されたか：{拠点:{名前:{予定の日:更新した日}}}
+     反映済みの更新（d.updP）に、まだ反映していない変更（反映済みの内容 pub とのちがい）を今日の日付で重ねる */
+  S.updMap = function (d, pub, day) {
+    var u = JSON.parse(JSON.stringify((pub || d).updP || {})); if (!pub) return u; day = day || S.iso(new Date());
+    var row = function (o, b, iso) { var r = {}, B = o.bases[b] || { members: [], days: {} }, x = B.days[iso] || {}; B.members.forEach(function (m) { if (x[m.id]) r[m.name] = (r[m.name] || '') + '/' + (b === '北海道' ? '' : m.shift) + x[m.id]; }); return r; };
+    S.ORDER.forEach(function (b) {
+      var ds = {}; [d, pub].forEach(function (o) { Object.keys((o.bases[b] || {}).days || {}).forEach(function (k) { ds[k] = 1; }); });
+      Object.keys(ds).forEach(function (iso) {
+        if (JSON.stringify(d.bases[b].days[iso] || {}) === JSON.stringify((pub.bases[b].days || {})[iso] || {}) && d.bases[b].members.length === pub.bases[b].members.length) return;
+        var a = row(d, b, iso), z = row(pub, b, iso);
+        Object.keys(Object.assign({}, a, z)).forEach(function (n) { if (a[n] !== z[n]) { var x = u[b] = u[b] || {}; (x[n] = x[n] || {})[iso] = day; } });
+      });
+    });
+    return u;
   };
   /* 最終更新の表示（M/D H:MM）と、1週間以内か */
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -295,6 +311,9 @@
     if (!ros) { var l = readRos(); ros = {}; if (l) { ros.list = {}; l.forEach(function (n) { ros.list[nk(n)] = 1; }); } }
     return ros.list ? !ros.list[nk(name)] : GONE0.map(nk).indexOf(nk(name)) >= 0;
   };
+  /* 在籍者リストにその名前があるか（リストを読み取れていないときは false） */
+  S.inRoster = function (name) { return S.rosterReady() && !/^TS/.test(name) && !S.gone(name); };
+  S.nameKey = nk;
   S.rosterReady = function () { return !!readRos(); };
   /* 最新の在籍者を読み取り、変わっていたら cb を呼ぶ */
   S.syncRoster = function (cb) {
