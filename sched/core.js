@@ -150,7 +150,7 @@
     if (/研修|トレ|教育|OJT|健康診断|入社|説明/.test(v)) return '研修等';
     if (/移動/.test(v)) return '移動';
     if (/机上|事務/.test(v)) return '事務';
-    if (/\d{3}/.test(v) || /^(朝|夜)/.test(v) || v === '〇' || v === '走行') return '走行';
+    if (/\d{3}/.test(v) || /^(朝|夜)/.test(v) || v === '〇' || v === '走行' || v === '勤務') return '走行';
     if (/→/.test(v)) return '移動';
     return 'その他';
   };
@@ -173,6 +173,8 @@
   };
   S.label = function (base, m, v, d) {
     v = String(v || '');
+    if (v === '〇' && base === '北海道') return '拠点管理';
+    if (v === '〇' || v === '勤務') return '勤務（号車未定）';
     if (base === '北海道' && /^(朝|夜)/.test(v)) { var rest = v.replace(/^(朝|夜)\s*/, ''); var c = S.mcar(m, d); if (/^\d{3}/.test(rest)) return rest; return (c ? c + '号車' : '') + (rest ? ' ' + rest : ''); }
     return v;
   };

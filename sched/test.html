@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224a"></script><script src="core.js?v=11"></script>
+<script src="data.js?v=20261224a"></script><script src="core.js?v=12"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -16,7 +16,7 @@
 .pl{list-style:none;margin:0;padding:0}
 .pl li{display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px dashed #e4e8f0}
 .pl li:last-child{border-bottom:0}
-.pl li.me{background:#fff8d6;border-radius:6px;padding:5px 6px}
+.pl li.me{background:#ffe3f0;box-shadow:inset 4px 0 0 #d6006c;font-weight:900;border-radius:6px;padding:5px 6px}
 .tag{font-size:13px;font-weight:800;border-radius:6px;padding:1px 8px;white-space:nowrap}
 .none{color:var(--sub);font-size:13px}
 .setrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
@@ -71,8 +71,8 @@
 .nt{font-size:11px;color:var(--sub);margin-left:3px}
 .ot{font-size:12px;color:var(--sub);border-top:1px dashed #e6eaf2;padding-top:4px;margin-top:2px;line-height:1.7}
 .ot .tag{font-size:11px;padding:0 5px}
-.lcol .me{background:#fff3b0;border-radius:4px;padding:0 3px}
-.cw2 td.cc{font-size:13px;font-weight:700;min-width:84px;text-align:left;vertical-align:top;white-space:normal}.cw2 td.cc .me{background:#fff3b0;border-radius:4px;padding:0 3px}.cw2 th.ap{font-size:11px;background:#f4f6fa}
+.lcol .me{background:#ffc9e1;border-radius:4px;padding:0 3px}
+.cw2 td.cc{font-size:13px;font-weight:700;min-width:84px;text-align:left;vertical-align:top;white-space:normal}.cw2 td.cc .me{background:#ffc9e1;border-radius:4px;padding:0 3px}.cw2 th.ap{font-size:11px;background:#f4f6fa}
 @media (max-width:520px){.lgrid{gap:5px}.lcol{padding:5px}.cr{font-size:13px}.ldd{width:34px;flex-basis:34px;font-size:17px}}
 
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
@@ -103,7 +103,8 @@
 .g td.e{cursor:default;background:#fbfcfe}
 .g tr.sun td.d{color:var(--red)}.g tr.sat td.d{color:#1c5fa8}
 .g tr.now td{border-top:2px solid var(--acc);border-bottom:2px solid var(--acc)}.g tr.now td.d{background:#f7efe4}
-.g thead th.me{background:#ffe88a;color:#333}.g td.e.me{background:#fffbe6}.g td.me{box-shadow:inset 0 0 0 1.5px #e0b400}
+.g thead th.vn.me{background:#d6006c!important;color:#fff!important}.g td.e.me{background:#ffe3f0!important}
+.g td.me{box-shadow:inset 3px 0 0 #d6006c,inset -3px 0 0 #d6006c}.g tbody tr:last-child td.me{border-bottom:3px solid #d6006c}
 .g.hk td{font-size:12px}.g.hk th.cg{font-size:14px;line-height:1.2;padding:3px 0}.g.hk th.cg small{display:block;font-size:10px;white-space:nowrap}
 .g.hk th.fs,.g.hk td.fs{border-left:2px solid #6b7690}
 .g.hk td.k-AM{background:#ffe0a8;color:#7a4200}.g.hk td.k-PM{background:#3b4a8f;color:#fff}
@@ -126,7 +127,7 @@
 .nsr{width:100%;margin:4px 0 8px}
 .pop h4{margin:10px 0 4px;font-size:13px;color:var(--sub)}
 .dtl{font-size:18px;font-weight:900;white-space:pre-line;margin:6px 0 10px}
-@media (max-width:520px){.wrap{padding-left:8px;padding-right:8px}.card{padding:12px 8px}.g .dc{width:34px}.g td{font-size:11px}.g td.t{font-size:9.5px}.g th.vn span{font-size:12px}.g.hk td{font-size:9.5px;letter-spacing:-.4px}.g.hk td.t{font-size:8.5px}.g.hk td small.s{font-size:7.5px}.g.hk td.d{font-size:12px}.g.hk .dc{width:32px}.g.hk th.cg{font-size:12px}.g.hk th.cg small{font-size:8.5px}.g td.t3,.g.wkv td.t3{font-size:8px;letter-spacing:-.3px;white-space:nowrap}.seg{gap:4px}.seg .chip{padding:5px 8px;font-size:13px}.chip{padding:5px 11px}}
+@media (max-width:520px){.g col.mec{width:30px}.g th.vn.me{width:36px}.wrap{padding-left:8px;padding-right:8px}.card{padding:12px 8px}.g .dc{width:34px}.g td{font-size:11px}.g td.t{font-size:9.5px}.g th.vn span{font-size:12px}.g.hk td{font-size:9.5px;letter-spacing:-.4px}.g.hk td.t{font-size:8.5px}.g.hk td small.s{font-size:7.5px}.g.hk td.d{font-size:12px}.g.hk .dc{width:32px}.g.hk th.cg{font-size:12px}.g.hk th.cg small{font-size:8.5px}.g td.me{box-shadow:inset 2px 0 0 #d6006c,inset -2px 0 0 #d6006c}.g td.t3,.g.wkv td.t3{font-size:8px;letter-spacing:-.3px;white-space:nowrap}.seg{gap:4px}.seg .chip{padding:5px 8px;font-size:13px}.chip{padding:5px 11px}}
 </style></head>
 <body>
 <div class="hero"><div class="in"><p class="brand">株式会社日商　ウーブン走行業務</p><h1>走行スケジュール・点呼<span class="test">テスト画面</span></h1></div></div>
@@ -202,7 +203,7 @@
   function mineItem(x, iso) {
     var ap = S.SH(x.sh), rest = x.v.replace(/\n/g, ' ');
     if (x.off) return '<div class="me1"><span class="cr1 k-' + esc(x.kind) + '">' + esc(x.kind) + '</span></div>';
-    var main = x.car ? x.car + '号車' : x.pt ? '号車未記入' : rest;
+    var main = x.car ? x.car + '号車' : x.pt ? '号車未記入' : S.label(x.b, x.m, x.v, iso).replace(/\n/g, ' ');
     if (x.car) rest = rest.replace(new RegExp('^' + x.car + '(号車)?\\s*'), '').replace(new RegExp('\\s' + x.car + '$'), '').replace(/^(朝|夜)\s*/, '').trim(); else rest = '';
     if (x.pt) rest = x.v !== x.pt ? x.v : '';
     var t = S.tenko(D, x.b, iso)[x.sh];
@@ -226,6 +227,7 @@
     if (pt) return { t: pt.slice(0, 2), w: 1 };
     if (k === '研修等') { var tr = String(v).match(/トレ(?:ーニング)?([①②])?/); return { t: /OJT/.test(v) ? 'OJT' : /健康/.test(v) ? '健診' : tr ? 'トレ' + (tr[1] || '') : /教育/.test(v) ? '教育' : /入社/.test(v) ? '入社' : '研修', s: c ? c[0] : '', w: 1 }; }
     if (c) return { t: c[0], s: k === '同乗' ? '同乗' : k === '移動' || /→|配送|受渡|受け?取|引渡/.test(v) ? '移動' : '' };
+    if (v === '〇' || v === '勤務') return { t: '勤務', w: 1 };
     if (k === '同乗') return { t: '同乗', w: 1 };
     if (k === '移動') return { t: '移動', w: 1 };
     if (k === '事務') return { t: /机上/.test(v) ? '机上' : '事務', w: 1 };
@@ -244,7 +246,7 @@
     if (!gs.length) return navHtml(week) + '<p class="none">この期間の予定はまだ登録されていません。</p>';
     var no = function (g) { return S.carNo(B.members, g.c[0].car); };
     var each = function (f) { return gs.map(function (g) { return g.list.map(function (m, i) { return f(m, (i ? '' : ' fs') + (real(m.name) === st.name ? ' me' : ''), no(g), g); }).join(''); }).join(''); };
-    return navHtml(week) + '<table class="g hk' + (week ? ' wkv' : '') + '"><thead><tr><th class="dc">号車</th>' + gs.map(function (g) {
+    return navHtml(week) + '<table class="g hk' + (week ? ' wkv' : '') + '"><colgroup><col class="dc">' + each(function (m, c) { return '<col' + (c.indexOf(' me') >= 0 ? ' class="mec"' : '') + '>'; }) + '</colgroup><thead><tr><th class="dc">号車</th>' + gs.map(function (g) {
       return '<th class="cg fs cg' + no(g) + '" colspan="' + g.list.length + '">' + g.c.map(function (x) { return x.from ? '<small>' + S.parse(x.from).getDate() + '日〜 ' + esc(x.car) + '</small>' : esc(x.car || '管理'); }).join('') + '</th>';
     }).join('') + '</tr><tr><th class="dc"></th>' + each(function (m, c, gi) { return '<th class="vn ct' + gi + c + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
       ds.map(function (iso) {
@@ -285,7 +287,7 @@
     var none = !body; body += one('その他');
     return navHtml(week) + '<div class="seg" style="margin-top:0">' + [['1直', 'AM'], ['2直', 'PM'], ['both', 'AM・PM両方']].map(function (a) { return '<button class="chip' + (sh === a[0] ? ' on' : '') + '" data-sh="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       (none ? '<p class="none">この期間の予定はまだ登録されていません。</p>' : '') + '<div class="gx' + (sh === 'both' ? ' two' : '') + '">' + body + '</div>' +
-      '<p class="meta">数字は号車です。マスを押すと詳しい内容が出ます。期間中に予定のない人は表示していません。</p>' +
+      '<p class="meta">数字は号車です（「勤務」は号車がまだ決まっていない日）。マスを押すと詳しい内容が出ます。期間中に予定のない人は表示していません。</p>' +
       '<div class="legend">' + ['走行', '同乗', '事務', '移動', '研修等', 'その他', '休み'].map(function (k) { return '<span class="k-' + k + '">' + k + '</span>'; }).join('') + '</div>';
   }
   /* AM／PM：選んでいなければ、パソコンは両方、スマホは自分の直（わからなければ AM） */
