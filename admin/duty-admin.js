@@ -10,6 +10,8 @@
     '.dty table{width:100%;border-collapse:collapse;font-size:14px}.dty th{font-size:12px;color:var(--sub);text-align:left;padding:4px 6px;border-bottom:2px solid var(--line);white-space:nowrap}.dty td{padding:6px;border-bottom:1px solid #eef0f4;vertical-align:middle}.dty tr.bs td{background:var(--navysoft);color:var(--navy);font-weight:900;padding:4px 8px}.dty tr.late td{background:#fff3f5}' +
     '.dty .cn{font-weight:900;white-space:nowrap}.dty .nm{font-weight:800}.dty .z{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:900;white-space:nowrap}.dty .ok{background:var(--oksoft);color:var(--ok)}.dty .ng{background:var(--red);color:#fff}.dty .td{background:#fff3df;color:#8a5300}.dty .rs{background:#eceff1;color:#455a64}.dty .no{color:#a3abb8;font-weight:700}.dty .off{margin:10px 0 0;font-size:14px}' +
     '.dty .n{display:none}@media (max-width:600px){.dty .w{display:none}.dty .n{display:inline}.dty .cn{white-space:normal;max-width:84px;line-height:1.3}.dty .nm{white-space:nowrap}.dty .z{text-align:center;line-height:1.25}.dty td,.dty th{padding:5px 3px}.dty table{font-size:13px}.dty .z{font-size:11px;padding:1px 4px}.dty .tw{overflow-x:auto}}';
+  /* TSの方：スケジュールの表記 → 体温・PVTの名簿の氏名（12/24 報告の記録と勤務日で確認） */
+  var TS = { 'TS渡邊': '渡邉　和樹', 'TS渡邉': '渡邉　和樹', 'TS三橋': '三橋　真也', 'TS安田': '安田　雄春', 'TS池田': '池田　浩' };
   function load(cb, ng) { var i = 0; (function nx() { if (i >= FILES.length) { cb(); return; } var s = document.createElement('script'); s.src = FILES[i++]; s.onload = nx; s.onerror = ng; document.head.appendChild(s); })(); }
 
   window.dutyAdmin = function (el) {
@@ -37,10 +39,10 @@
         S.dayList(D, b, day)[k0].forEach(function (x) {
           var n = real(x.m.name), k = S.nameKey(n); if (S.gone(n) || x.m.hidden || S.away(H, D, b, x.m.name, day)) return;
           if (seen[k]) { if (!seen[k].x.car && x.car) { seen[k].x = x; seen[k].b = b; } return; }
-          seen[k] = { b: b, n: full[k] || n, k: k, x: x }; out.push(seen[k]);
+          seen[k] = { b: b, n: n, q: TS[n] || full[k] || n, k: k, x: x }; out.push(seen[k]);
         });
       });
-      out.forEach(function (p) { p.ts = /^TS/.test(p.n); p.need = !p.ts && (/拠点待機/.test(p.x.v) || (!!p.x.car && (p.x.kind === '走行' || p.x.kind === '同乗'))); });
+      out.forEach(function (p) { p.no = /^TS/.test(p.n) && !TS[p.n]; p.need = !p.no && (/拠点待機/.test(p.x.v) || (!!p.x.car && (p.x.kind === '走行' || p.x.kind === '同乗'))); });
       return out;
     }
     function offs() {
@@ -48,13 +50,17 @@
       S.ORDER.forEach(function (b) { var B = D.bases[b], r = B.days[day] || {}; B.members.forEach(function (m) { var k = S.kind(r[m.id]); if ((k === '欠勤' || k === '有休') && !S.gone(m.name) && !S.away(H, D, b, m.name, day) && !seen[real(m.name)]) { seen[real(m.name)] = 1; out.push(b + ' ' + real(m.name) + '（' + k + '）'); } }); });
       return out;
     }
+    function get(q, s) { return fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'getShiftStatus', args: [q, s, day] }) }).then(function (r) { return r.json(); }).then(function (r) { return r && r.ok && r.result ? r.result : { err: 1 }; }); }
     function ask(p, s, my, done) {
-      fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'getShiftStatus', args: [p.n, s, day] }) }).then(function (r) { return r.json(); }).then(function (r) {
-        if (my !== seq) return; stat[s + p.k] = r && r.ok && r.result ? r.result : { err: 1 };
-      }, function () { if (my === seq) stat[s + p.k] = { err: 1 }; }).then(function () { if (my === seq) done(); });
+      var o = s === 'AM' ? 'PM' : 'AM';
+      get(p.q, s).then(function (r) {
+        /* 予定の時間帯に報告がなく、もう一方の時間帯で業務開始を報告しているとき（予定とちがう時間帯で勤務） */
+        if (r.err || (r.done && r.done['業務開始']) || people(o).some(function (x) { return x.k === p.k; })) return r;
+        return get(p.q, o).then(function (z) { if (z.done && z.done['業務開始']) r.alt = o; return r; });
+      }).then(function (r) { if (my === seq) stat[s + p.k] = r; }, function () { if (my === seq) stat[s + p.k] = { err: 1 }; }).then(function () { if (my === seq) done(); });
     }
     function fetchAll() {
-      var my = ++seq, s = sh, q = people(s).filter(function (p) { return !/^TS/.test(p.n); }), run = 0;
+      var my = ++seq, s = sh, q = people(s).filter(function (p) { return !p.no; }), run = 0;
       q.forEach(function (p) { delete stat[s + p.k]; });
       (function nx() { while (run < 5 && q.length) { run++; ask(q.shift(), s, my, function () { run--; if (!q.length && !run) at = new Date().toTimeString().slice(0, 5); draw(); nx(); }); } })();
       draw();
@@ -62,6 +68,7 @@
     /* 状態：ok 報告済み／ng 再実施／rs 理由あり／late 未報告（時間を過ぎている）／wait まだ */
     function cell(p, i) {
       var z = stat[sh + p.k], t = TYPES[i]; if (!z) return ['load', '…']; if (z.err) return ['err', '取得できず'];
+      if (z.alt) return i ? ['wait', '―'] : ['alt', z.alt + 'で報告あり'];
       var v = z.done && z.done[t], tm = (z.times && z.times[t]) || '';
       if (v) { v = String(v); if (v === '理由あり') return ['rs', '理由あり']; return v.indexOf('再実施') >= 0 ? ['ng', '再実施 ' + tm] : ['ok', '済 ' + tm]; }
       if (!p.need) return ['wait', '―'];
@@ -71,16 +78,16 @@
     function draw() {
       var L = people(sh), need = L.filter(function (p) { return p.need; }), cs = L.map(function (p) { return TYPES.map(function (t, i) { return cell(p, i); }); });
       var cnt = function (i, k) { return L.filter(function (p, n) { return p.need && k.indexOf(cs[n][i][0]) >= 0; }).length; };
-      var CL = { ok: 'ok', ng: 'ng', rs: 'rs', late: 'ng', td: 'td' }, late = cnt(0, ['late']), last = '', wait = L.some(function (p, n) { return cs[n][0][0] === 'load' && !/^TS/.test(p.n); }), O = offs();
+      var CL = { ok: 'ok', ng: 'ng', rs: 'rs', late: 'ng', td: 'td', alt: 'td' }, late = cnt(0, ['late']), last = '', wait = L.some(function (p, n) { return cs[n][0][0] === 'load' && !p.no; }), O = offs();
       el.innerHTML = '<section class="card dty"><div class="top"><h2>本日の勤務状況　' + S.md(day) + '</h2><div class="sg">' + ['AM', 'PM'].map(function (x) { return '<button type="button" data-s="' + x + '" class="' + (x === sh ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div><button type="button" class="btn sub small" id="dtyR">↻ 報告状況を更新</button><span class="meta">' + (wait ? '報告状況を確認中…' : at ? at + ' 時点' : '') + '</span></div>' +
         '<div class="sum"><div>勤務予定<b>' + L.length + '人</b></div><div>うち走行・同乗・拠点待機<b>' + need.length + '人</b></div><div>業務開始 報告済み<b>' + cnt(0, ['ok', 'ng', 'rs']) + '人</b></div><div class="' + (late ? 'bad' : '') + '">業務開始 未報告<b>' + (wait ? '…' : late + '人') + '</b></div><div>業務終了 報告済み<b>' + cnt(3, ['ok', 'ng', 'rs']) + '人</b></div></div>' +
         (L.length ? '<div class="tw"><table><tr><th>予定</th><th>名前</th>' + HEAD.map(function (t, i) { return '<th><span class="w">' + t + '</span><span class="n">' + ['開始', '60分', '10分', '終了'][i] + '</span></th>'; }).join('') + '</tr>' + L.map(function (p, n) {
           var hd = p.b !== last ? '<tr class="bs"><td colspan="6">' + p.b + '拠点</td></tr>' : ''; last = p.b;
           var lab = String(p.x.label).replace(/\n/g, ' '); if (p.x.car && (p.x.kind === '走行' || p.x.kind === '同乗')) lab = p.x.car + '号車' + (p.x.kind === '同乗' ? ' 同乗' : '');
-          return hd + '<tr' + (cs[n][0][0] === 'late' ? ' class="late"' : '') + '><td class="cn">' + esc(lab) + '</td><td class="nm">' + esc(p.n) + '</td>' + (/^TS/.test(p.n) ? '<td colspan="4"><span class="no">TSの方（報告は照合していません）</span></td>' : cs[n].map(function (c) { return '<td><span class="' + (CL[c[0]] ? 'z ' + CL[c[0]] : 'no') + '">' + esc(c[1].trim()).replace(/^済 /, '<span class="w">済 </span>').replace(/^再実施 /, '再実施<span class="w"> </span><br class="n">') + '</span></td>'; }).join('')) + '</tr>';
+          return hd + '<tr' + (cs[n][0][0] === 'late' ? ' class="late"' : '') + '><td class="cn">' + esc(lab) + '</td><td class="nm">' + esc(p.n) + (TS[p.n] ? '<small class="no">　' + esc(p.q) + '</small>' : '') + '</td>' + (p.no ? '<td colspan="4"><span class="no">名簿の氏名がわからないため、照合していません</span></td>' : cs[n].map(function (c) { return '<td><span class="' + (CL[c[0]] ? 'z ' + CL[c[0]] : 'no') + '">' + esc(c[1].trim()).replace(/^済 /, '<span class="w">済 </span>').replace(/^再実施 /, '再実施<span class="w"> </span><br class="n">') + '</span></td>'; }).join('')) + '</tr>';
         }).join('') + '</table></div>' : '<p class="meta">この時間帯の勤務予定はありません。</p>') +
         (O.length ? '<p class="off"><b>欠勤・有休：</b>' + O.map(esc).join('、') + '</p>' : '') +
-        '<p class="meta" style="margin:8px 0 0">走行スケジュールの予定と、体温・PVTの報告を名前で照らし合わせています。走行・同乗・拠点待機の方で、業務開始の報告が始業から1時間を過ぎても出ていないと「未報告」が赤くなります。机上・移動・研修などの方は赤くしません。「うち走行・同乗・拠点待機」の人数にTSの方は含みません。</p></section>';
+        '<p class="meta" style="margin:8px 0 0">走行スケジュールの予定と、体温・PVTの報告を名前で照らし合わせています。走行・同乗・拠点待機の方で、業務開始の報告が始業から1時間を過ぎても出ていないと「未報告」が赤くなります。机上・移動・研修などの方は赤くしません。「AMで報告あり」「PMで報告あり」は、予定とちがう時間帯で報告している方です。</p></section>';
       el.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { if (sh === b.dataset.s) return; sh = b.dataset.s; at = ''; fetchAll(); }; });
       document.getElementById('dtyR').onclick = fetchAll;
     }
