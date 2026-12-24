@@ -132,6 +132,8 @@
       }).join('') + '</section>';
   }
   /* 自分の予定が更新された日（全拠点のうち、いちばん新しいもの） */
+  /* 自分の予定のうち、更新のある日すべて（月に関係なく、いちばん新しい更新日を名前の横に出す） */
+  function updAll() { var r = []; S.ORDER.forEach(function (b) { r = r.concat(Object.keys(V.updDays(b, st.name))); }); return r; }
   function myUpd(ds, one) { var u = ''; S.ORDER.forEach(function (b) { var x = V.updOf(b, st.name, ds); if (x > u) u = x; }); if (!u || (one && !V.fresh(u))) return ''; var d = S.parse(u); return ' <span class="up1' + (V.fresh(u) ? '' : ' old') + '">' + (d.getMonth() + 1) + '/' + d.getDate() + '更新</span>'; }
   function popup(title, body) {
     var w = document.createElement('div'); w.className = 'popbg';
@@ -205,7 +207,7 @@
     var pinned = st.base && st.pin === st.base, duty = st.name ? dutyOf() : null;
     var h = '<section class="card"><p class="fl">拠点</p><div class="chips">' + S.ORDER.map(function (b) { return '<button class="chip' + (b === st.base ? ' on' : '') + (duty ? (b === duty.base ? ' duty' : '') : b === st.pin ? ' pin' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div>' +
       (duty ? '<p class="meta">' + (duty.d === TODAY ? '今日' : duty.d > TODAY ? '次の勤務 ' + S.md(duty.d) : '最後の勤務 ' + S.md(duty.d)) + 'の拠点（' + esc(duty.base) + '）が最初に開きます。ほかの拠点もボタンで見られます。</p>' : st.base ? '<div class="pinrow"><button class="btn sub small" id="pin">' + (pinned ? '固定を解除する' : esc(st.base) + 'を固定する') + '</button><span class="meta">固定した拠点は、次に開いたときに最初から表示されます。</span></div>' : '') +
-      '<div class="namebox"><span class="fl" style="margin:0">自分の名前</span>' + (st.name ? '<b>' + esc(st.name) + '</b><button class="btn sub small" id="nb">変更</button><button class="btn sub small" id="nx">解除</button>' : '<button class="btn small" id="nb">名前を選ぶ</button><span class="meta">選ぶと、どの拠点の勤務でも自分の予定をまとめて見られます。</span>') + '</div></section>' +
+      '<div class="namebox"><span class="fl" style="margin:0">自分の名前</span>' + (st.name ? '<b>' + esc(st.name) + '</b>' + myUpd(updAll()) + '<button class="btn sub small" id="nb">変更</button><button class="btn sub small" id="nx">解除</button>' : '<button class="btn small" id="nb">名前を選ぶ</button><span class="meta">選ぶと、どの拠点の勤務でも自分の予定をまとめて見られます。</span>') + '</div></section>' +
       '<div class="tabs"><button data-t="me" class="' + (st.tab === 'me' ? 'on' : '') + '">自分の予定</button><button data-t="base" class="' + (st.tab === 'base' ? 'on' : '') + '">拠点の予定</button></div>';
     if (st.tab === 'me') h += st.name ? mineHtml() : '<section class="card"><p>「名前を選ぶ」から自分の名前を選んでください。</p></section>';
     else if (!st.base) h += '<section class="card"><p>上のボタンから拠点を選んでください。</p></section>';
