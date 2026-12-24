@@ -3,7 +3,7 @@
    ・schedAdmin＝「走行スケジュール」タブ（管理者用の画面 sched/admin-test.html を中に表示） */
 (function () {
   var EXEC = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
-  var FILES = ['../sched/data.js?v=20261224i', '../sched/core.js?v=30'];
+  var FILES = ['../sched/data.js?v=20261224j', '../sched/core.js?v=31'];
   var TYPES = ['業務開始', '60分休憩後', '10分休憩', '業務終了'], HEAD = ['業務開始', '60分休憩後', '10分休憩', '業務終了'];
   var CSS = '.dty .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.dty .top h2{margin:0}.dty .sg{display:flex;gap:6px}.dty .sg button{font:inherit;font-weight:900;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:6px 16px;cursor:pointer}.dty .sg button.on{background:var(--navy);border-color:var(--navy);color:#fff}' +
     '.dty .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 10px}.dty .sum div{border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--sub)}.dty .sum b{display:block;font-size:24px;line-height:1.2;color:var(--navy)}.dty .sum .bad{border-color:#f0a3b0;background:#fff7f8}.dty .sum .bad b{color:var(--red)}' +

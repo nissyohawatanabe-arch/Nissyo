@@ -84,6 +84,8 @@
     /* 北海道の予定を白紙にする（12/24の依頼）。端末に残っている分も1回だけ消し、その後の入力は残す。メンバー・点呼は残す */
     if (o.blankHk !== '2026-12-24' && (o.bases || {})['北海道']) { o.bases['北海道'].days = {}; if (o.updP) delete o.updP['北海道']; o.blankHk = '2026-12-24'; }
     [sd.patch].concat(sd.patches || []).forEach(function (pt) { applyPatch(o, pt); });
+    /* 点呼先の変更を「更新内容」にも載せる（1回だけ） */
+    var tl = sd.tenkoLog; if (tl && o.tenkoLogVer !== tl.ver) { o.changeLog = o.changeLog || {}; o.baseUpd = o.baseUpd || {}; Object.keys(tl.items).forEach(function (b) { o.changeLog[b] = [{ at: tl.at, items: JSON.parse(JSON.stringify(tl.items[b])) }].concat(o.changeLog[b] || []); if ((o.baseUpd[b] || '') < tl.at) o.baseUpd[b] = tl.at; }); o.tenkoLogVer = tl.ver; }
     Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
     return o;
   }
@@ -181,7 +183,7 @@
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.updO; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.tenkoLogVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.updO; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
