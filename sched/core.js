@@ -54,9 +54,9 @@
     Object.keys(o.bases || {}).forEach(function (b) {
       var B = o.bases[b];
       B.members.slice().forEach(function (m) {
-        var full = ALIAS[m.name]; if (!full) return;
+        var second = /（\d）$/.test(m.name), full = ALIAS[m.name] || (second ? m.name.replace(/（\d）$/, '') : ''); if (!full) return; /* 「中澤里美（2）」の行は同じ人。内容がちがう日は2行目が正しい（12/24確認） */
         var old = m.id, nid = m.id.replace(m.name, full), ex = B.members.filter(function (x) { return x !== m && x.id === nid; })[0];
-        Object.keys(B.days || {}).forEach(function (d) { var r = B.days[d]; if (r[old] === undefined) return; if (!r[nid]) r[nid] = r[old]; delete r[old]; });
+        Object.keys(B.days || {}).forEach(function (d) { var r = B.days[d]; if (r[old] === undefined) return; if (!r[nid] || second) r[nid] = r[old]; delete r[old]; });
         if (ex) B.members.splice(B.members.indexOf(m), 1); else { m.name = full; m.id = nid; }
       });
     });

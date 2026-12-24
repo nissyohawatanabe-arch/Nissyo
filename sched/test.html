@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224a"></script><script src="core.js?v=15"></script>
+<script src="data.js?v=20261224a"></script><script src="core.js?v=16"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -226,8 +226,10 @@
     if (x.car) rest = rest.replace(new RegExp('^' + x.car + '(号車)?\\s*'), '').replace(new RegExp('\\s' + x.car + '$'), '').replace(/^(朝|夜)\s*/, '').trim(); else rest = '';
     if (x.pt) rest = x.v !== x.pt ? x.v : '';
     var t = desk(x.v) ? null : S.tenko(D, x.b, iso)[x.sh];
+    /* 号車の指定がない移動の日は、中間点呼なし */
+    var noMid = /移動|→/.test(x.v) && !x.car;
     return '<div class="me1"><span class="ap1' + (ap === 'PM' ? ' pm' : ap === 'AM' ? '' : ' no') + '">' + esc(ap) + '</span><span class="bs">' + esc(x.bs.join(x.mv ? '→' : '・')) + '</span><span class="cr1 k-' + esc(x.kind) + '">' + esc(main) + '</span>' +
-      (rest ? '<span class="dt1">' + esc(rest) + '</span>' : '') + (t && (t.start || t.mid) ? '<span class="tk1">点呼　始業 ' + esc(t.start || '―') + '／中間 ' + esc(t.mid || '―') + '</span>' : '') + '</div>';
+      (rest ? '<span class="dt1">' + esc(rest) + '</span>' : '') + (t && (t.start || (t.mid && !noMid)) ? '<span class="tk1">点呼　始業 ' + esc(t.start || '―') + (noMid ? '' : '／中間 ' + esc(t.mid || '―')) + '</span>' : '') + '</div>';
   }
   function mineBody(iso) { var r = mineOn(iso); return r.list.length ? r.list.map(function (x) { return mineItem(x, iso); }).join('') : r.known ? '休み' : '<span class="none">予定未登録</span>'; }
   function mineHtml() {
