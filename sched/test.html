@@ -177,8 +177,10 @@
   }
   var pointTo = S.pointTo, HOME = S.homes(D);
   function away(m, iso) { return S.away(HOME, D, st.base, m.name, iso); }
-  /* その日の勤務者：ほかの拠点にいる人は入れない */
-  function dayList(iso) { var L = S.dayList(D, st.base, iso); Object.keys(L).forEach(function (k) { L[k] = L[k].filter(function (x) { return !away(x.m, iso); }); }); return L; }
+  /* 机上の日は AM／PM の区別をしない */
+  function desk(v) { return /机上/.test(v); }
+  /* その日の勤務者：ほかの拠点にいる人は入れない。机上は「その他」に入れる */
+  function dayList(iso) { var L = S.dayList(D, st.base, iso); Object.keys(L).forEach(function (k) { L[k] = L[k].filter(function (x) { return !away(x.m, iso); }); }); ['1直', '2直'].forEach(function (k) { L['その他'] = L['その他'].concat(L[k].filter(function (x) { return desk(x.v); })); L[k] = L[k].filter(function (x) { return !desk(x.v); }); }); return L; }
   /* 個人の予定：全拠点から集めて1日分にまとめる
      ・「愛知」とだけ書かれた行は、愛知側に本人の予定があればそちらを使う
      ・両方の拠点に同じ内容（同じ号車）があれば1つにまとめる */
@@ -208,12 +210,12 @@
     return { list: out, known: known };
   }
   function mineItem(x, iso) {
-    var ap = S.SH(x.sh), rest = x.v.replace(/\n/g, ' ');
+    var ap = desk(x.v) ? '' : S.SH(x.sh), rest = x.v.replace(/\n/g, ' ');
     if (x.off) return '<div class="me1"><span class="cr1 k-' + esc(x.kind) + '">' + esc(x.kind) + '</span></div>';
     var main = x.car ? x.car + '号車' : x.pt ? '号車未記入' : S.label(x.b, x.m, x.v, iso).replace(/\n/g, ' ');
     if (x.car) rest = rest.replace(new RegExp('^' + x.car + '(号車)?\\s*'), '').replace(new RegExp('\\s' + x.car + '$'), '').replace(/^(朝|夜)\s*/, '').trim(); else rest = '';
     if (x.pt) rest = x.v !== x.pt ? x.v : '';
-    var t = S.tenko(D, x.b, iso)[x.sh];
+    var t = desk(x.v) ? null : S.tenko(D, x.b, iso)[x.sh];
     return '<div class="me1"><span class="ap1' + (ap === 'PM' ? ' pm' : ap === 'AM' ? '' : ' no') + '">' + esc(ap) + '</span><span class="bs">' + esc(x.bs.join(x.mv ? '→' : '・')) + '</span><span class="cr1 k-' + esc(x.kind) + '">' + esc(main) + '</span>' +
       (rest ? '<span class="dt1">' + esc(rest) + '</span>' : '') + (t && (t.start || t.mid) ? '<span class="tk1">点呼　始業 ' + esc(t.start || '―') + '／中間 ' + esc(t.mid || '―') + '</span>' : '') + '</div>';
   }
@@ -314,7 +316,7 @@
     return w;
   }
   function cellPop(key) {
-    var a = key.split('|'), m = D.bases[st.base].members[+a[1]], v = D.bases[st.base].days[a[0]][m.id], ap = S.SH(S.shiftOf(st.base, m, v)), aw = away(m, a[0]);
+    var a = key.split('|'), m = D.bases[st.base].members[+a[1]], v = D.bases[st.base].days[a[0]][m.id], ap = desk(v) ? '' : S.SH(S.shiftOf(st.base, m, v)), aw = away(m, a[0]);
     popup(m.name, '<p class="meta" style="font-size:14px">' + S.md(a[0]) + '　' + esc(st.base) + (ap === 'AM' || ap === 'PM' ? '　' + ap : '') + '</p><div class="dtl">' + esc(S.label(st.base, m, v, a[0])) + '</div>' + (aw ? '<p class="meta" style="font-size:14px">この日は<b>' + esc(aw) + '拠点</b>の勤務です。</p>' : ''));
   }
   function namePop() {
