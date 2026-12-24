@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224a"></script><script src="core.js?v=16"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=17"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -115,6 +115,8 @@
 .extc{align-items:center;margin-bottom:8px;border-top:1px dashed #c3c9d4;padding-top:8px}.extl{font-size:13px;font-weight:900;color:#5f6878}.extl small{font-size:11px;font-weight:700}
 .chip.out{background:#e1e4e9;border-color:#c3c8d1;color:#6b7280}.chip.out small{font-size:11px;font-weight:700;margin-left:5px}.chip.out.on{background:#5f6878;border-color:#5f6878;color:#fff}
 .cw2 th.outh{background:#d3d6dc!important;color:#5f6878!important}
+.g td.lo,.g td.e.lo{background:#e3f3df!important}.g td.lor{cursor:default;color:#3f7a35;font-size:13px;letter-spacing:.3em}.cw2 td.cc.lor{background:#e3f3df;color:#3f7a35;font-weight:800;text-align:left;padding-left:14px;letter-spacing:.2em}
+.lo1{display:inline-block;background:#e3f3df;color:#2f6b26;font-weight:900;font-size:15px;border-radius:6px;padding:2px 10px}.legend .lol{background:#e3f3df;color:#2f6b26}
 .legend .awl{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px);color:#5f6878}
 /* AM・PM を1段で並べるとき */
 .g th.gp{font-size:14px;padding:3px 0}.g thead th.gp-AM{background:#ffe0a8;color:#7a4200}.g thead th.gp-PM{background:#3b4a8f;color:#fff}.g thead th.gp-X{background:#e3e6ec;color:#444;font-size:11px;white-space:nowrap;overflow:hidden}
@@ -163,10 +165,11 @@
     return '<div class="tk">点呼　<b>始業</b> ' + esc(t.start || '―') + '　<b>中間</b> ' + esc(t.mid || '―') + '</div>';
   }
   function dayPanel(iso, title) {
-    var L = dayList(iso);
+    var L = dayList(iso), lo = S.longOff(iso);
+    if (lo && !L['1直'].length && !L['2直'].length && !L['その他'].length) return '<div class="tday"><b>' + esc(title) + '</b><span class="meta">' + esc(st.base) + '拠点</span></div>' + LO;
     var shifts = [['1直', '朝 5:00〜15:00'], ['2直', '夜 15:00〜25:00']];
     if (L['その他'].length) shifts.push(['その他', '']);
-    return '<div class="tday"><b>' + esc(title) + '</b><span class="meta">' + esc(st.base) + '拠点</span></div><div class="shw">' + shifts.map(function (s) {
+    return '<div class="tday"><b>' + esc(title) + '</b><span class="meta">' + esc(st.base) + '拠点</span>' + (lo ? LO : '') + '</div><div class="shw">' + shifts.map(function (s) {
       var list = L[s[0]];
       return '<div class="sh"><h3>' + S.SH(s[0]) + '<small>' + s[1] + (list.length ? '　' + list.length + '人' : '') + '</small></h3>' + (s[0] === 'その他' ? '' : tenkoHtml(iso, s[0])) +
         (list.length ? '<ul class="pl">' + list.map(function (x) { return '<li class="' + (real(x.m.name) === st.name ? 'me' : '') + '"><span>' + esc(x.m.name) + (S.role(x.m, iso) ? ' <span class="meta">' + esc(S.role(x.m, iso)) + '</span>' : '') + '</span>' + tagOf(x) + '</li>'; }).join('') + '</ul>' : '<p class="none">' + '勤務者なし' + '</p>') + '</div>';
@@ -196,12 +199,14 @@
       var B = D.bases[b]; if (!B) return; var row = B.days[iso] || {};
       B.members.forEach(function (m) {
         if (real(m.name) !== st.name) return;
-        if (Object.keys(row).some(function (k) { return row[k]; })) known = true;
+        if ((!m.until || iso <= m.until) && (!m.since || iso >= m.since) && Object.keys(row).some(function (k) { return row[k]; })) known = true;
         var v = row[m.id]; if (v === undefined || v === '') return;
         raw.push({ b: b, m: m, v: String(v), sh: S.shiftOf(b, m, v), car: S.carOf(b, m, v, iso), kind: S.kind(v), pt: pointTo(v), off: S.isOff(v) });
       });
     });
     raw.forEach(function (x) {
+      /* 1月からは、行き先の拠点に号車の割り当てがなければ休み */
+      if (x.pt && x.pt !== x.b && iso >= '2027-01-01' && !raw.some(function (y) { return !y.pt && y.b === x.pt; })) return;
       if (x.pt) { if (raw.some(function (y) { return y !== x && !y.pt && y.b === x.pt; })) return; x.b = x.pt; }
       var same = out.filter(function (y) { return y.sh === x.sh && (x.car ? y.car === x.car : (!y.car && y.v === x.v)); })[0];
       if (same) { if (same.bs.indexOf(x.b) < 0) same.bs.push(x.b); if (x.v.length > same.v.length) same.v = x.v; return; }
@@ -230,7 +235,8 @@
     return '<div class="me1"><span class="ap1' + (ap === 'PM' ? ' pm' : ap === 'AM' ? '' : ' no') + '">' + esc(ap) + '</span><span class="bs">' + esc(x.bs.join(x.mv ? '→' : '・')) + '</span><span class="cr1 k-' + esc(x.kind) + '">' + esc(main) + '</span>' +
       (rest ? '<span class="dt1">' + esc(rest) + '</span>' : '') + (t && (t.start || t.mid) ? '<span class="tk1">点呼　始業 ' + esc(t.start || '―') + '／中間 ' + esc(t.mid || '―') + '</span>' : '') + '</div>';
   }
-  function mineBody(iso) { var r = mineOn(iso); return r.list.length ? r.list.map(function (x) { return mineItem(x, iso); }).join('') : r.known ? '休み' : '<span class="none">予定未登録</span>'; }
+  var LO = '<span class="lo1">長期休暇</span>';
+  function mineBody(iso) { var r = mineOn(iso); if (S.longOff(iso) && !r.list.some(function (x) { return !x.off; })) return LO; return r.list.length ? r.list.map(function (x) { return mineItem(x, iso); }).join('') : r.known ? '休み' : '<span class="none">予定未登録</span>'; }
   function mineHtml() {
     var wk = st.range === 'week', ds = wk ? weekDays() : monthDays();
     return '<section class="card"><h2>' + esc(st.name) + ' さんの予定</h2><div class="now1"><span class="l">本日 ' + S.md(TODAY) + '</span><div class="mb">' + mineBody(TODAY) + '</div></div>' +
@@ -253,6 +259,8 @@
     if (k === '事務') return { t: /机上/.test(v) ? '机上' : '事務', w: 1 };
     return { t: String(v).replace(/\s/g, '').slice(0, 2), w: 1 };
   }
+  /* 全員が長期休暇の日は1行にまとめる */
+  function loRow(iso, n) { var d = S.parse(iso); return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td><td class="lo lor" colspan="' + n + '">長期休暇</td></tr>'; }
   /* 異動者（期間中にほかの拠点にいる日がある人）は右端に寄せる */
   function moversLast(list, ds) { var a = [], b = []; list.forEach(function (m) { (ds.some(function (d) { return away(m, d); }) ? b : a).push(m); }); return a.concat(b); }
   /* 北海道：AM／PM が日によって変わるので1つの表にまとめ、マスに AM・PM を出す。号車ごとに見出しの色を分ける */
@@ -264,7 +272,7 @@
       var c = S.carsIn(m, a, z), k = JSON.stringify(c); if (!by[k]) { by[k] = { c: c, list: [] }; gs.push(by[k]); } by[k].list.push(m);
     });
     gs.sort(function (x, y) { return (x.c[0].car || '999').localeCompare(y.c[0].car || '999'); });
-    var note = '<p class="meta">AM＝朝 5:00〜15:00、PM＝夜 15:00〜25:00。号車は表の上に出ています（小さい数字がある日は、その号車です）。「管理」は拠点管理の日です。マスを押すと詳しい内容が出ます。</p><div class="legend">' + ['AM', 'PM', '事務', '移動', '研修等', '休み'].map(function (k) { return '<span class="k-' + k + '">' + k + '</span>'; }).join('') + '</div>';
+    var note = '<p class="meta">AM＝朝 5:00〜15:00、PM＝夜 15:00〜25:00。号車は表の上に出ています（小さい数字がある日は、その号車です）。「管理」は拠点管理の日です。マスを押すと詳しい内容が出ます。</p><div class="legend">' + ['AM', 'PM', '事務', '移動', '研修等', '休み'].map(function (k) { return '<span class="k-' + k + '">' + k + '</span>'; }).join('') + '<span class="lol">長期休暇</span></div>';
     if (!gs.length) return navHtml(week) + '<p class="none">この期間の予定はまだ登録されていません。</p>';
     var no = function (g) { return S.carNo(B.members, g.c[0].car); };
     gs.forEach(function (g) { g.list = moversLast(g.list, ds); });
@@ -275,8 +283,10 @@
     }).join('') + '</tr><tr><th class="dc"></th>' + each(function (m, c, gi) { return '<th class="vn ct' + gi + c + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
       ds.map(function (iso) {
         var d = S.parse(iso);
+        var lo = S.longOff(iso) ? ' lo' : '';
+        if (lo && !gs.some(function (g) { return g.list.some(function (m) { return val(iso, m); }); })) return loRow(iso, gs.reduce(function (a, g) { return a + g.list.length; }, 0));
         return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + each(function (m, c, gi, g) {
-          var v = val(iso, m), aw = away(m, iso) ? ' aw' : ''; if (!v) return '<td class="e ct' + gi + c + aw + '"></td>';
+          var v = val(iso, m), aw = away(m, iso) ? ' aw' : ''; if (!v) return '<td class="e ct' + gi + c + (lo || aw) + '"></td>';
           var k = S.kind(v), ap = /^(朝|夜)/.test(v) || k === '走行' || k === '同乗' ? S.SH(S.shiftOf(st.base, m, v)).replace('―', '') : '', x, car = S.carOf(st.base, m, v, iso);
           if (ap && (k === '走行' || k === '同乗')) x = { t: ap, s: k === '同乗' ? '同乗' : v === '〇' ? '管理' : car && car !== g.c[0].car ? car : '' };
           else { x = short(m, v); x.w = 1; if (ap) x.s = ap; }
@@ -305,9 +315,11 @@
         '<tr><th class="dc"></th>' + each(function (m, k, c) { return '<th class="vn' + c + me(m) + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
         ds.map(function (iso) {
           var d = S.parse(iso);
+          var lo = S.longOff(iso) ? ' lo' : '';
+          if (lo && !ks.some(function (k) { return tbl[k].some(function (m) { return val(iso, m); }); })) return loRow(iso, ks.reduce(function (a, k) { return a + tbl[k].length; }, 0));
           return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + each(function (m, k, c) {
             var v = val(iso, m), s = v && inT(m, v), aw = away(m, iso) ? ' aw' : '';
-            if (!v || s !== k) return '<td class="e' + c + me(m) + aw + '"></td>';
+            if (!v || s !== k) return '<td class="e' + c + me(m) + (lo || aw) + '"></td>';
             var x = short(m, v);
             return '<td class="k-' + esc(S.kind(v)) + (x.w ? ' t' : '') + (x.t.length > 2 && x.w ? ' t3' : '') + c + me(m) + aw + '" data-c="' + iso + '|' + B.members.indexOf(m) + '">' + esc(x.t) + (x.s ? '<small class="s">' + esc(x.s) + '</small>' : '') + '</td>';
           }) + '</tr>';
@@ -321,7 +333,7 @@
     return navHtml(week) + '<div class="seg" style="margin-top:0">' + [['1直', 'AM'], ['2直', 'PM'], ['both', 'AM・PM両方']].map(function (a) { return '<button class="chip' + (sh === a[0] ? ' on' : '') + '" data-sh="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       (none ? '<p class="none">この期間の予定はまだ登録されていません。</p>' : '') + '<div class="gx">' + body + '</div>' +
       '<p class="meta">数字は号車です（「勤務」は号車がまだ決まっていない日）。マスを押すと詳しい内容が出ます。期間中に予定のない人は表示していません。</p>' +
-      '<div class="legend">' + ['走行', '同乗', '事務', '移動', '研修等', 'その他', '休み'].map(function (k) { return '<span class="k-' + k + '">' + k + '</span>'; }).join('') + '<span class="awl">ほかの拠点の期間</span></div>';
+      '<div class="legend">' + ['走行', '同乗', '事務', '移動', '研修等', 'その他', '休み'].map(function (k) { return '<span class="k-' + k + '">' + k + '</span>'; }).join('') + '<span class="awl">ほかの拠点の期間</span><span class="lol">長期休暇</span></div>';
   }
   /* 1段に入らないとき：自分の直（わからなければ AM）を出す */
   function shNow() {
@@ -378,7 +390,8 @@
           (other.length ? '<div class="ot">' + other.map(function (x) { return '<span class="tag k-' + esc(x.kind) + '">' + esc(x.label) + '</span> ' + nm(x); }).join('<br>') + '</div>' : '') + '</div>';
       };
       var body = col('1直') + col('2直') + (L['その他'].length ? col('その他') : '');
-      body = '<div class="lgrid">' + body + '</div>';
+      if (S.longOff(iso)) body = L['1直'].length || L['2直'].length || L['その他'].length ? '<div style="margin-bottom:4px">' + LO + '</div><div class="lgrid">' + body + '</div>' : LO;
+      else body = '<div class="lgrid">' + body + '</div>';
       h += '<div class="ld' + (iso === TODAY ? ' tdy' : '') + '" id="ld-' + iso + '"><div class="ldd" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'var(--navy)') + '">' + d + '<small>' + S.WD[wd] + '</small></div><div class="ldb">' + body + '</div></div>';
     }
     return h;
@@ -406,7 +419,7 @@
           var nm = function (x) { return '<span class="' + (real(x.m.name) === st.name ? 'me' : '') + '">' + esc(x.m.name) + '</span>'; };
           return '<td class="cc">' + dv.map(nm).join('<br>') + (rd.length ? '<span class="rd">同乗 ' + rd.map(nm).join('・') + '</span>' : '') + '</td>';
         };
-        return '<tr' + (iso === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(iso) + '</td>' + show.map(function (c) { var o = CARAT(c, st.base, iso); return o ? '<td class="cc noc" colspan="2">' + (o === '―' ? '' : esc(o)) + '</td>' : cell(c, '1直') + cell(c, '2直'); }).join('') + '</tr>';
+        return '<tr' + (iso === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(iso) + '</td>' + (S.longOff(iso) && !['1直', '2直'].some(function (k) { return L[k].some(function (x) { return show.indexOf(x.car) >= 0; }); }) ? '<td class="cc lor" colspan="' + show.length * 2 + '">長期休暇</td>' : show.map(function (c) { var o = CARAT(c, st.base, iso); return o ? '<td class="cc noc" colspan="2">' + (o === '―' ? '' : esc(o)) + '</td>' : cell(c, '1直') + cell(c, '2直'); }).join('')) + '</tr>';
       }).join('') + '</table></div><p class="meta">空欄はその直に割り当てなし（走行しない）です。グレーは車両がこの拠点にない期間で、文字は車両のある場所です。</p>';
     return h;
   }

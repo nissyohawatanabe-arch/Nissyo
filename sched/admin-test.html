@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224a"></script><script src="core.js?v=16"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=17"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -106,6 +106,7 @@
 .mvf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;align-items:end}
 .mvf label{font-size:12px;color:var(--sub);font-weight:700}
 .mvf input,.mvf select{display:block;width:100%;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;margin-top:2px}
+.grid .c.lo{background:#e3f3df}.lot{display:block;font-size:10px;color:#2f6b26;font-weight:800}
 .grid .c.aw{background:repeating-linear-gradient(135deg,#d3d6dc 0 6px,#dfe1e6 6px 12px);color:#7d8492;font-weight:600}
 .pastrow td{color:#9aa1ad}
 .pb.undo{background:#fff;color:var(--navy);border-color:var(--navy)}.pb.undo:disabled{opacity:.35;cursor:default}
@@ -235,10 +236,10 @@
     var H = S.homes(D);
     days.forEach(function (d) {
       var wd = S.parse(d).getDay();
-      h += '<tr' + (d === TODAY ? ' class="tdy"' : '') + '><th class="dt ' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + '" data-col="' + d + '">' + S.md(d) + '</th>' + gs.map(function (g) {
+      h += '<tr' + (d === TODAY ? ' class="tdy"' : '') + '><th class="dt ' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + '" data-col="' + d + '">' + S.md(d) + (S.longOff(d) ? '<small class="lot">長期休暇</small>' : '') + '</th>' + gs.map(function (g) {
         var x = g.list.map(function (m) {
           var v = get(m.id, d), k = v ? S.kind(v) : '', key = m.id + '|' + d, aw = S.away(H, D, st.base, m.name, d);
-          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button' + (aw ? ' title="この日は' + esc(aw) + '拠点"' : '') + ' class="c' + (aw ? ' aw' : '') + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
+          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button' + (aw ? ' title="この日は' + esc(aw) + '拠点"' : '') + ' class="c' + (!v && S.longOff(d) ? ' lo' : aw ? ' aw' : '') + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
         }).join('');
         if (!g.list.length) x = '<td></td>';
         if (cov(g)) {

@@ -60,6 +60,9 @@
         if (ex) B.members.splice(B.members.indexOf(m), 1); else { m.name = full; m.id = nid; }
       });
     });
+    /* 藪本さんの12/31は、Excelのメモ（12/12の健康診断）が入ったものなので消す（12/24確認） */
+    var kn = ((o.bases || {})['神奈川'] || {}).days || {}, k31 = kn['2026-12-31'] || {};
+    Object.keys(k31).forEach(function (id) { if (/^[藪籔]本純平/.test(id) && k31[id] === '12/12 健康診断') delete k31[id]; });
     mergeAdd(o, sd.add);
     return o;
   }
@@ -188,6 +191,9 @@
     ['1直', '2直', 'その他'].forEach(function (k) { out[k].sort(function (a, b) { return (a.car || '999').localeCompare(b.car || '999') || (a.kind === '同乗') - (b.kind === '同乗'); }); });
     return out;
   };
+  /* 長期休暇（全拠点）。期間中でも「移動」などの予定が入っている人は、その予定を優先して出す */
+  S.LONG_OFF = [{ from: '2026-12-27', to: '2027-01-04' }];
+  S.longOff = function (d) { return S.LONG_OFF.some(function (x) { return d >= x.from && d <= x.to; }); };
   /* 予定が「愛知」「静岡勤務？」のように拠点名だけのとき、その拠点を返す */
   S.pointTo = function (v) { var t = String(v || '').replace(/勤務|[？?\s]/g, ''); return S.ORDER.indexOf(t) >= 0 ? t : ''; };
   /* 2拠点以上に名前がある人が、その日どの拠点にいるかを返す関数を作る。戻り値：{b:拠点} または 移動日 {from,to}、わからなければ null
