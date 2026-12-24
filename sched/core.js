@@ -129,7 +129,7 @@
       S.ORDER.forEach(function (b) {
         if (baseSig(prev, b) === baseSig(d, b)) return;
         var items = S.diffBase(prev, d, b);
-        var vis = items.filter(function (x) { return !x.hid; });
+        var vis = items.filter(function (x) { return !x.hid && !(x.d && S.closed(x.d)); });
         if (vis.length) upd[b] = now; /* 非表示の人だけの変更なら、ドライバー側の最終更新は変えない */
         log[b] = [{ at: now, items: items.slice(0, 300), more: Math.max(0, items.length - 300) }].concat(log[b] || []).filter(function (e) { return new Date(e.at).getTime() > lim; }).slice(0, 20);
       });
@@ -214,6 +214,18 @@
     });
     ['1直', '2直', 'その他'].forEach(function (k) { out[k].sort(function (a, b) { return (a.car || '999').localeCompare(b.car || '999') || (a.kind === '同乗') - (b.kind === '同乗'); }); });
     return out;
+  };
+  /* ドライバー画面に出す最後の日。これより後の予定は、管理者画面にだけ出す（1月分は展開前のため 12/24 から停止中） */
+  S.OPEN_TO = '2026-12-31';
+  S.closed = function (d) { return !!(S.OPEN_TO && d > S.OPEN_TO); };
+  /* ドライバー用：公開前の予定・点呼・更新内容・公開後に加わる人を取り除く */
+  S.onlyOpen = function (D) {
+    if (!S.OPEN_TO) return D;
+    S.ORDER.forEach(function (b) { var B = D.bases[b]; Object.keys(B.days).forEach(function (d) { if (S.closed(d)) delete B.days[d]; }); B.members = B.members.filter(function (m) { return !(m.since && S.closed(m.since)); }); });
+    Object.keys(D.tenko || {}).forEach(function (d) { if (S.closed(d)) delete D.tenko[d]; });
+    Object.keys(D.changeLog || {}).forEach(function (b) { D.changeLog[b].forEach(function (e) { e.items = e.items.filter(function (x) { return !(x.d && S.closed(x.d)); }); }); });
+    Object.keys(D.updP || {}).forEach(function (b) { Object.keys(D.updP[b]).forEach(function (n) { Object.keys(D.updP[b][n]).forEach(function (d) { if (S.closed(d)) delete D.updP[b][n][d]; }); }); });
+    return D;
   };
   /* 長期休暇（全拠点）。期間中でも「移動」などの予定が入っている人は、その予定を優先して出す */
   S.LONG_OFF = [{ from: '2026-12-27', to: '2027-01-04' }];

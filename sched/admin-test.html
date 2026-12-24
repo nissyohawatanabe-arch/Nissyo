@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=24"></script><script src="view.js?v=2"></script><script src="xl.js?v=1"></script>
+<script src="data.js?v=20261224c"></script><script src="core.js?v=25"></script><script src="view.js?v=2"></script><script src="xl.js?v=1"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=1">
 <style>
@@ -226,7 +226,7 @@
   }
   function listView() {
     var v = st.view;
-    return '<section class="card"><div class="bar"><h2 style="margin:0">' + esc(st.base) + '拠点のスケジュール</h2><span class="sp"></span>' + undoBtn() + '</div><div class="seg">' + [['month', '月の一覧'], ['long', '1日ずつ'], ['car', '号車ごと']].map(function (x) { return '<button class="chip' + (v === x[0] ? ' on' : '') + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    return (S.closed(monthDays(st.ym)[0]) ? '<div class="warn" style="margin:0 0 10px">この月の予定は、ドライバー画面にはまだ出していません（「保存してドライバーに反映」を押しても出ません）。</div>' : '') + '<section class="card"><div class="bar"><h2 style="margin:0">' + esc(st.base) + '拠点のスケジュール</h2><span class="sp"></span>' + undoBtn() + '</div><div class="seg">' + [['month', '月の一覧'], ['long', '1日ずつ'], ['car', '号車ごと']].map(function (x) { return '<button class="chip' + (v === x[0] ? ' on' : '') + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       (v === 'month' ? '<p class="meta">変更したいマスを押すと、その場で編集できます（空いているマスも押せます）。名前を押すと、その人の更新内容が出ます。</p>' + dupWarn(dupMap(monthDays(st.ym))) : '<p class="meta">この表示は確認用です。変更は「月の一覧」で行います。</p>') +
       (v === 'long' ? V.longHtml() : v === 'car' ? V.carHtml() : V.gridHtml(false)) + '</section>';
   }

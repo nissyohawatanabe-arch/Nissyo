@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=24"></script><script src="view.js?v=2"></script>
+<script src="data.js?v=20261224c"></script><script src="core.js?v=25"></script><script src="view.js?v=2"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -56,7 +56,7 @@
 <div class="wrap" id="app"></div>
 <script>
 (function () {
-  var S = SCHED, D = S.loadPub(), esc = S.esc; /* 管理者が「保存してドライバーに反映」した内容だけを表示 */
+  var S = SCHED, D = S.onlyOpen(S.loadPub()), esc = S.esc; /* 管理者が「保存してドライバーに反映」した内容だけを表示 */
   /* 車両のある場所は、離籍・非表示の人の走行も含めて先に判定しておく */
   var CARAT = S.carPlaces(D), UPM = S.updMap(D);
   /* 管理者画面で「非表示」にしたドライバーと離籍の人は、ドライバー画面には一切出さない */
@@ -125,7 +125,7 @@
   function mineHtml() {
     var wk = st.range === 'week', ds = wk ? weekDays() : monthDays();
     return '<section class="card"><h2>' + esc(st.name) + ' さんの予定' + myUpd(ds) + '</h2><div class="now1"><span class="l">本日 ' + S.md(TODAY) + '</span><div class="mb">' + mineBody(TODAY) + '</div></div>' +
-      '<div class="seg"><button class="chip' + (wk ? '' : ' on') + '" data-r="month">月</button><button class="chip' + (wk ? ' on' : '') + '" data-r="week">週</button></div>' + navHtml(wk) +
+      '<div class="seg"><button class="chip' + (wk ? '' : ' on') + '" data-r="month">月</button><button class="chip' + (wk ? ' on' : '') + '" data-r="week">週</button></div>' + navHtml(wk) + (S.closed(ds[0]) ? '<p class="meta" style="font-size:14px">この期間の予定は、まだ公開していません。</p>' : '') +
       ds.map(function (iso) {
         var r = mineOn(iso), d = S.parse(iso);
         return '<div class="mr' + wdCls(iso) + (iso === TODAY ? ' now' : '') + (r.list.some(function (x) { return !x.off; }) ? '' : ' off') + '"><div class="md">' + (wk ? (d.getMonth() + 1) + '/' : '') + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></div><div class="mb">' + mineBody(iso) + '</div>' + myUpd([iso], 1) + '</div>';
