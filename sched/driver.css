@@ -43,4 +43,8 @@
 .dt1{font-size:12px;color:var(--sub);font-weight:700}.tk1{font-size:12px;color:#7a4d16;flex-basis:100%}
 .nsr{width:100%;margin:4px 0 8px}
 .pop h4{margin:10px 0 4px;font-size:13px;color:var(--sub)}
-.hero a.home{display:inline-block;background:#fff;color:var(--navy);font-weight:900;font-size:14px;border-radius:10px;padding:6px 12px;text-decoration:none;margin-bottom:8px}
+/* 上の帯：ポータルへ戻る・再読み込み（ほかの画面と同じ形） */
+.hero .acts{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.hero .acts a.home{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px 0 12px;border-radius:12px;background:#fff;color:var(--navy);font-weight:900;font-size:16px;text-decoration:none}
+.hero .acts a.home b{font-size:24px;line-height:1;color:#b48044}
+.hero .acts .rl{font:inherit;font-size:14px;font-weight:900;min-height:40px;padding:0 12px;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
