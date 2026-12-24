@@ -10,7 +10,36 @@
      管理者が「保存してドライバーに反映」を押したときだけ PUB を更新する。 */
   var PUB = KEY + '_pub';
   function seedCopy() { return JSON.parse(JSON.stringify(window.SCHED_SEED)); }
-  var ALIAS = { '松田': '松田靖之', '米田さん': '米田健康' };
+  var ALIAS = { '松田': '松田靖之', '米田さん': '米田健康', '宮下圭祐': '宮下佳祐', '籔本純平': '藪本純平' }; /* 正しい表記は在籍者リスト（12/23）による */
+  S.fullName = function (n) { return ALIAS[n] || n; };
+  /* 追加の月（SCHED_SEED.add）を取り込む。from 以降の予定だけ入れ替え、それより前の予定・端末での入力は残す。
+     メンバーは since（いつから）・until（いつまで）で月ごとに出し分け、役割・北海道の号車は日付つきで記録する */
+  function mergeAdd(o, ad) {
+    if (!ad || o.addVer === ad.ver) return;
+    var last = S.add(ad.from, -1);
+    Object.keys(ad.bases).forEach(function (b) {
+      var B = o.bases[b], A = ad.bases[b], by = {}, inA = {}, seq = [];
+      Object.keys(B.days).forEach(function (d) { if (d >= ad.from) delete B.days[d]; });
+      Object.keys(A.days).forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(A.days[d])); });
+      B.members.forEach(function (m) { by[m.id] = m; });
+      A.members.forEach(function (a) {
+        var m = by[a.id]; inA[a.id] = 1;
+        if (!m) { m = JSON.parse(JSON.stringify(a)); m.since = ad.from; }
+        else {
+          delete m.until;
+          m.roles = (m.roles || []).filter(function (x) { return x.d < ad.from; }); if (S.role(m, last) !== a.role) m.roles.push({ d: ad.from, role: a.role }); if (!m.roles.length) delete m.roles;
+          m.carLog = (m.carLog || []).filter(function (x) { return x.d < ad.from; }); if (S.mcar(m, last) !== (a.car || '')) m.carLog.push({ d: ad.from, car: a.car }); if (!m.carLog.length) delete m.carLog;
+        }
+        seq.push(m);
+      });
+      B.members.forEach(function (m) { if (!inA[m.id]) { if (!m.until) m.until = last; seq.push(m); } });
+      B.members = seq;
+    });
+    o.addVer = ad.ver;
+  }
+  S.role = function (m, d) { var r = m.role || ''; (m.roles || []).forEach(function (x) { if (!d || x.d <= d) r = x.role; }); return r; };
+  /* その期間のメンバーか（期間中に予定が入っていれば出す） */
+  S.active = function (B, m, a, z) { if (!((m.until && m.until < a) || (m.since && m.since > z))) return true; return Object.keys(B.days).some(function (d) { return d >= a && d <= z && B.days[d][m.id]; }); };
   function fix(o, key) {
     var sd = window.SCHED_SEED || {};
     /* 点呼先を取り込み直したとき（tenkoVer が変わったとき）は、その日以降の点呼だけ新しいデータに差し替える（ほかの入力は残す） */
@@ -31,6 +60,7 @@
         if (ex) B.members.splice(B.members.indexOf(m), 1); else { m.name = full; m.id = nid; }
       });
     });
+    mergeAdd(o, sd.add);
     return o;
   }
   function loadKey(key) {
@@ -49,7 +79,7 @@
     Object.keys(o.tenko || {}).forEach(function (d) { if (o.tenko[d][b]) tk[d] = o.tenko[d][b]; });
     return JSON.stringify([bb.members || [], bb.days || {}, tk]);
   }
-  S.baseUpd = function (o) { var u = (o && o.baseUpd) || {}, def = (window.SCHED_SEED || {}).baseUpdDefault || ''; var r = {}; S.ORDER.forEach(function (b) { r[b] = u[b] || def; }); return r; };
+  S.baseUpd = function (o) { var u = (o && o.baseUpd) || {}, def = (window.SCHED_SEED || {}).baseUpdDefault || ''; var r = {}; S.ORDER.forEach(function (b) { r[b] = (u[b] || '') > def ? u[b] : def; }); return r; };
   S.changedBases = function (d) { var p = S.loadPub(); return S.ORDER.filter(function (b) { return baseSig(p, b) !== baseSig(d, b); }); };
   /* 拠点ごとの変更点（ドライバーに見せる更新内容）。非表示の人に関する変更は hid を付けて、ドライバー側では出さない */
   S.diffBase = function (p, n, b) {
@@ -65,8 +95,8 @@
       var o = pm[k], m = nm[k]; if (!o || !(m.carLog || o.carLog)) return;
       (m.carLog || []).concat(o.carLog || []).forEach(function (x) {
         var a = S.mcar(o, x.d), z = S.mcar(m, x.d); if (a === z) return;
-        var q = x.d + a + z; if (cs[q]) { if (!m.hidden) cs[q].hid = false; return; }
-        items.push(cs[q] = { t: 'car', d: x.d, from: a, to: z, hid: !!m.hidden });
+        var q = x.d + a + z; if (cs[q]) { if (!m.hidden) { cs[q].hid = false; cs[q].name += '、' + m.name; } return; }
+        items.push(cs[q] = { t: 'car', d: x.d, name: m.name, from: a, to: z, hid: !!m.hidden });
       });
     });
     var ds = {}; Object.keys(pb.days || {}).concat(Object.keys(nb.days || {})).forEach(function (d) { ds[d] = 1; });
@@ -103,7 +133,7 @@
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.baseUpd; delete x.changeLog; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -120,7 +150,8 @@
     if (/研修|トレ|教育|OJT|健康診断|入社|説明/.test(v)) return '研修等';
     if (/移動/.test(v)) return '移動';
     if (/机上|事務/.test(v)) return '事務';
-    if (/\d{3}/.test(v) || /^(朝|夜)/.test(v) || v === '〇') return '走行';
+    if (/\d{3}/.test(v) || /^(朝|夜)/.test(v) || v === '〇' || v === '走行') return '走行';
+    if (/→/.test(v)) return '移動';
     return 'その他';
   };
   /* 北海道は「朝／夜」で直が決まる（号車はメンバーの所属号車） */
@@ -133,7 +164,7 @@
   /* 期間中の号車の並び：[{car, from}]（from は期間の途中で変わった日。最初の号車は空） */
   S.carsIn = function (m, a, z) { var o = [{ car: S.mcar(m, a), from: '' }]; (m.carLog || []).forEach(function (x) { if (x.d > a && x.d <= z && x.car !== o[o.length - 1].car) o.push({ car: x.car, from: x.d }); }); return o; };
   /* 北海道の号車の色番号（管理者・ドライバーで同じ色になるよう、号車の順で決める） */
-  S.carNo = function (members, car) { var o = []; members.forEach(function (m) { if (m.car && o.indexOf(m.car) < 0) o.push(m.car); }); return Math.max(0, o.sort().indexOf(car)) % 6; };
+  S.carNo = function (members, car) { var o = []; members.forEach(function (m) { [m.car].concat((m.carLog || []).map(function (x) { return x.car; })).forEach(function (c) { if (c && o.indexOf(c) < 0) o.push(c); }); }); return Math.max(0, o.sort().indexOf(car)) % 6; };
   S.carOf = function (base, m, v, d) {
     var x = String(v || '').match(/\d{3}/);
     if (x) return x[0];

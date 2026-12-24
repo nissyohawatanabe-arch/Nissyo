@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261221d"></script><script src="core.js?v=10"></script>
+<script src="data.js?v=20261224a"></script><script src="core.js?v=11"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -162,17 +162,20 @@
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') && (st.tab === 'input' || st.tab === 'car')) { e.preventDefault(); undo(); } });
   function monthDays(ym) { var p = ym.split('-').map(Number), n = new Date(p[0], p[1], 0).getDate(), a = []; for (var d = 1; d <= n; d++) a.push(S.iso(new Date(p[0], p[1] - 1, d))); return a; }
   function B() { return D.bases[st.base]; }
+  /* 表示中の月のメンバーだけ（月ごとに異動があるため） */
+  function M0() { return st.ym + '-01'; }
+  function mem(b) { var bb = D.bases[b || st.base], ds = monthDays(st.ym); return bb.members.filter(function (m) { return S.active(bb, m, ds[0], ds[ds.length - 1]); }); }
   function get(id, d) { return ((B().days[d] || {})[id]) || ''; }
   function set(id, d, v) { var x = B().days[d] = B().days[d] || {}; if (v) x[id] = v; else delete x[id]; }
   function carsOf(base) {
     var c = {}; var b = D.bases[base];
-    b.members.forEach(function (m) { if (m.car) c[m.car] = 1; (m.carLog || []).forEach(function (x) { c[x.car] = 1; }); });
+    b.members.forEach(function (m) { if (m.car) c[m.car] = 1; (m.carLog || []).forEach(function (x) { if (x.car) c[x.car] = 1; }); });
     Object.keys(b.days).forEach(function (d) { Object.keys(b.days[d]).forEach(function (k) { var x = String(b.days[d][k]).match(/\b(\d{3})\b/); if (x && /^[78]\d\d$/.test(x[1])) c[x[1]] = 1; }); });
     return Object.keys(c).sort();
   }
   function groups() {
     var g = [], by = {};
-    B().members.forEach(function (m) { var k = st.base === '北海道' ? (m.car ? m.car + '号車' : '拠点管理') : (m.shift || 'その他'); if (!by[k]) { by[k] = []; g.push(k); } by[k].push(m); });
+    mem().forEach(function (m) { var k = groupKeyOf(m); if (!by[k]) { by[k] = []; g.push(k); } by[k].push(m); });
     return g.map(function (k) { return { k: k, list: by[k] }; });
   }
   /* 同じ日・同じ直で同じ号車に2人（同乗を除く）＝重複 */
@@ -196,7 +199,7 @@
   function head() {
     return '<section class="card"><div class="bar"><div class="chips"' + (st.tab === 'car' ? ' style="display:none"' : '') + '>' + S.ORDER.map(function (b) { return '<button class="chip' + (b === st.base ? ' on' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div><span class="sp"></span>' +
       '<label class="meta">月 <input type="month" id="ym" value="' + st.ym + '" style="font:inherit;padding:4px 8px;border:2px solid var(--line);border-radius:8px"></label></div>' +
-      '<p class="meta">テスト版：入力した内容はこの端末のブラウザにだけ保存されます（「保存してドライバーに反映」を押すと、同じ端末のドライバー側テスト画面に反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/18更新分、点呼先は12/21以降を12/21に更新）。' +
+      '<p class="meta">テスト版：入力した内容はこの端末のブラウザにだけ保存されます（「保存してドライバーに反映」を押すと、同じ端末のドライバー側テスト画面に反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/18更新分、点呼先は12/21以降を12/21に更新）。1月分は「走行スケジュール 27.1.5~」（12/24時点）から取り込み済みです（点呼先は未登録）。' +
       ' <button class="btn sub small" id="rst">Excelの内容に戻す</button> <button class="btn sub small" id="exp">データを書き出す</button> <span class="saved">' + esc(st.saved) + '</span></p></section>';
   }
   /* ---------- スケジュール入力 ---------- */
@@ -217,13 +220,13 @@
     var EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     var EYEOFF = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2.6"/></svg>';
     h += '<div class="grid v"><table><thead><tr><th class="dt corner" rowspan="2">日付</th>' + gs.map(function (g) {
-      if (st.base === '北海道' && g.list.length && g.list[0].car) return '<th class="gh cg' + S.carNo(B().members, g.list[0].car) + '" data-gh="' + esc(g.k) + '" colspan="' + g.list.length + '">' + S.carsIn(g.list[0], days[0], days[days.length - 1]).map(function (x) { return x.from ? ' → ' + esc(x.car) + '号車<small>' + S.md(x.from) + '〜</small>' : esc(x.car) + '号車'; }).join('') + '<br><button class="pb" data-chg="' + esc(g.list[0].car) + '" style="margin-top:3px">号車を変更</button></th>';
+      if (st.base === '北海道' && g.list.length && S.mcar(g.list[0], M0())) return '<th class="gh cg' + S.carNo(B().members, S.mcar(g.list[0], M0())) + '" data-gh="' + esc(g.k) + '" colspan="' + g.list.length + '">' + S.carsIn(g.list[0], days[0], days[days.length - 1]).map(function (x) { return x.from ? ' → ' + esc(x.car) + '号車<small>' + S.md(x.from) + '〜</small>' : esc(x.car) + '号車'; }).join('') + '<br><button class="pb" data-chg="' + esc(S.mcar(g.list[0], M0())) + '" style="margin-top:3px">号車を変更</button></th>';
       return '<th class="gh" data-gh="' + esc(g.k) + '" colspan="' + (g.list.length + (cov(g) ? 1 : 0) || 1) + '">' + esc(S.SH(g.k)) + (st.base !== '北海道' && g.k !== 'その他' ? '<small>' + (g.k === '1直' ? '5:00〜15:00' : '15:00〜25:00') + '</small>' : '') + '</th>';
     }).join('') + '</tr><tr class="mh">' + gs.map(function (g) {
       var x = g.list.map(function (m) {
         return '<th class="mh' + (m.hidden ? ' hid' : '') + '" data-mid="' + esc(m.id) + '" data-g="' + esc(g.k) + '" data-row="' + esc(m.id) + '">' +
           '<div class="mhw"><span class="hdl" title="ドラッグで並べ替え・AM/PM（号車）の移動">⠿</span><span class="mbtn"><button class="eye" data-hide="' + esc(m.id) + '" title="' + (m.hidden ? 'ドライバー画面に表示する' : 'ドライバー画面で非表示にする') + '">' + (m.hidden ? EYEOFF : EYE) + '</button><button class="xdel" data-del="' + esc(m.id) + '" title="この拠点から削除">×</button></span></div>' +
-          '<div class="mnm">' + esc(m.name) + '</div><small>' + (m.hidden ? '<span class="hidtag">非表示中</span>' : '') + esc([m.role, m.note].filter(Boolean).join('・')) + '</small></th>';
+          '<div class="mnm">' + esc(m.name) + '</div><small>' + (m.hidden ? '<span class="hidtag">非表示中</span>' : '') + esc([S.role(m, days[days.length - 1]), m.note].filter(Boolean).join('・')) + '</small></th>';
       }).join('');
       if (!g.list.length) x = '<th class="mh empty" data-gh="' + esc(g.k) + '">（ここにドラッグ）</th>';
       return x + (cov(g) ? '<th class="covh">走る号車</th>' : '');
@@ -249,10 +252,10 @@
       return x + (cov(g) ? '<td class="cov"></td>' : '');
     }).join('') + '</tr></tfoot></table></div>';
     /* パターン入力 */
-    var mem = B().members;
+    var ml = mem();
     h += '<h2 style="margin-top:16px">入力パターン</h2><div class="pat">' +
       '<section class="card"><h3>① 期間でまとめて入力</h3><p class="meta">同じ人が同じ号車を続けて担当するときに。曜日を外すと、その曜日は入れません。</p>' +
-      '<label>名前<select id="p1m">' + mem.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? S.mcar(m, TODAY) : S.SH(m.shift)) + '）</option>'; }).join('') + '</select></label>' +
+      '<label>名前<select id="p1m">' + ml.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? S.mcar(m, M0()) : S.SH(m.shift)) + '）</option>'; }).join('') + '</select></label>' +
       '<div class="bar"><label style="flex:1">開始<input type="date" id="p1f" value="' + TODAY + '"></label><label style="flex:1">終了<input type="date" id="p1t" value="' + S.add(TODAY, 6) + '"></label></div>' +
       '<div class="wds">' + S.WD.map(function (w, i) { return '<label><input type="checkbox" class="p1w" value="' + i + '" checked>' + w + '</label>'; }).join('') + '</div>' +
       '<label>入れる内容<input type="text" id="p1v" placeholder="例：816／机上／夜"></label><div style="margin-top:8px"><button class="btn" id="p1go">入力する</button></div></section>' +
@@ -260,7 +263,7 @@
       '<label>コピー先の週（この日を含む週）<input type="date" id="p2d" value="' + S.add(TODAY, 7) + '"></label>' +
       '<label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px"><input type="checkbox" id="p2e" checked style="width:auto;display:inline">空いているマスだけに入れる（入力済みは残す）</label><div style="margin-top:8px"><button class="btn" id="p2go">コピーする</button></div></section>' +
       '<section class="card"><h3>③ 交代で入れる（例：2勤2休）</h3><p class="meta">勤務と休みを繰り返す人に。開始日から「勤務◯日→休み◯日」をくり返します。</p>' +
-      '<label>名前<select id="p3m">' + mem.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? S.mcar(m, TODAY) : S.SH(m.shift)) + '）</option>'; }).join('') + '</select></label>' +
+      '<label>名前<select id="p3m">' + ml.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '（' + esc(st.base === '北海道' ? S.mcar(m, M0()) : S.SH(m.shift)) + '）</option>'; }).join('') + '</select></label>' +
       '<div class="bar"><label style="flex:1">開始<input type="date" id="p3f" value="' + TODAY + '"></label><label style="flex:1">終了<input type="date" id="p3t" value="' + S.add(TODAY, 13) + '"></label></div>' +
       '<div class="bar"><label style="flex:1">勤務<input type="number" id="p3a" value="2" min="1" max="14" style="width:100%"></label><label style="flex:1">休み<input type="number" id="p3b" value="2" min="1" max="14" style="width:100%"></label></div>' +
       '<label>勤務の日に入れる内容<input type="text" id="p3v" placeholder="例：823"></label><div style="margin-top:8px"><button class="btn" id="p3go">入力する</button></div></section>' +
@@ -342,19 +345,29 @@
       var n = document.getElementById('amn').value.replace(/\s+/g, ''), s = document.getElementById('ams').value, r = document.getElementById('amr').value.trim();
       if (!n) return;
       var m = st.base === '北海道' ? { id: n, name: n, shift: '', role: r, car: s, note: '' } : { id: n + '|' + s, name: n, shift: s, role: r, car: '', note: '' };
-      if (B().members.some(function (x) { return x.id === m.id; })) { alert('同じ名前・同じAM/PMのメンバーがいます'); return; }
-      B().members.push(m); if (st.base === '北海道') copyLog(m, B().members); save(); drawKeep();
+      var old = B().members.filter(function (x) { return x.id === m.id; })[0];
+      if (old && mem().indexOf(old) < 0) { delete old.until; if (old.since && old.since > M0()) old.since = M0(); if (r) setRole(old, r); if (st.base === '北海道') joinTeam(old, s); save(); drawKeep(); return; }
+      if (old) { alert('同じ名前・同じAM/PMのメンバーがいます'); return; }
+      if (st.base === '北海道') { m.car = ''; joinTeam(m, s); } m.since = M0(); B().members.push(m); save(); drawKeep();
     };
   }
   /* ---------- ドラッグで並べ替え（⠿） ---------- */
-  /* 北海道：移した先の班と同じ号車変更の記録にそろえる */
-  function copyLog(m, list) { delete m.carLog; var x = m.car && list.filter(function (y) { return y !== m && y.car === m.car && y.carLog; })[0]; if (x) m.carLog = JSON.parse(JSON.stringify(x.carLog)); }
-  function hkCars() { var o = [], s = {}; B().members.forEach(function (m) { if (m.car && !s[m.car]) { s[m.car] = 1; o.push([m.car, S.mcar(m, TODAY)]); } }); carsOf('北海道').forEach(function (c) { if (!s[c] && !o.some(function (x) { return x[1] === c; })) o.push([c, c]); }); return o; }
+  /* 北海道：表示中の月の1日から car の班に入れる（前の月は変えない）。班の号車変更の記録も合わせる */
+  function joinTeam(m, car) {
+    var a = M0(), y = mem().filter(function (x) { return x !== m && S.mcar(x, a) === car; })[0];
+    setLog(m, (m.carLog || []).filter(function (x) { return x.d < a; }).concat([{ d: a, car: car }], y ? (y.carLog || []).filter(function (x) { return x.d > a; }) : []));
+  }
+  function setRole(m, r) { var a = M0(); m.roles = (m.roles || []).filter(function (x) { return x.d < a; }).concat([{ d: a, role: r }]); }
+  function hkCars() { var o = []; mem().forEach(function (m) { var c = S.mcar(m, M0()); if (c && o.indexOf(c) < 0) o.push(c); }); carsOf('北海道').forEach(function (c) { if (o.indexOf(c) < 0) o.push(c); }); return o.map(function (c) { return [c, c]; }); }
   /* 北海道：班の号車を日付を決めて変更する（過去の日はもとの号車のまま） */
+  /* 班の全員に共通する変更だけを「班の変更」とみなす（1月からの個人の割り当て替えなどは残す） */
+  function teamOf(key) { return mem().filter(function (m) { return S.mcar(m, M0()) === key; }); }
+  function teamLog(team) { return ((team[0] || {}).carLog || []).filter(function (x) { return x.d > M0() && team.every(function (m) { return (m.carLog || []).some(function (y) { return y.d === x.d && y.car === x.car; }); }); }); }
   function setTeamCar(key, f, t, car) {
-    B().members.forEach(function (m) {
-      if (m.car !== key) return;
-      var back = t ? S.mcar(m, S.add(t, 1)) : '', log = (m.carLog || []).filter(function (x) { return x.d < f || (t && x.d > t); });
+    var common = teamLog(teamOf(key)).map(function (x) { return x.d; });
+    mem().forEach(function (m) {
+      if (S.mcar(m, M0()) !== key) return;
+      var back = t ? S.mcar(m, S.add(t, 1)) : '', log = (m.carLog || []).filter(function (x) { return x.d < f || (t && x.d > t) || (x.d > f && common.indexOf(x.d) < 0); });
       log.push({ d: f, car: car }); if (t && !log.some(function (x) { return x.d === S.add(t, 1); })) log.push({ d: S.add(t, 1), car: back });
       setLog(m, log);
     });
@@ -364,12 +377,12 @@
     if (log.length) m.carLog = log; else delete m.carLog;
   }
   function teamPop(key) {
-    var team = B().members.filter(function (m) { return m.car === key; }), m0 = team[0], w = document.createElement('div'); if (!m0) return;
-    var log = m0.carLog || [], prev = key;
+    var team = teamOf(key), m0 = team[0], w = document.createElement('div'); if (!m0) return;
+    var log = teamLog(team), prev = key, d0 = TODAY > M0() ? TODAY : M0();
     w.className = 'popbg'; w.id = 'teampop';
-    w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(S.mcar(m0, TODAY)) + '号車の変更</b><button class="pb" id="tcx">×</button></div><p class="meta">対象：' + team.map(function (m) { return esc(m.name); }).join('、') + '</p>' +
+    w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(S.mcar(m0, d0)) + '号車の変更</b><button class="pb" id="tcx">×</button></div><p class="meta">対象：' + team.map(function (m) { return esc(m.name); }).join('、') + '</p>' +
       '<p class="popl">新しい号車</p><input type="text" id="tcc" inputmode="numeric" maxlength="3" list="tcl" placeholder="例：821"><datalist id="tcl">' + S.ORDER.reduce(function (a, b) { return a.concat(carsOf(b)); }, []).filter(function (c, i, a) { return a.indexOf(c) === i; }).sort().map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</datalist>' +
-      '<p class="popl">いつから</p><input type="date" id="tcf" value="' + TODAY + '"><p class="popl">いつまで（代車など、元に戻すときだけ）</p><input type="date" id="tct">' +
+      '<p class="popl">いつから</p><input type="date" id="tcf" value="' + d0 + '"><p class="popl">いつまで（代車など、元に戻すときだけ）</p><input type="date" id="tct">' +
       (log.length ? '<p class="popl">登録済みの変更</p>' + log.map(function (x, i) { var h = '<div class="bar" style="margin:4px 0"><span>' + S.md(x.d) + '〜　' + esc(prev) + ' → <b>' + esc(x.car) + '</b></span><button class="pb" data-cd="' + i + '">取り消す</button></div>'; prev = x.car; return h; }).join('') : '') +
       '<p class="saved" id="tce" style="color:#c8102e"></p><div class="popf"><button class="btn sub" id="tcn">閉じる</button><button class="btn" id="tco">変更する</button></div></div>';
     document.body.appendChild(w);
@@ -385,12 +398,12 @@
   }
   /* 見出しが2段の高さになっても、名前の行が重ならないようにする */
   function fixHead() { var a = app.querySelector('.grid.v thead tr'); if (!a) return; var h = a.querySelector('.gh').offsetHeight; app.querySelectorAll('.grid.v thead tr.mh th').forEach(function (x) { x.style.top = h + 'px'; }); }
-  function groupKeyOf(m) { return st.base === '北海道' ? (m.car ? m.car + '号車' : '拠点管理') : (m.shift || 'その他'); }
+  function groupKeyOf(m) { return st.base === '北海道' ? (S.mcar(m, M0()) ? S.mcar(m, M0()) + '号車' : '拠点管理') : (m.shift || 'その他'); }
   function moveMember(id, targetId, after, targetGroup, ok) {
     var list = B().members, m = list.filter(function (x) { return x.id === id; })[0]; if (!m || id === targetId) return;
     if (targetGroup && targetGroup !== groupKeyOf(m)) {
       if (st.base === '北海道') {
-        m.car = targetGroup === '拠点管理' ? '' : targetGroup.replace('号車', ''); copyLog(m, list);
+        joinTeam(m, targetGroup === '拠点管理' ? '' : targetGroup.replace('号車', ''));
       } else {
         var nid = m.name + '|' + targetGroup;
         if (list.some(function (x) { return x.id === nid; })) { alert(m.name + ' さんは移動先（' + S.SH(targetGroup) + '）にすでにいます'); return; }
@@ -650,7 +663,7 @@
   /* ---------- 勤務日数 ---------- */
   function countView() {
     var days = monthDays(st.ym), kinds = ['走行', '同乗', '事務', '移動', '研修等', 'その他'];
-    var rows = B().members.map(function (m) {
+    var rows = mem().map(function (m) {
       var c = { 走行: 0, 同乗: 0, 事務: 0, 移動: 0, 研修等: 0, その他: 0, 休: 0, 欠勤: 0, 有休: 0 };
       days.forEach(function (d) { var v = get(m.id, d), k = S.kind(v); if (k === '休み') c.休++; else c[k] = (c[k] || 0) + 1; });
       c.work = kinds.reduce(function (s, k) { return s + c[k]; }, 0);
@@ -658,7 +671,7 @@
     });
     var max = Math.max.apply(null, rows.map(function (r) { return r.c.work; }).concat([1]));
     var h = '<section class="card"><h2>' + esc(st.base) + '　' + st.ym.replace('-', '年') + '月の勤務日数（人ごと）</h2><p class="meta">勤務日数＝走行・同乗・事務・移動・研修等・その他の合計（休み・欠勤・有休は含みません）。</p><div style="overflow-x:auto"><table class="tbl"><tr><th>名前</th><th>AM/PM</th><th>勤務日数</th><th></th>' + kinds.map(function (k) { return '<th>' + k + '</th>'; }).join('') + '<th>欠勤</th><th>有休</th></tr>' +
-      rows.map(function (r) { return '<tr><td><b>' + esc(r.m.name) + '</b></td><td>' + esc(st.base === '北海道' ? S.mcar(r.m, TODAY) : S.SH(r.m.shift)) + '</td><td class="big">' + r.c.work + '日</td><td style="text-align:left;min-width:110px"><span class="bar2" style="width:' + Math.round(100 * r.c.work / max) + 'px"></span></td>' + kinds.map(function (k) { return '<td>' + (r.c[k] || '') + '</td>'; }).join('') + '<td style="color:var(--red)">' + (r.c.欠勤 || '') + '</td><td>' + (r.c.有休 || '') + '</td></tr>'; }).join('') + '</table></div></section>';
+      rows.map(function (r) { return '<tr><td><b>' + esc(r.m.name) + '</b></td><td>' + esc(st.base === '北海道' ? S.mcar(r.m, M0()) : S.SH(r.m.shift)) + '</td><td class="big">' + r.c.work + '日</td><td style="text-align:left;min-width:110px"><span class="bar2" style="width:' + Math.round(100 * r.c.work / max) + 'px"></span></td>' + kinds.map(function (k) { return '<td>' + (r.c[k] || '') + '</td>'; }).join('') + '<td style="color:var(--red)">' + (r.c.欠勤 || '') + '</td><td>' + (r.c.有休 || '') + '</td></tr>'; }).join('') + '</table></div></section>';
     /* 号車ごと */
     var cars = carsOf(st.base), cc = {};
     cars.forEach(function (c) { cc[c] = { '1直': {}, '2直': {} }; });
@@ -668,7 +681,7 @@
     /* 全拠点 */
     h += '<section class="card"><h2>全拠点まとめ（' + st.ym.replace('-', '年') + '月）</h2><table class="tbl"><tr><th>拠点</th><th>メンバー</th><th>のべ勤務日数</th><th>1人あたり</th></tr>' + S.ORDER.map(function (b) {
       var bb = D.bases[b], tot = 0; bb.members.forEach(function (m) { days.forEach(function (d) { if (!S.isOff((bb.days[d] || {})[m.id])) tot++; }); });
-      var ppl = S.people(D, b).length; return '<tr><td><b>' + b + '</b></td><td>' + ppl + '人</td><td>' + tot + '日</td><td>' + (ppl ? (tot / ppl).toFixed(1) : '-') + '日</td></tr>';
+      var pn = {}; mem(b).forEach(function (m) { pn[m.name] = 1; }); var ppl = Object.keys(pn).length; return '<tr><td><b>' + b + '</b></td><td>' + ppl + '人</td><td>' + tot + '日</td><td>' + (ppl ? (tot / ppl).toFixed(1) : '-') + '日</td></tr>';
     }).join('') + '</table></section>';
     return h;
   }
