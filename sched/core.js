@@ -64,7 +64,7 @@
     /* 藪本さんの12/31は、Excelのメモ（12/12の健康診断）が入ったものなので消す（12/24確認） */
     var kn = ((o.bases || {})['神奈川'] || {}).days || {}, k31 = kn['2026-12-31'] || {};
     Object.keys(k31).forEach(function (id) { if (/^[藪籔]本純平/.test(id) && k31[id] === '12/12 健康診断') delete k31[id]; });
-    /* 表示の最終日。これより後の日はグレーで出す */
+    /* 表示の最終日。この月の一覧ではいちばん右に並べる（色は変えない） */
     var END = { '日比野覚嗣': '2026-12-26', '川内春香': '2026-12-31' };
     mergeAdd(o, sd.add);
     Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
