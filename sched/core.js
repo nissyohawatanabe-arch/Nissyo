@@ -59,6 +59,16 @@
     var pm = {}, nm = {}; pb.members.forEach(function (m) { pm[key(m)] = m; }); nb.members.forEach(function (m) { nm[key(m)] = m; });
     Object.keys(nm).forEach(function (k) { var m = nm[k]; if (!pm[k]) items.push({ t: 'add', name: m.name, sh: lab(m), hid: !!m.hidden }); });
     Object.keys(pm).forEach(function (k) { var m = pm[k]; if (!nm[k]) items.push({ t: 'del', name: m.name, sh: lab(m), hid: !!m.hidden }); });
+    /* 北海道の号車変更（同じ班は1行にまとめる） */
+    var cs = {};
+    Object.keys(nm).forEach(function (k) {
+      var o = pm[k], m = nm[k]; if (!o || !(m.carLog || o.carLog)) return;
+      (m.carLog || []).concat(o.carLog || []).forEach(function (x) {
+        var a = S.mcar(o, x.d), z = S.mcar(m, x.d); if (a === z) return;
+        var q = x.d + a + z; if (cs[q]) { if (!m.hidden) cs[q].hid = false; return; }
+        items.push(cs[q] = { t: 'car', d: x.d, from: a, to: z, hid: !!m.hidden });
+      });
+    });
     var ds = {}; Object.keys(pb.days || {}).concat(Object.keys(nb.days || {})).forEach(function (d) { ds[d] = 1; });
     var all = {}; Object.keys(pm).forEach(function (k) { all[k] = pm[k]; }); Object.keys(nm).forEach(function (k) { all[k] = nm[k]; });
     Object.keys(ds).sort().forEach(function (d) {
@@ -118,15 +128,21 @@
     if (base === '北海道') { v = String(v || ''); return /^朝/.test(v) ? '1直' : /^夜/.test(v) ? '2直' : (m.shift || '―'); }
     return m.shift;
   };
-  S.carOf = function (base, m, v) {
+  /* 北海道の所属号車は日付つきで変えられる：m.carLog＝[{d:'2026-12-20', car:'821'}]（その日から有効）。d を省くと最後の号車 */
+  S.mcar = function (m, d) { var c = m.car || ''; (m.carLog || []).forEach(function (x) { if (!d || x.d <= d) c = x.car; }); return c; };
+  /* 期間中の号車の並び：[{car, from}]（from は期間の途中で変わった日。最初の号車は空） */
+  S.carsIn = function (m, a, z) { var o = [{ car: S.mcar(m, a), from: '' }]; (m.carLog || []).forEach(function (x) { if (x.d > a && x.d <= z && x.car !== o[o.length - 1].car) o.push({ car: x.car, from: x.d }); }); return o; };
+  /* 北海道の号車の色番号（管理者・ドライバーで同じ色になるよう、号車の順で決める） */
+  S.carNo = function (members, car) { var o = []; members.forEach(function (m) { if (m.car && o.indexOf(m.car) < 0) o.push(m.car); }); return Math.max(0, o.sort().indexOf(car)) % 6; };
+  S.carOf = function (base, m, v, d) {
     var x = String(v || '').match(/\d{3}/);
     if (x) return x[0];
-    if (base === '北海道' && /^(朝|夜)/.test(String(v || ''))) return m.car || '';
+    if (base === '北海道' && /^(朝|夜)/.test(String(v || ''))) return S.mcar(m, d);
     return '';
   };
-  S.label = function (base, m, v) {
+  S.label = function (base, m, v, d) {
     v = String(v || '');
-    if (base === '北海道' && /^(朝|夜)/.test(v)) { var rest = v.replace(/^(朝|夜)\s*/, ''); return (m.car ? m.car + '号車' : '') + (rest ? ' ' + rest : ''); }
+    if (base === '北海道' && /^(朝|夜)/.test(v)) { var rest = v.replace(/^(朝|夜)\s*/, ''); var c = S.mcar(m, d); if (/^\d{3}/.test(rest)) return rest; return (c ? c + '号車' : '') + (rest ? ' ' + rest : ''); }
     return v;
   };
   /* その日の勤務者（直ごと） */
@@ -134,7 +150,7 @@
     var B = D.bases[base], row = (B.days[iso] || {}), out = { '1直': [], '2直': [], 'その他': [] };
     B.members.forEach(function (m) {
       var v = row[m.id]; if (S.isOff(v)) return;
-      var sh = S.shiftOf(base, m, v); (out[sh] || out['その他']).push({ m: m, v: v, car: S.carOf(base, m, v), label: S.label(base, m, v), kind: S.kind(v) });
+      var sh = S.shiftOf(base, m, v); (out[sh] || out['その他']).push({ m: m, v: v, car: S.carOf(base, m, v, iso), label: S.label(base, m, v, iso), kind: S.kind(v) });
     });
     ['1直', '2直', 'その他'].forEach(function (k) { out[k].sort(function (a, b) { return (a.car || '999').localeCompare(b.car || '999') || (a.kind === '同乗') - (b.kind === '同乗'); }); });
     return out;
@@ -150,5 +166,6 @@
     '.chip{font:inherit;font-size:14px;font-weight:800;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:5px 14px;cursor:pointer}.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}' +
     'select,input[type=text],input[type=date]{font:inherit;font-size:16px;padding:7px 10px;border:2px solid var(--line);border-radius:10px;background:#fff}' +
     '.btn{font:inherit;font-weight:900;border:0;border-radius:10px;background:var(--acc);color:#fff;padding:8px 16px;cursor:pointer}.btn.sub{background:#fff;color:var(--navy);border:2px solid var(--navy)}.btn.small{padding:4px 10px;font-size:13px}' +
+    '.cg0{background:#1f6fb5!important;color:#fff!important}.ct0{background:#eaf3fb!important}.cg1{background:#1d7a46!important;color:#fff!important}.ct1{background:#e9f5ee!important}.cg2{background:#7b3fa0!important;color:#fff!important}.ct2{background:#f4ecf9!important}.cg3{background:#b3472e!important;color:#fff!important}.ct3{background:#fbeeea!important}.cg4{background:#0f7c86!important;color:#fff!important}.ct4{background:#e6f4f5!important}.cg5{background:#6a6f2a!important;color:#fff!important}.ct5{background:#f3f4e6!important}' +
     '.k-走行{background:#e8ecf5;color:#002c83}.k-同乗{background:#eef6ff;color:#1c5fa8}.k-事務{background:#f1ecfa;color:#5b3c99}.k-移動{background:#fff3df;color:#8a5300}.k-研修等{background:#e3f3ea;color:#1d7a46}.k-その他{background:#f3f4f6;color:#444}.k-欠勤,.k-有休,.k-休み{background:#fde8eb;color:#c8102e}';
 })();
