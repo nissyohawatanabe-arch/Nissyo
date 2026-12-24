@@ -10,6 +10,7 @@
      管理者が「保存してドライバーに反映」を押したときだけ PUB を更新する。 */
   var PUB = KEY + '_pub';
   function seedCopy() { return JSON.parse(JSON.stringify(window.SCHED_SEED)); }
+  var ALIAS = { '松田': '松田靖之', '米田さん': '米田健康' };
   function fix(o, key) {
     var sd = window.SCHED_SEED || {};
     /* 点呼先を取り込み直したとき（tenkoVer が変わったとき）は、その日以降の点呼だけ新しいデータに差し替える（ほかの入力は残す） */
@@ -20,6 +21,16 @@
     }
     /* 点呼の「相互」は使わない（12/21） */
     Object.keys(o.tenko || {}).forEach(function (d) { Object.keys(o.tenko[d]).forEach(function (b) { Object.keys(o.tenko[d][b]).forEach(function (s) { var v = o.tenko[d][b][s]; Object.keys(v || {}).forEach(function (k) { if (/相互/.test(v[k])) v[k] = ''; }); }); }); });
+    /* 表記ちがいの同じ人を正式な氏名にそろえる（12/24）。同じ拠点・同じ直に両方の行があれば1行にまとめる */
+    Object.keys(o.bases || {}).forEach(function (b) {
+      var B = o.bases[b];
+      B.members.slice().forEach(function (m) {
+        var full = ALIAS[m.name]; if (!full) return;
+        var old = m.id, nid = m.id.replace(m.name, full), ex = B.members.filter(function (x) { return x !== m && x.id === nid; })[0];
+        Object.keys(B.days || {}).forEach(function (d) { var r = B.days[d]; if (r[old] === undefined) return; if (!r[nid]) r[nid] = r[old]; delete r[old]; });
+        if (ex) B.members.splice(B.members.indexOf(m), 1); else { m.name = full; m.id = nid; }
+      });
+    });
     return o;
   }
   function loadKey(key) {
