@@ -86,7 +86,7 @@ SCHED.views = function (c) {
         return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + each(function (m, q, gi, g) {
           var v = val(iso, m), aw = away(m, iso) ? ' aw' : ''; q += chg(m.name, iso); if (!v) return '<td class="e ct' + gi + q + (lo || aw) + '"' + ek(iso, m) + '></td>';
           var k = S.kind(v), ap = S.apOf(v) || /^(朝|夜)/.test(v) || k === '走行' || k === '同乗' ? S.SH(S.shiftOf(st.base, m, v)).replace('―', '') : '', x, car = S.carOf(st.base, m, v, iso);
-          if (ap && (k === '走行' || k === '同乗')) x = { t: ap, s: k === '同乗' ? '同乗' : v === '〇' ? '管理' : car && car !== g.c[0].car ? car : '' };
+          if (ap && (k === '走行' || k === '同乗')) x = { t: ap, s: k === '同乗' ? (/\d{3}/.test(v) && car && car !== g.c[0].car ? car : '') + '同乗' : v === '〇' ? '管理' : car && car !== g.c[0].car ? car : '' };
           else { x = short(m, v); x.w = 1; if (ap) x.s = ap; }
           return '<td class="k-' + esc(ap && (k === '走行' || k === '同乗') ? ap : k) + (x.w ? ' t' : '') + q + aw + '" data-c="' + iso + '|' + B.members.indexOf(m) + '">' + esc(x.t) + (x.s ? '<small class="s">' + esc(x.s) + '</small>' : '') + '</td>';
         }) + '</tr>';

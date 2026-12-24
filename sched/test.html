@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224g"></script><script src="core.js?v=28"></script><script src="view.js?v=4"></script>
+<script src="data.js?v=20261224g"></script><script src="core.js?v=28"></script><script src="view.js?v=5"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -113,7 +113,7 @@
     var ap = desk(x.v) ? '' : S.SH(x.sh), rest = x.v.replace(/\n/g, ' ');
     if (x.off) return '<div class="me1"><span class="cr1 k-' + esc(x.kind) + '">' + esc(x.kind) + '</span></div>';
     var main = x.car ? x.car + '号車' : x.pt ? '号車未記入' : S.label(x.b, x.m, x.v, iso).replace(/\n/g, ' ');
-    if (x.car) rest = rest.replace(new RegExp('^' + x.car + '(号車)?\\s*'), '').replace(new RegExp('\\s' + x.car + '$'), '').replace(/^(朝|夜)\s*/, '').trim(); else rest = '';
+    if (x.car) rest = rest.replace(/^(朝|夜)\s*/, '').replace(new RegExp('^' + x.car + '(号車)?\\s*'), '').replace(new RegExp('\\s' + x.car + '$'), '').replace(/^(朝|夜)\s*/, '').trim(); else rest = '';
     if (x.pt) rest = x.v !== x.pt ? x.v : '';
     /* 机上の日と、号車の指定がない移動・健康診断の日は点呼なし */
     var t = desk(x.v) || (!x.car && /移動|→|健康診断/.test(x.v)) ? null : S.tenko(D, x.b, iso)[x.sh];
