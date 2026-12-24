@@ -102,7 +102,7 @@ window.carMaint = function (D, root) {
 
   // 実施状況（エアーエレメント・スタッドレス・80,000kmメンテ・ワイパーゴム）
   var CHECKS = [
-    { id: 'air', name: 'エアーエレメント交換', test: function (t) { return /エアー\s*エレメント/.test(t); } },
+    { id: 'air', name: 'エアーエレメント交換', test: function (t) { return /エアー\s*エレメント/.test(t); }, line: 40000 }, /* 12/24：40,000km未満の未実施は別枠 */
     { id: 'stud', name: 'スタッドレスタイヤ交換', test: function (t) { return /スタッドレス/.test(t) && !/スタッドレス\s*(タイヤ)?\s*[→⇒]\s*サマー/.test(t); } },
     { id: 'k80', name: '80,000kmメンテ', test: function (t) { return /80[,，]?000\s*km/i.test(t); }, line: 80000 },
     /* 12/21：ワイパーゴム交換。実施した号車は最後に交換した日も出す */
@@ -124,10 +124,10 @@ window.carMaint = function (D, root) {
         if (r) done.push([x, r]); else if (chk.line && (km(x.odo) || 0) < chk.line) out.push(x); else todo.push(x);
       });
       var chip = function (x, cls, tip, sub) { return '<button class="sc ' + cls + '" data-car="' + esc(x.no) + '" title="' + esc(tip) + '">' + esc(x.no) + (sub ? '<small style="display:block;font-size:10px;font-weight:700">' + esc(sub) + '</small>' : '') + '</button>'; };
-      h += '<div class="strow"><div class="sth"><b>' + esc(chk.name) + '</b><span class="meta2">実施 ' + done.length + '台／' + (chk.line ? '未実施（80,000km超え） ' : '未実施 ') + todo.length + '台' + (chk.line ? '／80,000km未満 ' + out.length + '台' : '') + '</span></div>' +
+      h += '<div class="strow"><div class="sth"><b>' + esc(chk.name) + '</b><span class="meta2">実施 ' + done.length + '台／' + (chk.line ? '未実施（' + chk.line.toLocaleString() + 'km超え） ' : '未実施 ') + todo.length + '台' + (chk.line ? '／' + chk.line.toLocaleString() + 'km未満 ' + out.length + '台' : '') + '</span></div>' +
         '<div class="stc"><span class="stl ok">実施</span>' + (done.length ? done.map(function (d) { return chip(d[0], 'ok', (d[1].d || '') + ' ' + (d[1].place || '') + ' ' + (d[1].info || ''), chk.date ? (d[1].d || d[1].date || '') : ''); }).join('') : '<span class="meta2">なし</span>') + '</div>' +
         '<div class="stc"><span class="stl ng">未実施</span>' + (todo.length ? todo.map(function (x) { return chip(x, 'ng', (x.base || '') + ' ' + (x.odo || '')); }).join('') : '<span class="meta2">なし</span>') + '</div>' +
-        (chk.line && out.length ? '<div class="stc"><span class="stl na">80,000km未満</span>' + out.map(function (x) { return chip(x, 'na', (x.base || '') + ' ' + (x.odo || '')); }).join('') + '</div>' : '') + '</div>';
+        (chk.line && out.length ? '<div class="stc"><span class="stl na">' + chk.line.toLocaleString() + 'km未満</span>' + out.map(function (x) { return chip(x, 'na', (x.base || '') + ' ' + (x.odo || '')); }).join('') + '</div>' : '') + '</div>';
     });
     return h + '<p class="meta2" style="margin:4px 0 0">「その他」「タイヤ交換」欄の記録から判定しています（号車を押すとその号車の記録が開きます）。</p></div>';
   }
