@@ -258,6 +258,8 @@ const APPS = [
    url:'https://nissyohawatanabe-arch.github.io/Nissyo/tire/'},
   {group:'ドライバー用', title:'体温・PVT結果報告', note:'業務開始時の体温とPVT、60分休憩後・10分休憩のPVT結果を報告する', icon:'thermo',
    url:'https://nissyohawatanabe-arch.github.io/Nissyo/pvt/'},
+  {group:'ドライバー用', title:'走行スケジュール・点呼', note:'自分の予定・拠点ごとのスケジュール・点呼者を確認する（PVTで固定した名前の予定が開きます）', icon:'cal',
+   url:'https://nissyohawatanabe-arch.github.io/Nissyo/sched/'},
   {group:'マニュアル・資料', title:'マニュアル・資料', note:'業務ルール・FDR・SSD・キャリブレーション・傷報告・事故対応。更新はお知らせで確認', icon:'book', url:'https://nissyohawatanabe-arch.github.io/Nissyo/manual/'},
   {group:'管理者用', title:'SSD管理', note:'SSDの所在・受け渡しを管理（パスワードが必要）', icon:'ssd', lock:'ssd'},
   {group:'管理者用', title:'整備品在庫', note:'整備品の入庫・出庫・棚卸、発注メール（パスワードが必要）', icon:'tool', lock:'seibi'},
@@ -270,6 +272,7 @@ const GROUP_DESC = {
     '管理者用':'事務所・管理担当（日商）が使うツール'
 };
 const ICONS = {
+  cal:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17.5h3"/>',
   thermo:'<path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   ssd:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/><circle cx="12" cy="16.5" r="1.5"/>',
   car:'<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v2H3z"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M5 11h14"/>',

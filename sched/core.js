@@ -92,6 +92,8 @@
     try { var t = localStorage.getItem(key); if (t) { var o = JSON.parse(t); if (o && o.ver === (window.SCHED_SEED || {}).ver) return fix(o, key); localStorage.removeItem(key); } } catch (e) {}
     return null;
   }
+  /* 本番のドライバー画面用：端末に保存されたテストの内容は使わない */
+  S.live = function () { return fix(seedCopy(), 'sched_live_tmp'); };
   S.seed = function () { return fix(seedCopy(), KEY); };
   /* 管理者用：下書き。なければ反映済み、それもなければExcelの内容 */
   S.load = function () { return loadKey(KEY) || loadKey(PUB) || fix(seedCopy(), KEY); };
