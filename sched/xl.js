@@ -105,7 +105,8 @@
     }
     var o = { base: base, sheet: sh.name, days: {}, cols: cols, from: '', to: '' };
     hit.forEach(function (r) {
-      var row = sh.rows[r], d = isoOf(dateOf(row[dc]), today); if (sh.hid[r] || (f && d < f) || (t && d > t)) return;
+      var row = sh.rows[r], d = isoOf(dateOf(row[dc]), today); /* 非表示の行も、シート名の期間に入っていれば読む（過ぎた日を隠しているだけのことが多い） */
+      if ((sh.hid[r] && !f) || (f && d < f) || (t && d > t)) return;
       var q = o.days[d] = o.days[d] || {}; if (!o.from || d < o.from) o.from = d; if (d > o.to) o.to = d;
       cols.forEach(function (m) {
         var v = row[m.c]; if (!v) return;

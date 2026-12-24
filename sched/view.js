@@ -34,7 +34,7 @@ SCHED.views = function (c) {
   var pointTo = S.pointTo;
   function away(m, iso) { return S.away(HOME, D, st.base, m.name, iso); }
   /* 机上の日は AM／PM の区別をしない */
-  function desk(v) { return /机上/.test(v); }
+  function desk(v) { return /机上|自宅待機/.test(v); }
   /* その日の勤務者：ほかの拠点にいる人は入れない。机上は「その他」に入れる */
   function dayList(iso) { var L = S.dayList(D, st.base, iso); Object.keys(L).forEach(function (k) { L[k] = L[k].filter(function (x) { return !away(x.m, iso); }); }); ['1直', '2直'].forEach(function (k) { L['その他'] = L['その他'].concat(L[k].filter(function (x) { return desk(x.v); })); L[k] = L[k].filter(function (x) { return !desk(x.v); }); }); return L; }
   /* 一覧のマスに入れる短い表示。t＝文字、s＝下の小さい文字 */

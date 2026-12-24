@@ -14,6 +14,17 @@
   S.fullName = function (n) { return ALIAS[n] || n; };
   /* 追加の月（SCHED_SEED.add）を取り込む。from 以降の予定だけ入れ替え、それより前の予定・端末での入力は残す。
      メンバーは since（いつから）・until（いつまで）で月ごとに出し分け、役割・北海道の号車は日付つきで記録する */
+  /* Excelの最新版で差し替え（1回だけ）：pt＝{ver, at, bases:{拠点:{days, add:[追加の人]}}}。変わったマスを更新内容・更新日として残す */
+  function applyPatch(o, pt) {
+    if (!pt || o.patchVer === pt.ver) return; var old = JSON.parse(JSON.stringify(o));
+    Object.keys(pt.bases).forEach(function (b) {
+      var B = o.bases[b], P = pt.bases[b]; P.add.forEach(function (m) { if (!B.members.some(function (x) { return x.id === m.id; })) B.members.push(JSON.parse(JSON.stringify(m))); });
+      Object.keys(P.days).forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(P.days[d])); });
+      var it = S.diffBase(old, o, b); if (!it.length) return;
+      o.changeLog = o.changeLog || {}; o.changeLog[b] = [{ at: pt.at, items: it }].concat(o.changeLog[b] || []); o.baseUpd = o.baseUpd || {}; if ((o.baseUpd[b] || '') < pt.at) o.baseUpd[b] = pt.at;
+    });
+    o.updP = S.updMap(o, old, pt.at.slice(0, 10)); o.patchVer = pt.ver;
+  }
   function mergeAdd(o, ad) {
     if (!ad || o.addVer === ad.ver) return;
     var last = S.add(ad.from, -1);
@@ -69,6 +80,7 @@
     mergeAdd(o, sd.add);
     /* 北海道の予定を白紙にする（12/24の依頼）。端末に残っている分も1回だけ消し、その後の入力は残す。メンバー・点呼は残す */
     if (o.blankHk !== '2026-12-24' && (o.bases || {})['北海道']) { o.bases['北海道'].days = {}; if (o.updP) delete o.updP['北海道']; o.blankHk = '2026-12-24'; }
+    applyPatch(o, sd.patch);
     Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
     return o;
   }
@@ -158,7 +170,7 @@
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.blankHk; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };

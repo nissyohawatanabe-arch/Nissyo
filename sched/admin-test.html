@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224d"></script><script src="core.js?v=26"></script><script src="view.js?v=2"></script><script src="xl.js?v=1"></script>
+<script src="data.js?v=20261224e"></script><script src="core.js?v=27"></script><script src="view.js?v=3"></script><script src="xl.js?v=2"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=1">
 <style>
@@ -216,7 +216,7 @@
   function head() {
     return '<section class="card"><div class="bar"><div class="chips"' + (st.tab === 'car' || st.tab === 'excel' ? ' style="display:none"' : '') + '>' + S.ORDER.map(function (b) { return '<button class="chip' + (b === st.base ? ' on' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div><span class="sp"></span>' +
       '<label class="meta"' + (st.tab === 'list' || st.tab === 'excel' ? ' style="display:none"' : '') + '>月 <input type="month" id="ym" value="' + st.ym + '" style="font:inherit;padding:4px 8px;border:2px solid var(--line);border-radius:8px"></label></div>' +
-      '<p class="meta"' + (st.tab === 'list' ? ' style="display:none"' : '') + '>テスト版：入力した内容はこの端末のブラウザにだけ保存されます（「保存してドライバーに反映」を押すと、同じ端末のドライバー側テスト画面に反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/18更新分、点呼先は12/21以降を12/21に更新）。1月分は「走行スケジュール 27.1.5~」（12/24時点）から取り込み済みです（点呼先は未登録）。' +
+      '<p class="meta"' + (st.tab === 'list' ? ' style="display:none"' : '') + '>テスト版：入力した内容はこの端末のブラウザにだけ保存されます（「保存してドライバーに反映」を押すと、同じ端末のドライバー側テスト画面に反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/24に最新版へ更新、北海道は白紙、点呼先は12/21以降を12/21に更新）。1月分は「走行スケジュール 27.1.5~」（12/24時点）から取り込み済みです（点呼先は未登録）。' +
       ' <button class="btn sub small" id="rst">Excelの内容に戻す</button> <button class="btn sub small" id="exp">データを書き出す</button> </p>' + (st.saved ? '<p class="saved" style="margin:6px 0 0">' + esc(st.saved) + '</p>' : '') + '</section>';
   }
   /* ---------- スケジュール（ドライバー画面と同じ見た目。マスを押して編集） ---------- */
