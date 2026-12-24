@@ -212,6 +212,8 @@
     /* 拠点によって AM／PM がちがう人の「移動」など：同じ内容なら、その日いる拠点（移動日は出発の拠点）の1件にまとめる */
     if (hm) out = out.filter(function (x) { var hb = hm.from || hm.b; if (x.car || x.b === hb) return true; var y = out.filter(function (z) { return z !== x && !z.car && z.v === x.v && z.b === hb; })[0]; if (!y) return true; if (y.bs.indexOf(x.b) < 0) y.bs.push(x.b); return false; });
     out.forEach(function (x) { if (x.bs.length < 2 || !hm) return; if (hm.from) { if (x.bs.indexOf(hm.from) >= 0 && x.bs.indexOf(hm.to) >= 0) { x.bs = [hm.from, hm.to]; x.b = hm.from; x.mv = 1; } } else if (x.bs.indexOf(hm.b) >= 0) { x.bs = [hm.b]; x.b = hm.b; } });
+    /* 移動日以外は、その日いる拠点の予定だけを出す */
+    if (hm && hm.b && out.some(function (x) { return x.b === hm.b && !x.off; })) out = out.filter(function (x) { return x.b === hm.b; });
     var work = out.filter(function (x) { return !x.off; });
     if (work.length) out = work;
     out.sort(function (a, b) { return a.sh < b.sh ? -1 : a.sh > b.sh ? 1 : 0; });
