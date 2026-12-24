@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=20"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=21"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -117,6 +117,7 @@
 .cw2 th.outh{background:#d3d6dc!important;color:#5f6878!important}
 .g td.lo,.g td.e.lo{background:#e3f3df!important}.g td.lor{cursor:default;color:#3f7a35;font-size:13px;letter-spacing:.3em}.cw2 td.cc.lor{background:#e3f3df;color:#3f7a35;font-weight:800;text-align:left;padding-left:14px;letter-spacing:.2em}
 .lo1{display:inline-block;background:#e3f3df;color:#2f6b26;font-weight:900;font-size:15px;border-radius:6px;padding:2px 10px}.legend .lol{background:#e3f3df;color:#2f6b26}
+.g td.gn,.g td.e.gn{background:#d9dce2!important;color:#6f7685!important;font-weight:600}.g thead th.vn.gn{background:#c3c8d1!important;color:#5a6170!important}span.gn{color:#8a909c!important;font-weight:600}.legend .gnl{background:#d9dce2;color:#5a6170}
 .legend .awl{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px);color:#5f6878}
 /* AM・PM を1段で並べるとき */
 .g th.gp{font-size:14px;padding:3px 0}.g thead th.gp-AM{background:#ffe0a8;color:#7a4200}.g thead th.gp-PM{background:#3b4a8f;color:#fff}.g thead th.gp-X{background:#e3e6ec;color:#444;font-size:11px;white-space:nowrap;overflow:hidden}
@@ -150,8 +151,11 @@
   /* 管理者画面で「非表示」にしたドライバーと離籍の人は、ドライバー画面には一切出さない */
   Object.keys(D.bases || {}).forEach(function (b) {
     var bb = D.bases[b], hid = {};
-    bb.members = bb.members.filter(function (m) { var x = m.hidden || S.gone(m.name); if (x) hid[m.id] = 1; return !x; });
+    bb.members = bb.members.filter(function (m) { if (S.gone(m.name)) m.gone = 1; if (m.hidden) hid[m.id] = 1; return !m.hidden; });
     Object.keys(bb.days || {}).forEach(function (d) { Object.keys(hid).forEach(function (id) { delete bb.days[d][id]; }); });
+    /* 退職した人：勤務していた月の表にはグレーで残す。今日より後の予定は出さない（自宅への移動は残す） */
+    var t0 = S.iso(new Date());
+    bb.members.forEach(function (m) { if (m.gone) Object.keys(bb.days).forEach(function (d) { var v = bb.days[d][m.id]; if (v && d >= t0 && S.kind(v) !== '移動') delete bb.days[d][m.id]; }); });
   });
   var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem('schedtest_' + k) || ''; if (v === null) localStorage.removeItem('schedtest_' + k); else localStorage.setItem('schedtest_' + k, v); } catch (e) { return ''; } };
   var TODAY = S.iso(new Date());
@@ -178,6 +182,8 @@
     }).join('') + '</div>';
   }
   /* 「中澤里美（2）」のような2行目の人は同じ人として扱う */
+  /* 退職した人の列・名前につける印 */
+  function gn(m) { return m.gone ? ' gn' : ''; }
   function real(n) { return String(n || '').replace(/（\d+）$/, ''); }
   function wdCls(iso) { var w = S.parse(iso).getDay(); return w === 0 ? ' sun' : w === 6 ? ' sat' : ''; }
   function monthDays() { var p = st.ym.split('-').map(Number), n = new Date(p[0], p[1], 0).getDate(), a = []; for (var d = 1; d <= n; d++) a.push(S.iso(new Date(p[0], p[1] - 1, d))); return a; }
@@ -265,7 +271,7 @@
   /* 全員が長期休暇の日は1行にまとめる */
   function loRow(iso, n) { var d = S.parse(iso); return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td><td class="lo lor" colspan="' + n + '">長期休暇</td></tr>'; }
   /* 異動者（期間中にほかの拠点にいる日がある人）は右に寄せ、最終日を迎える人はさらにその右に置く */
-  function moversLast(list, ds) { var a = [], b = [], c = [], z = ds[ds.length - 1]; list.forEach(function (m) { (m.end && m.end <= z ? c : ds.some(function (d) { return away(m, d); }) ? b : a).push(m); }); return a.concat(b, c); }
+  function moversLast(list, ds) { var a = [], b = [], c = [], z = ds[ds.length - 1]; list.forEach(function (m) { (m.gone || (m.end && m.end <= z) ? c : ds.some(function (d) { return away(m, d); }) ? b : a).push(m); }); return a.concat(b, c); }
   /* 北海道：AM／PM が日によって変わるので1つの表にまとめ、マスに AM・PM を出す。号車ごとに見出しの色を分ける */
   function hkHtml(week) {
     var ds = week ? weekDays() : monthDays(), a = ds[0], z = ds[ds.length - 1], B = D.bases[st.base], gs = [], by = {};
@@ -283,13 +289,13 @@
     var each = function (f) { return gs.map(function (g) { return g.list.map(function (m, i) { return f(m, (i ? '' : ' fs') + (real(m.name) === st.name ? ' me' : ''), no(g), g); }).join(''); }).join(''); };
     return navHtml(week) + '<table class="g hk' + (week ? ' wkv' : '') + '"><colgroup><col class="dc">' + each(function (m, c) { return '<col' + (c.indexOf(' me') >= 0 && thin ? ' class="mec"' : '') + '>'; }) + '</colgroup><thead><tr><th class="dc">号車</th>' + gs.map(function (g) {
       return '<th class="cg fs cg' + no(g) + '" colspan="' + g.list.length + '">' + g.c.map(function (x) { return x.from ? '<small>' + S.parse(x.from).getDate() + '日〜 ' + esc(x.car) + '</small>' : esc(x.car || '管理'); }).join('') + '</th>';
-    }).join('') + '</tr><tr><th class="dc"></th>' + each(function (m, c, gi) { return '<th class="vn ct' + gi + c + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
+    }).join('') + '</tr><tr><th class="dc"></th>' + each(function (m, c, gi) { return '<th class="vn ct' + gi + c + gn(m) + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
       ds.map(function (iso) {
         var d = S.parse(iso);
         var lo = S.longOff(iso) ? ' lo' : '';
         if (lo && !gs.some(function (g) { return g.list.some(function (m) { return val(iso, m); }); })) return loRow(iso, gs.reduce(function (a, g) { return a + g.list.length; }, 0));
         return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + each(function (m, c, gi, g) {
-          var v = val(iso, m), aw = away(m, iso) ? ' aw' : ''; if (!v) return '<td class="e ct' + gi + c + (lo || aw) + '"></td>';
+          var v = val(iso, m), aw = m.gone ? ' gn' : away(m, iso) ? ' aw' : ''; if (!v) return '<td class="e ct' + gi + c + (m.gone ? aw : lo || aw) + '"></td>';
           var k = S.kind(v), ap = /^(朝|夜)/.test(v) || k === '走行' || k === '同乗' ? S.SH(S.shiftOf(st.base, m, v)).replace('―', '') : '', x, car = S.carOf(st.base, m, v, iso);
           if (ap && (k === '走行' || k === '同乗')) x = { t: ap, s: k === '同乗' ? '同乗' : v === '〇' ? '管理' : car && car !== g.c[0].car ? car : '' };
           else { x = short(m, v); x.w = 1; if (ap) x.s = ap; }
@@ -315,14 +321,14 @@
       var me = function (m) { return real(m.name) === st.name ? ' me' : ''; }, each = function (f) { return ks.map(function (k) { return tbl[k].map(function (m, i) { return f(m, k, multi && !i ? ' fs' : ''); }).join(''); }).join(''); };
       return '<div class="gt">' + (multi ? '' : '<h3>' + S.SH(ks[0]) + '<small>' + tm(ks[0]) + '</small></h3>') + '<table class="g' + (week ? ' wkv' : '') + '"><colgroup><col class="dc">' + each(function (m) { return '<col' + (me(m) && thin ? ' class="mec"' : '') + '>'; }) + '</colgroup><thead>' +
         (multi ? '<tr><th class="dc"></th>' + ks.map(function (k) { return '<th class="gp fs gp-' + (S.SH(k) === 'その他' ? 'X' : S.SH(k)) + '" colspan="' + tbl[k].length + '">' + S.SH(k) + '</th>'; }).join('') + '</tr>' : '') +
-        '<tr><th class="dc"></th>' + each(function (m, k, c) { return '<th class="vn' + c + me(m) + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
+        '<tr><th class="dc"></th>' + each(function (m, k, c) { return '<th class="vn' + c + me(m) + gn(m) + '"><span>' + esc(m.name) + '</span></th>'; }) + '</tr></thead><tbody>' +
         ds.map(function (iso) {
           var d = S.parse(iso);
           var lo = S.longOff(iso) ? ' lo' : '';
           if (lo && !ks.some(function (k) { return tbl[k].some(function (m) { return val(iso, m); }); })) return loRow(iso, ks.reduce(function (a, k) { return a + tbl[k].length; }, 0));
           return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + each(function (m, k, c) {
-            var v = val(iso, m), s = v && inT(m, v), aw = away(m, iso) ? ' aw' : '';
-            if (!v || s !== k) return '<td class="e' + c + me(m) + (lo || aw) + '"></td>';
+            var v = val(iso, m), s = v && inT(m, v), aw = m.gone ? ' gn' : away(m, iso) ? ' aw' : '';
+            if (!v || s !== k) return '<td class="e' + c + me(m) + (m.gone ? aw : lo || aw) + '"></td>';
             var x = short(m, v);
             return '<td class="k-' + esc(S.kind(v)) + (x.w ? ' t' : '') + (x.t.length > 2 && x.w ? ' t3' : '') + c + me(m) + aw + '" data-c="' + iso + '|' + B.members.indexOf(m) + '">' + esc(x.t) + (x.s ? '<small class="s">' + esc(x.s) + '</small>' : '') + '</td>';
           }) + '</tr>';
@@ -364,7 +370,7 @@
     function list() {
       var q = inp.value.replace(/\s/g, '');
       box.innerHTML = order.map(function (b) {
-        var ns = S.people(D, b).map(real).filter(function (n, i, a) { return a.indexOf(n) === i && n.indexOf(q) >= 0; });
+        var ns = S.people(D, b).filter(function (n) { return !S.gone(n); }).map(real).filter(function (n, i, a) { return a.indexOf(n) === i && n.indexOf(q) >= 0; });
         return ns.length ? '<h4>' + b + '</h4><div class="chips">' + ns.map(function (n) { return '<button class="chip' + (n === st.name ? ' on' : '') + '" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '';
       }).join('') || '<p class="none">見つかりません。</p>';
       box.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { st.name = b.dataset.n; LS('name', st.name); st.tab = 'me'; goDuty(); w.remove(); draw(); }; });
@@ -385,7 +391,7 @@
           else other.push(x);
         });
         order.sort();
-        var nm = function (x) { return '<span class="' + (real(x.m.name) === st.name ? 'me' : '') + '">' + esc(x.m.name) + '</span>'; };
+        var nm = function (x) { return '<span class="' + (real(x.m.name) === st.name ? 'me' : '') + gn(x.m) + '">' + esc(x.m.name) + '</span>'; };
         var rest = function (x) { var r = x.label.replace(new RegExp('^' + x.car + '(号車)?\\s*'), '').replace(/同乗/, '').trim(); return r ? '<small class="nt">' + esc(r) + '</small>' : ''; };
         return '<div class="lcol"><div class="lh"><b>' + S.SH(k) + '</b>' + (t && (t.start || t.mid) ? '<span class="lt">点呼 始業 ' + esc(t.start || '―') + '／中間 ' + esc(t.mid || '―') + '</span>' : '') + '</div>' +
           (order.length || other.length ? '' : '<div class="none">勤務者なし</div>') +
@@ -419,7 +425,7 @@
         var cell = function (c, k) {
           var a = L[k].filter(function (x) { return x.car === c && (x.kind === '走行' || x.kind === '同乗'); });
           var dv = a.filter(function (x) { return x.kind !== '同乗'; }), rd = a.filter(function (x) { return x.kind === '同乗'; });
-          var nm = function (x) { return '<span class="' + (real(x.m.name) === st.name ? 'me' : '') + '">' + esc(x.m.name) + '</span>'; };
+          var nm = function (x) { return '<span class="' + (real(x.m.name) === st.name ? 'me' : '') + gn(x.m) + '">' + esc(x.m.name) + '</span>'; };
           return '<td class="cc">' + dv.map(nm).join('<br>') + (rd.length ? '<span class="rd">同乗 ' + rd.map(nm).join('・') + '</span>' : '') + '</td>';
         };
         return '<tr' + (iso === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(iso) + '</td>' + (S.longOff(iso) && !['1直', '2直'].some(function (k) { return L[k].some(function (x) { return show.indexOf(x.car) >= 0; }); }) ? '<td class="cc lor" colspan="' + show.length * 2 + '">長期休暇</td>' : show.map(function (c) { var o = CARAT(c, st.base, iso); return o ? '<td class="cc noc" colspan="2">' + (o === '―' ? '' : esc(o)) + '</td>' : cell(c, '1直') + cell(c, '2直'); }).join('')) + '</tr>';
@@ -473,7 +479,7 @@
     st.duty = { n: st.name, r: out }; return out;
   }
   function goDuty() { var r = dutyOf(); if (r) st.base = r.base; }
-  function allNames() { var o = {}; S.ORDER.forEach(function (b) { S.people(D, b).forEach(function (n) { o[real(n)] = 1; }); }); return o; }
+  function allNames() { var o = {}; S.ORDER.forEach(function (b) { S.people(D, b).forEach(function (n) { if (!S.gone(n)) o[real(n)] = 1; }); }); return o; }
   function draw() {
     if (st.name && !allNames()[st.name]) st.name = '';
     if (!st.tab) st.tab = st.name ? 'me' : 'base';

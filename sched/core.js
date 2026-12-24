@@ -284,7 +284,7 @@
     };
   };
   S.tenko = function (D, base, iso) { return ((D.tenko || {})[iso] || {})[base] || {}; };
-  /* 在籍者（管理者サイトの在籍者リストと連動）。リストにない人＝離籍として、スケジュールに出さない。
+  /* 在籍者（管理者サイトの在籍者リストと連動）。リストにない人＝退職（離籍）として、勤務していた月の表にだけグレーで残し、翌月からは出さない。
      名前だけを読み取り専用で受け取り、端末に覚えておく。読み取れないときは前回の内容、初めてなら下の離籍者だけを外す */
   var ROSTER_API = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
   var GONE0 = ['鈴木辰也', '長武諭', '前田浩延', '小倉宏明', '松田靖之', '近藤想空'], ros = null;

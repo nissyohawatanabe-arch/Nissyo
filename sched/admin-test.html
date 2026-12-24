@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=20"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=21"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -106,7 +106,7 @@
 .mvf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;align-items:end}
 .mvf label{font-size:12px;color:var(--sub);font-weight:700}
 .mvf input,.mvf select{display:block;width:100%;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;margin-top:2px}
-.grid .c.lo{background:#e3f3df}.lot{display:block;font-size:10px;color:#2f6b26;font-weight:800}
+.grid .c.gn{background:#d9dce2;color:#6f7685}.grid .c.lo{background:#e3f3df}.lot{display:block;font-size:10px;color:#2f6b26;font-weight:800}
 .grid .c.aw{background:repeating-linear-gradient(135deg,#d3d6dc 0 6px,#dfe1e6 6px 12px);color:#7d8492;font-weight:600}
 .pastrow td{color:#9aa1ad}
 .pb.undo{background:#fff;color:var(--navy);border-color:var(--navy)}.pb.undo:disabled{opacity:.35;cursor:default}
@@ -166,7 +166,7 @@
   function B() { return D.bases[st.base]; }
   /* 表示中の月のメンバーだけ（月ごとに異動があるため） */
   function M0() { return st.ym + '-01'; }
-  function mem(b) { var bb = D.bases[b || st.base], ds = monthDays(st.ym); return bb.members.filter(function (m) { return !S.gone(m.name) && S.active(bb, m, ds[0], ds[ds.length - 1]); }); }
+  function mem(b) { var bb = D.bases[b || st.base], ds = monthDays(st.ym); return bb.members.filter(function (m) { if (S.gone(m.name)) return st.ym <= TODAY.slice(0, 7) && ds.some(function (d) { return (bb.days[d] || {})[m.id]; }); return S.active(bb, m, ds[0], ds[ds.length - 1]); }).sort(function (x, y) { return (S.gone(x.name) ? 1 : 0) - (S.gone(y.name) ? 1 : 0); }); }
   function get(id, d) { return ((B().days[d] || {})[id]) || ''; }
   function set(id, d, v) { var x = B().days[d] = B().days[d] || {}; if (v) x[id] = v; else delete x[id]; }
   function carsOf(base) {
@@ -239,7 +239,7 @@
       h += '<tr' + (d === TODAY ? ' class="tdy"' : '') + '><th class="dt ' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + '" data-col="' + d + '">' + S.md(d) + (S.longOff(d) ? '<small class="lot">長期休暇</small>' : '') + '</th>' + gs.map(function (g) {
         var x = g.list.map(function (m) {
           var v = get(m.id, d), k = v ? S.kind(v) : '', key = m.id + '|' + d, aw = S.away(H, D, st.base, m.name, d);
-          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button' + (aw ? ' title="この日は' + esc(aw) + '拠点"' : '') + ' class="c' + (!v && S.longOff(d) ? ' lo' : aw ? ' aw' : '') + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
+          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button' + (aw ? ' title="この日は' + esc(aw) + '拠点"' : '') + ' class="c' + (S.gone(m.name) ? ' gn' : !v && S.longOff(d) ? ' lo' : aw ? ' aw' : '') + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
         }).join('');
         if (!g.list.length) x = '<td></td>';
         if (cov(g)) {
@@ -722,7 +722,7 @@
     var h = head() + pubBar();
     h += st.tab === 'input' ? inputView() : st.tab === 'car' ? carView() : st.tab === 'count' ? countView() : tenkoView();
     var gn = {}; S.ORDER.forEach(function (b) { D.bases[b].members.forEach(function (m) { if (S.gone(m.name)) (gn[b] = gn[b] || {})[m.name] = 1; }); });
-    if (Object.keys(gn).length) h += '<section class="card" id="gonebox"><h2>離籍のため表示していない人</h2><p class="meta">管理者サイトの「在籍者」にいない人（離籍）は、ドライバー画面とこの画面に出しません。在籍しているのに載っている人は、在籍者リストの名前を確認してください。' + (S.rosterReady() ? '' : '（在籍者リストをまだ読み取れていないため、前に確認した離籍者だけです）') + '</p>' + Object.keys(gn).map(function (b) { return '<p style="margin:4px 0"><b>' + b + '</b>　' + Object.keys(gn[b]).map(esc).join('・') + '</p>'; }).join('') + '</section>';
+    if (Object.keys(gn).length) h += '<section class="card" id="gonebox"><h2>退職（離籍）した人</h2><p class="meta">管理者サイトの「在籍者」にいない人です。勤務していた月の表にだけグレーで右端に残し、翌月からは出しません。在籍しているのに載っている人は、在籍者リストの名前を確認してください。' + (S.rosterReady() ? '' : '（在籍者リストをまだ読み取れていないため、前に確認した離籍者だけです）') + '</p>' + Object.keys(gn).map(function (b) { return '<p style="margin:4px 0"><b>' + b + '</b>　' + Object.keys(gn[b]).map(esc).join('・') + '</p>'; }).join('') + '</section>';
     app.innerHTML = h;
     app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; st.sel = {}; st.saved = ''; draw(); }; });
     document.getElementById('ym').onchange = function () { if (this.value) { st.ym = this.value; st.sel = {}; draw(); } };
