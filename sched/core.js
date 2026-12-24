@@ -24,7 +24,9 @@
       var it = S.diffBase(old, o, b); if (!it.length) return;
       o.changeLog = o.changeLog || {}; o.changeLog[b] = [{ at: pt.at, items: it }].concat(o.changeLog[b] || []); o.baseUpd = o.baseUpd || {}; if ((o.baseUpd[b] || '') < pt.at) o.baseUpd[b] = pt.at;
     });
-    o.updP = S.updMap(o, old, pt.at.slice(0, 10)); o.patchVer = pt.ver;
+    var uc = S.updCalc(o, old, pt.at.slice(0, 10)); o.updP = uc.u; o.updO = uc.o; o.patchVer = pt.ver;
+    /* 更新の印・更新内容を、比べ直した結果に置きかえる */
+    Object.keys(pt.upd || {}).forEach(function (b) { o.updP[b] = JSON.parse(JSON.stringify(pt.upd[b].u)); o.updO[b] = JSON.parse(JSON.stringify(pt.upd[b].o)); o.changeLog = o.changeLog || {}; o.changeLog[b] = [{ at: pt.upd[b].at, items: JSON.parse(JSON.stringify(pt.upd[b].items)) }]; });
   }
   function mergeAdd(o, ad) {
     if (!ad || o.addVer === ad.ver) return;
@@ -148,30 +150,36 @@
         if (vis.length) upd[b] = now; /* 非表示の人だけの変更なら、ドライバー側の最終更新は変えない */
         log[b] = [{ at: now, items: items.slice(0, 300), more: Math.max(0, items.length - 300) }].concat(log[b] || []).filter(function (e) { return new Date(e.at).getTime() > lim; }).slice(0, 20);
       });
-      d.updP = S.updMap(d, prev); d.baseUpd = upd; d.changeLog = log; d.pubAt = now;
+      var uc = S.updCalc(d, prev); d.updP = uc.u; d.updO = uc.o; d.baseUpd = upd; d.changeLog = log; d.pubAt = now;
       var o = JSON.parse(JSON.stringify(d)); localStorage.setItem(PUB, JSON.stringify(o)); localStorage.setItem(KEY, JSON.stringify(d)); return true;
     } catch (e) { return false; }
   };
   /* だれの・どの日の予定が・いつ更新されたか：{拠点:{名前:{予定の日:更新した日}}}
      反映済みの更新（d.updP）に、まだ反映していない変更（反映済みの内容 pub とのちがい）を今日の日付で重ねる */
-  S.updMap = function (d, pub, day) {
-    var u = JSON.parse(JSON.stringify((pub || d).updP || {})); if (!pub) return u; day = day || S.iso(new Date());
+  S.updMap = function (d, pub, day) { return S.updCalc(d, pub, day).u; };
+  /* u＝更新日、o＝その更新の前の内容。いったん変えても元の内容に戻ったら、更新の印を外す（白紙にして同じ予定を入れ直したときなど） */
+  S.updCalc = function (d, pub, day) {
+    var u = JSON.parse(JSON.stringify((pub || d).updP || {})); var o = JSON.parse(JSON.stringify((pub || d).updO || {})); if (!pub) return { u: u, o: o }; day = day || S.iso(new Date());
     var row = function (o, b, iso) { var r = {}, B = o.bases[b] || { members: [], days: {} }, x = B.days[iso] || {}; B.members.forEach(function (m) { if (x[m.id] && !(S.pointTo(x[m.id]) && S.pointTo(x[m.id]) !== b)) r[m.name] = (r[m.name] || '') + '/' + (b === '北海道' ? '' : m.shift) + x[m.id]; }); return r; };
     S.ORDER.forEach(function (b) {
       var ds = {}; [d, pub].forEach(function (o) { Object.keys((o.bases[b] || {}).days || {}).forEach(function (k) { ds[k] = 1; }); });
       Object.keys(ds).forEach(function (iso) {
         if (JSON.stringify(d.bases[b].days[iso] || {}) === JSON.stringify((pub.bases[b].days || {})[iso] || {}) && d.bases[b].members.length === pub.bases[b].members.length) return;
         var a = row(d, b, iso), z = row(pub, b, iso);
-        Object.keys(Object.assign({}, a, z)).forEach(function (n) { if (a[n] !== z[n]) { var x = u[b] = u[b] || {}; (x[n] = x[n] || {})[iso] = day; } });
+        Object.keys(Object.assign({}, a, z)).forEach(function (n) { 
+          if (a[n] === z[n]) return; var x = u[b] = u[b] || {}, y = o[b] = o[b] || {}; x[n] = x[n] || {}; y[n] = y[n] || {};
+          var was = x[n][iso] && x[n][iso] > S.add(day, -7) && y[n][iso] !== undefined ? y[n][iso] : (z[n] || '');
+          if (was === (a[n] || '')) { delete x[n][iso]; delete y[n][iso]; } else { x[n][iso] = day; y[n][iso] = was; }
+        });
       });
     });
-    return u;
+    return { u: u, o: o };
   };
   /* 最終更新の表示（M/D H:MM）と、1週間以内か */
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.updO; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
