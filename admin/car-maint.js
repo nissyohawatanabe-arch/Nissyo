@@ -185,7 +185,7 @@ window.carMaint = function (D, root) {
       var lv = oilLv(x.oil, x.base);
       return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span><small style="margin-top:2px">ワイパー ' + esc((doneOf(WIPER, x.no) || {}).d || (doneOf(WIPER, x.no) || {}).date || '―') + '</small></button>';
     }).join('') + '</div>';
-    if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>';
+    if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>' + stockHtml();
     h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(c.plate) + '）</span>' : '') + '</div>' +
       '<div class="kv"><div><span>拠点</span><b>' + esc(c.base || '―') + '</b></div><div><span>走行距離（ODOメーター）</span><b>' + esc(c.odo || '―') + '</b></div>' +
       '<div><span>ワイパーゴム（最後の交換）</span><b>' + esc(wiperTxt(doneOf(WIPER, c.no)) || '記録なし') + '</b>' + ((doneOf(WIPER, c.no) || {}).place ? '<span class="meta2">' + esc(doneOf(WIPER, c.no).place) + '</span>' : '') + '</div>' +
