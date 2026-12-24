@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224a"></script><script src="core.js?v=12"></script>
+<script src="data.js?v=20261224a"></script><script src="core.js?v=13"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -106,6 +106,7 @@
 .mvf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;align-items:end}
 .mvf label{font-size:12px;color:var(--sub);font-weight:700}
 .mvf input,.mvf select{display:block;width:100%;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;margin-top:2px}
+.grid .c.aw{background:repeating-linear-gradient(135deg,#d3d6dc 0 6px,#dfe1e6 6px 12px);color:#7d8492;font-weight:600}
 .pastrow td{color:#9aa1ad}
 .pb.undo{background:#fff;color:var(--navy);border-color:var(--navy)}.pb.undo:disabled{opacity:.35;cursor:default}
 .vb{margin-top:12px}.vb h3{margin:0 0 6px;font-size:15px;color:var(--navy);display:flex;align-items:center;gap:8px}.vb h3 .meta{margin:0;font-weight:700}
@@ -206,7 +207,7 @@
   function inputView() {
     var days = monthDays(st.ym), dup = dupMap(days), selN = Object.keys(st.sel).length, cars = carsOf(st.base);
     var words = st.base === '北海道' ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修', '有休', '欠勤'] : ['勤務', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修', '有休', '欠勤'];
-    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前を押すとその人の列、日付を押すとその日の行をまとめて選択／名前の上の ⠿ を左右にドラッグで並べ替え、目のマークでドライバー画面の表示・非表示、× で削除）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
+    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前を押すとその人の列、日付を押すとその日の行をまとめて選択／名前の上の ⠿ を左右にドラッグで並べ替え、目のマークでドライバー画面の表示・非表示、× で削除／グレーはほかの拠点にいる期間）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
       '<div class="row"><b>号車</b>' + cars.map(function (c) { return '<button class="pb car" data-put="' + c + '">' + c + '</button>'; }).join('') + '<label style="display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;margin-left:6px"><input type="checkbox" id="ride"' + (st.ride ? ' checked' : '') + '>同乗として入れる</label></div>' +
       '<div class="row"><b>よく使う</b>' + words.map(function (w) { return '<button class="pb" data-put="' + esc(w) + '">' + esc(w === '勤務' ? '勤務（号車未定）' : w === '〇' ? '〇（拠点管理）' : w) + '</button>'; }).join('') + '<button class="pb del" data-put="">消す（休み）</button></div>' +
       '<div class="row"><b>自由入力</b><input type="text" id="free" placeholder="例：707 愛知→福山" style="flex:1;min-width:180px;font-size:14px;padding:4px 8px"><button class="pb" id="putfree">選んだマスに入れる</button></div></div>';
@@ -231,12 +232,13 @@
       if (!g.list.length) x = '<th class="mh empty" data-gh="' + esc(g.k) + '">（ここにドラッグ）</th>';
       return x + (cov(g) ? '<th class="covh">走る号車</th>' : '');
     }).join('') + '</tr></thead><tbody>';
+    var H = S.homes(D);
     days.forEach(function (d) {
       var wd = S.parse(d).getDay();
       h += '<tr' + (d === TODAY ? ' class="tdy"' : '') + '><th class="dt ' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + '" data-col="' + d + '">' + S.md(d) + '</th>' + gs.map(function (g) {
         var x = g.list.map(function (m) {
-          var v = get(m.id, d), k = v ? S.kind(v) : '', key = m.id + '|' + d;
-          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button class="c' + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
+          var v = get(m.id, d), k = v ? S.kind(v) : '', key = m.id + '|' + d, aw = S.away(H, D, st.base, m.name, d);
+          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button' + (aw ? ' title="この日は' + esc(aw) + '拠点"' : '') + ' class="c' + (aw ? ' aw' : '') + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
         }).join('');
         if (!g.list.length) x = '<td></td>';
         if (cov(g)) {

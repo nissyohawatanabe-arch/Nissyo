@@ -188,6 +188,45 @@
     ['1直', '2直', 'その他'].forEach(function (k) { out[k].sort(function (a, b) { return (a.car || '999').localeCompare(b.car || '999') || (a.kind === '同乗') - (b.kind === '同乗'); }); });
     return out;
   };
+  /* 予定が「愛知」「静岡勤務？」のように拠点名だけのとき、その拠点を返す */
+  S.pointTo = function (v) { var t = String(v || '').replace(/勤務|[？?\s]/g, ''); return S.ORDER.indexOf(t) >= 0 ? t : ''; };
+  /* 2拠点以上に名前がある人が、その日どの拠点にいるかを返す関数を作る。戻り値：{b:拠点} または 移動日 {from,to}、わからなければ null
+     ・「神奈川→愛知」の日は移動日（両方の拠点の勤務として扱う）。その前は出発の拠点、後は到着の拠点
+     ・片方だけに内容がある日、片方が「愛知」とだけ書かれた日は、その拠点
+     ・両方に同じ内容がある日や休みの日は、次にはっきりする日で決める（なければ前の日） */
+  S.homes = function (D) {
+    var rows = {}, memo = {};
+    S.ORDER.forEach(function (b) { var B = D.bases[b]; if (B) B.members.forEach(function (m) { var n = m.name.replace(/（\d+）$/, ''); (rows[n] = rows[n] || []).push([b, m.id]); }); });
+    function marks(n) {
+      if (memo[n]) return memo[n];
+      var R = rows[n] || [], bs = {}, ds = {}, out = [];
+      R.forEach(function (r) { bs[r[0]] = 1; Object.keys(D.bases[r[0]].days).forEach(function (d) { var v = D.bases[r[0]].days[d][r[1]]; if (v) { ds[d] = 1; if (S.pointTo(v)) bs[S.pointTo(v)] = 1; } }); });
+      if (Object.keys(bs).length < 2) return (memo[n] = null);
+      Object.keys(ds).sort().forEach(function (d) {
+        var c = {}, p = {}, mv = null;
+        R.forEach(function (r) {
+          var v = (D.bases[r[0]].days[d] || {})[r[1]]; if (!v || S.isOff(v)) return;
+          var t = S.pointTo(v); if (t) { p[t] = 1; return; }
+          c[r[0]] = 1;
+          String(v).split(/\n/).forEach(function (l) { var x = l.match(/([^\s→]+)→([^\s→]+)/); if (x && x[1] !== x[2] && bs[x[1]] && bs[x[2]]) mv = { d: d, from: x[1], to: x[2] }; });
+        });
+        if (mv) { out.push(mv); return; }
+        var k = Object.keys(c), q = Object.keys(p);
+        if (k.length === 1) out.push({ d: d, b: k[0] }); else if (!k.length && q.length === 1) out.push({ d: d, b: q[0] });
+      });
+      return (memo[n] = out);
+    }
+    return function (name, d) {
+      var M = marks(String(name).replace(/（\d+）$/, '')); if (!M || !M.length) return null;
+      for (var i = 0; i < M.length; i++) { if (M[i].d === d) return M[i]; if (M[i].d > d) { var nx = M[i].b || M[i].from, q = M[i - 1], m = d.slice(0, 7); /* 月をまたぐ異動は、月末まで前の拠点とする */ return { b: q && q.d.slice(0, 7) === m && M[i].d.slice(0, 7) !== m ? q.b || q.to : nx }; } }
+      var z = M[M.length - 1]; return { b: z.b || z.to };
+    };
+  };
+  /* その日、base にいないとき、いる拠点の名前を返す（いるとき・わからないときは空） */
+  S.away = function (H, D, base, name, d) {
+    if (!Object.keys(D.bases[base].days[d] || {}).length) return '';
+    var h = H(name, d); if (!h) return ''; if (h.from) return h.from === base || h.to === base ? '' : h.to; return h.b === base ? '' : h.b;
+  };
   S.tenko = function (D, base, iso) { return ((D.tenko || {})[iso] || {})[base] || {}; };
   S.people = function (D, base) { var seen = {}, out = []; D.bases[base].members.forEach(function (m) { if (!seen[m.name]) { seen[m.name] = 1; out.push(m.name); } }); return out; };
   S.CSS = ':root{--bg:#f2f4f8;--ink:#333;--card:#fff;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--navysoft:#e8ecf5;--acc:#b48044;--accsoft:#f7efe4;--red:#c8102e;--redsoft:#fde8eb;--ok:#1d7a46;--oksoft:#e3f3ea}' +
