@@ -47,6 +47,7 @@ SCHED.views = function (c) {
     if (k === '研修等') { var tr = String(v).match(/トレ(?:ーニング)?([①②])?/); return { t: /OJT/.test(v) ? 'OJT' : /健康/.test(v) ? '健診' : tr ? 'トレ' + (tr[1] || '') : /教育/.test(v) ? '教育' : /入社/.test(v) ? '入社' : '研修', s: c ? c[0] : '', w: 1 }; }
     if (c) return { t: c[0], s: k === '同乗' ? '同乗' : k === '移動' || /→|配送|受渡|受け?取|引渡/.test(v) ? '移動' : '' };
     if (v === '〇' || v === '勤務') return { t: '勤務', w: 1 };
+    if (/拠点待機/.test(v)) return { t: '待機', w: 1 };
     if (k === '同乗') return { t: '同乗', w: 1 };
     if (k === '移動') return { t: '移動', w: 1 };
     if (k === '事務') return { t: /机上/.test(v) ? '机上' : '事務', w: 1 };

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224k"></script><script src="next.js?v=1"></script><script src="core.js?v=31"></script><script src="view.js?v=5"></script><script src="xl.js?v=3"></script>
+<script src="data.js?v=20261224l"></script><script src="next.js?v=1"></script><script src="core.js?v=31"></script><script src="view.js?v=6"></script><script src="xl.js?v=3"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=2">
 <style>
@@ -250,7 +250,7 @@
     /* その日・同じ直で号車に乗る人 */
     var by = {}; B().members.forEach(function (x) { var v = get(x.id, d); if (x.id === id || S.gone(x.name) || S.isOff(v)) return; var c = S.carOf(b, x, v, d); if (c) (by[c] = by[c] || []).push({ n: x.name, sh: S.shiftOf(b, x, v), r: /同乗/.test(v), k: S.kind(v) }); });
     var inn = [], out = []; carsOf(b).forEach(function (c) { (V.carAt(c, b, d) ? out : inn).push(c); });
-    var words = hk ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修'] : ['勤務', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修'];
+    var words = hk ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '拠点待機', '机上', '移動', '事務/走行', '健康診断', '研修'] : ['勤務', '拠点待機', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修'];
     var shN = function () { return S.shiftOf(b, m, val()); }, oth = others(m, d), apd = !hk && m.shift !== 'その他';
     var w = document.createElement('div'); w.id = 'ep'; w.className = 'popbg';
     w.innerHTML = '<div class="pop ep" role="dialog" aria-modal="true"><div class="poph"><b>' + esc(m.name) + '</b><button class="px" id="epx" aria-label="閉じる">×</button></div>' +
@@ -407,7 +407,7 @@
   /* ---------- まとめて入力 ---------- */
   function inputView() {
     var days = monthDays(st.ym), dup = dupMap(days), selN = Object.keys(st.sel).length, cars = carsOf(st.base);
-    var words = st.base === '北海道' ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修', '有休', '欠勤'] : ['勤務', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修', '有休', '欠勤'];
+    var words = st.base === '北海道' ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修', '有休', '欠勤'] : ['勤務', '拠点待機', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修', '有休', '欠勤'];
     var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前を押すとその人の列、日付を押すとその日の行をまとめて選択／名前の上の ⠿ を左右にドラッグで並べ替え、目のマークでドライバー画面の表示・非表示、× で削除／グレーはほかの拠点にいる期間）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
       '<div class="row"><b>号車</b>' + cars.map(function (c) { return '<button class="pb car" data-put="' + c + '">' + c + '</button>'; }).join('') + '<label style="display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;margin-left:6px"><input type="checkbox" id="ride"' + (st.ride ? ' checked' : '') + '>同乗として入れる</label></div>' +
       '<div class="row"><b>よく使う</b>' + words.map(function (w) { return '<button class="pb" data-put="' + esc(w) + '">' + esc(w === '勤務' ? '勤務（号車未定）' : w === '〇' ? '〇（拠点管理）' : w) + '</button>'; }).join('') + '<button class="pb del" data-put="">消す（休み）</button></div>' +
