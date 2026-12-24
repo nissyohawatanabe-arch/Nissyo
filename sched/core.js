@@ -37,6 +37,7 @@
     });
     o.addVer = ad.ver;
   }
+  S.ended = function (m, d) { return !!(m.end && d > m.end); };
   S.role = function (m, d) { var r = m.role || ''; (m.roles || []).forEach(function (x) { if (!d || x.d <= d) r = x.role; }); return r; };
   /* その期間のメンバーか（期間中に予定が入っていれば出す） */
   S.active = function (B, m, a, z) { if (!((m.until && m.until < a) || (m.since && m.since > z))) return true; return Object.keys(B.days).some(function (d) { return d >= a && d <= z && B.days[d][m.id]; }); };
@@ -63,7 +64,10 @@
     /* 藪本さんの12/31は、Excelのメモ（12/12の健康診断）が入ったものなので消す（12/24確認） */
     var kn = ((o.bases || {})['神奈川'] || {}).days || {}, k31 = kn['2026-12-31'] || {};
     Object.keys(k31).forEach(function (id) { if (/^[藪籔]本純平/.test(id) && k31[id] === '12/12 健康診断') delete k31[id]; });
+    /* 表示の最終日。これより後の日はグレーで出す */
+    var END = { '日比野覚嗣': '2026-12-26', '川内春香': '2026-12-31' };
     mergeAdd(o, sd.add);
+    Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
     return o;
   }
   function loadKey(key) {
