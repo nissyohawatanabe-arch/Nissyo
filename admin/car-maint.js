@@ -185,7 +185,7 @@ window.carMaint = function (D, root) {
     h += viewStatus(cs);
     h += '<div class="cars">' + cs.map(function (x) {
       var lv = oilLv(x.oil, x.base);
-      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b>' + (x.plate ? '<small style="font-weight:700;color:#1e2a44">' + esc(plateTxt(x.plate)) + '</small>' : '') + '<small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span><small style="margin-top:2px">ワイパー ' + esc((doneOf(WIPER, x.no) || {}).d || (doneOf(WIPER, x.no) || {}).date || '―') + '</small></button>';
+      return '<button class="cb' + (x.no === S.car ? ' on' : '') + (/FTT/i.test(x.base) ? ' ftt' : '') + (lv ? ' ' + lv : '') + '" data-car="' + esc(x.no) + '"><b>' + esc(x.no) + '</b><small>' + esc(x.base || '―') + '</small><small>' + esc(x.odo) + '</small><span class="oil">オイル交換から<br><b>' + esc(x.oil || '―') + '</b></span><small style="margin-top:2px">ワイパー ' + esc((doneOf(WIPER, x.no) || {}).d || (doneOf(WIPER, x.no) || {}).date || '―') + '</small></button>';
     }).join('') + '</div>';
     if (!c) return h + '<p class="meta2">号車を押すと、その号車の整備記録が出ます。</p>' + stockHtml();
     h += '<div class="det"><div style="font-size:20px;font-weight:900;color:#002c83">' + esc(c.no) + '号車' + (c.plate ? '<span class="meta2" style="font-size:14px;margin-left:8px">（' + esc(plateTxt(c.plate)) + '）</span>' : '') + '</div>' +
@@ -249,15 +249,27 @@ window.carMaint = function (D, root) {
     return h;
   }
 
+  /* 12/24：ナンバー一覧（号車・ナンバー・拠点・走行距離。拠点ボタンで絞り込み） */
+  function viewPlate() {
+    var bn = function (x) { return String(x.base || '').trim(); };
+    var bases = sortBases(DATA.cars.map(bn).filter(function (p, i, a) { return p && a.indexOf(p) === i; }));
+    var cs = DATA.cars.filter(function (x) { return baseIs(bn(x), S.cBase); });
+    var h = baseBtns('cBase', bases, S.cBase, function (b) { return DATA.cars.filter(function (x) { return bn(x) === b; }).length; }, '台');
+    h += '<p class="meta2">' + cs.length + '台／号車を押すとその号車の整備記録が開きます</p>';
+    h += '<div class="tw"><table><tr><th>号車</th><th>ナンバー</th><th>拠点</th><th>走行距離</th></tr>' + cs.map(function (x) {
+      return '<tr><td><a href="#" data-go="' + esc(x.no) + '" style="font-weight:900;font-size:16px">' + esc(x.no) + '</a></td><td style="font-weight:900;font-size:16px;white-space:nowrap">' + esc(plateTxt(x.plate) || '―') + '</td><td>' + esc(x.base || '―') + '</td><td>' + esc(x.odo || '―') + '</td></tr>';
+    }).join('') + '</table></div>';
+    return h;
+  }
   function draw() {
     keep();
     var h = CSS + '<div class="cm-top"><h2>車両情報・車両整備情報</h2><div>' +
       (DATA ? '<span class="meta2" style="margin-right:8px">' + esc(DATA.at) + ' 時点</span>' : '') +
       '<button class="ab" id="cm-reload">最新にする</button> ' + (DATA && DATA.url ? '<a class="ab" style="text-decoration:none;display:inline-block" href="' + esc(DATA.url) + '" target="_blank" rel="noopener">シートを開く ↗</a>' : '') + '</div></div>' +
       '<p class="meta2">日報管理表の「各号車情報」シートの内容です。記録の追加・修正はシートで行ってください。</p>' +
-      '<div class="seg"><button data-v="car" class="' + (S.view === 'car' ? 'on' : '') + '">号車ごと</button><button data-v="list" class="' + (S.view === 'list' ? 'on' : '') + '">整備履歴一覧</button></div>';
+      '<div class="seg"><button data-v="car" class="' + (S.view === 'car' ? 'on' : '') + '">号車ごと</button><button data-v="list" class="' + (S.view === 'list' ? 'on' : '') + '">整備履歴一覧</button><button data-v="plate" class="' + (S.view === 'plate' ? 'on' : '') + '">ナンバー一覧</button></div>';
     if (!DATA) h += '<p class="meta2">読み込み中…</p>';
-    else h += S.view === 'list' ? viewList() : viewCar();
+    else h += S.view === 'list' ? viewList() : S.view === 'plate' ? viewPlate() : viewCar();
     root.innerHTML = h;
     Array.prototype.forEach.call(root.querySelectorAll('[data-bset]'), function (b) { b.onclick = function () { S[b.dataset.bset] = b.dataset.v; if (b.dataset.bset === 'fBase') S.fCar = ''; draw(); }; });
     Array.prototype.forEach.call(root.querySelectorAll('.seg button'), function (b) { b.onclick = function () { S.view = b.dataset.v; draw(); }; });
