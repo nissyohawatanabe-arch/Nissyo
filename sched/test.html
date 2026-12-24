@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=23"></script><script src="view.js?v=1"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=24"></script><script src="view.js?v=2"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -86,7 +86,7 @@
         if (real(m.name) !== st.name) return;
         if ((!m.until || iso <= m.until) && (!m.since || iso >= m.since) && Object.keys(row).some(function (k) { return row[k]; })) known = true;
         var v = row[m.id]; if (v === undefined || v === '') return;
-        raw.push({ b: b, m: m, v: String(v), sh: S.shiftOf(b, m, v), car: S.carOf(b, m, v, iso), kind: S.kind(v), pt: pointTo(v), off: S.isOff(v) });
+        raw.push({ b: b, m: m, v: S.bare(v), sh: S.shiftOf(b, m, v), car: S.carOf(b, m, v, iso), kind: S.kind(v), pt: pointTo(v), off: S.isOff(v) });
       });
     });
     raw.forEach(function (x) {

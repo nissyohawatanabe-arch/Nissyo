@@ -39,6 +39,8 @@ SCHED.views = function (c) {
   function dayList(iso) { var L = S.dayList(D, st.base, iso); Object.keys(L).forEach(function (k) { L[k] = L[k].filter(function (x) { return !away(x.m, iso); }); }); ['1直', '2直'].forEach(function (k) { L['その他'] = L['その他'].concat(L[k].filter(function (x) { return desk(x.v); })); L[k] = L[k].filter(function (x) { return !desk(x.v); }); }); return L; }
   /* 一覧のマスに入れる短い表示。t＝文字、s＝下の小さい文字 */
   function short(m, v) {
+    /* その日だけ時間帯がちがうときは、小さく AM／PM を付ける */
+    var ap = S.apOf(v); if (ap) { var y = short(m, S.bare(v)); if (ap !== m.shift && st.base !== '北海道') y.s = S.SH(ap) + (y.s && y.s.length < 3 ? y.s : ''); return y; }
     var k = S.kind(v), c = String(v).match(/\d{3}/), pt = pointTo(v);
     if (S.isOff(v)) return { t: k === '休み' ? '－' : k, w: 1 };
     if (pt) return { t: pt.slice(0, 2), w: 1 };
@@ -83,7 +85,7 @@ SCHED.views = function (c) {
         if (lo && !c.edit && !gs.some(function (g) { return g.list.some(function (m) { return val(iso, m); }); })) return loRow(iso, gs.reduce(function (a, g) { return a + g.list.length; }, 0));
         return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td>' + each(function (m, q, gi, g) {
           var v = val(iso, m), aw = away(m, iso) ? ' aw' : ''; q += chg(m.name, iso); if (!v) return '<td class="e ct' + gi + q + (lo || aw) + '"' + ek(iso, m) + '></td>';
-          var k = S.kind(v), ap = /^(朝|夜)/.test(v) || k === '走行' || k === '同乗' ? S.SH(S.shiftOf(st.base, m, v)).replace('―', '') : '', x, car = S.carOf(st.base, m, v, iso);
+          var k = S.kind(v), ap = S.apOf(v) || /^(朝|夜)/.test(v) || k === '走行' || k === '同乗' ? S.SH(S.shiftOf(st.base, m, v)).replace('―', '') : '', x, car = S.carOf(st.base, m, v, iso);
           if (ap && (k === '走行' || k === '同乗')) x = { t: ap, s: k === '同乗' ? '同乗' : v === '〇' ? '管理' : car && car !== g.c[0].car ? car : '' };
           else { x = short(m, v); x.w = 1; if (ap) x.s = ap; }
           return '<td class="k-' + esc(ap && (k === '走行' || k === '同乗') ? ap : k) + (x.w ? ' t' : '') + q + aw + '" data-c="' + iso + '|' + B.members.indexOf(m) + '">' + esc(x.t) + (x.s ? '<small class="s">' + esc(x.s) + '</small>' : '') + '</td>';
@@ -95,7 +97,7 @@ SCHED.views = function (c) {
     if (st.base === '北海道') return hkHtml(week);
     var ds = week ? weekDays() : monthDays(), B = D.bases[st.base];
     var val = function (iso, m) { return (B.days[iso] || {})[m.id] || ''; };
-    var inT = function (m, v) { var s = S.shiftOf(st.base, m, v); return s === '1直' || s === '2直' ? s : 'その他'; };
+    var inT = function (m) { var s = m.shift; return s === '1直' || s === '2直' ? s : 'その他'; };
     var tbl = {};
     ['1直', '2直', 'その他'].forEach(function (k) { tbl[k] = c.edit ? c.mem().filter(function (m) { return inT(m, '') === k; }) : B.members.filter(function (m) { return ds.some(function (iso) { var v = val(iso, m); return !S.isOff(v) && inT(m, v) === k && !away(m, iso); }); }); });
     Object.keys(tbl).forEach(function (k) { tbl[k] = moversLast(tbl[k], ds); });

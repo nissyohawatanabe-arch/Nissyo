@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=23"></script><script src="view.js?v=1"></script><script src="xl.js?v=1"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=24"></script><script src="view.js?v=2"></script><script src="xl.js?v=1"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=1">
 <style>
@@ -134,6 +134,8 @@
 .ep .cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}.ep .cars .pb{padding:4px 2px;line-height:1.15;font-size:16px}.ep .cars .pb small{display:block;font-size:10px;font-weight:700;color:#5f6878;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ep .cars .pb.out{background:#eceef2;border-color:#cfd4dd;color:#6b7280}
 .ep .pb.on,.ep .cars .pb.on{background:var(--navy);color:#fff;border-color:var(--navy)}.ep .cars .pb.on small{color:#dfe6f5}
 .ep .now0{font-size:14px;margin:2px 0 6px}.ep .now0 b{font-size:17px}.ep textarea{font-size:16px}.ep .popf{position:sticky;bottom:-16px;background:#fff;padding:10px 0;flex-wrap:wrap}.ep .popf .btn{padding:9px 12px}
+.oth{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}.oth .pb{text-align:left;background:#fff8e6;border-color:#f0c27a;color:var(--ink);font-weight:700}
+.mday{border:2px solid #f0c27a;background:#fffaf1;border-radius:12px;padding:8px 12px 12px;margin-top:12px}.mvl{margin:0;padding:0;list-style:none;max-height:190px;overflow:auto}.mvl li{font-size:13px;padding:3px 0;border-bottom:1px dashed #eef0f4}.mvl .dt{display:inline-block;min-width:5.6em;font-weight:800;color:var(--navy)}.mvl .none{color:#9aa1ad}
 .ep .er{color:var(--red);font-weight:800;font-size:13px;margin:6px 0 0}
 .drop{border:3px dashed #9db0d8;border-radius:14px;background:#f6f8fc;text-align:center;padding:26px 12px;margin:8px 0}.drop.ov{background:#e3ebfa;border-color:var(--navy)}.drop .btn{display:inline-block}
 .xb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}.xb.no{opacity:.6}.xb label{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;flex-wrap:wrap}.xb label input{width:20px;height:20px}.xb summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:13px;margin-top:4px}
@@ -248,11 +250,14 @@
     var by = {}; B().members.forEach(function (x) { var v = get(x.id, d); if (x.id === id || S.isOff(v)) return; var c = S.carOf(b, x, v, d); if (c) (by[c] = by[c] || []).push({ n: x.name, sh: S.shiftOf(b, x, v), r: /同乗/.test(v), k: S.kind(v) }); });
     var inn = [], out = []; carsOf(b).forEach(function (c) { (V.carAt(c, b, d) ? out : inn).push(c); });
     var words = hk ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修'] : ['勤務', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修'];
-    var shN = function () { var v = val(); return hk ? S.shiftOf(b, m, v) : m.shift; };
+    var shN = function () { return S.shiftOf(b, m, val()); }, oth = others(m, d), apd = !hk && m.shift !== 'その他';
     var w = document.createElement('div'); w.id = 'ep'; w.className = 'popbg';
     w.innerHTML = '<div class="pop ep" role="dialog" aria-modal="true"><div class="poph"><b>' + esc(m.name) + '</b><button class="px" id="epx" aria-label="閉じる">×</button></div>' +
       '<p class="now0"><b>' + S.md(d) + '</b>　' + esc(b) + (hk ? '　' + esc(S.mcar(m, d) ? S.mcar(m, d) + '号車の班' : '拠点管理') : '　' + esc(S.SH(m.shift))) + (u ? '　<span class="up1">' + (S.parse(u).getMonth() + 1) + '/' + S.parse(u).getDate() + '更新</span>' : '') + '<br><span class="meta">今の内容：' + esc(cur.replace(/\n/g, ' ') || '休み（空欄）') + (was !== cur ? '（反映済み：' + esc(was.replace(/\n/g, ' ') || '休み') + '）' : '') + '</span></p>' +
-      (aw ? '<div class="warn" style="margin:0 0 6px">この日は' + esc(aw) + '拠点にいる日です。' + esc(aw) + 'の表で変更してください（ここに入れると、両方の拠点に予定が入ります）。</div>' : '') +
+      (aw ? '<div class="warn" style="margin:0 0 6px">この日は' + esc(aw) + '拠点にいる日です。' + esc(aw) + 'の予定は下のボタンから変更してください（ここに入れると、両方の拠点に予定が入ります）。</div>' : '') +
+      (oth.length ? '<div class="oth">' + oth.map(function (x, i) { return '<button class="pb" data-eo="' + i + '">' + esc(x.b + (x.b === '北海道' ? '' : ' ' + S.SH(x.m.shift))) + '：<b>' + esc(x.v.replace(/\n/g, ' ') || '休み（空欄）') + '</b>　を変更 ›</button>'; }).join('') + '</div>' : '') +
+      (S.gone(m.name) || /^TS/.test(m.name) ? '' : '<button class="btn sub small" id="epm" style="margin:0 0 8px">この日に拠点を異動する</button>') +
+      (apd ? '<div class="popb" style="align-items:center;margin-bottom:8px"><span class="popl" style="margin:0">この日の時間帯</span>' + ['1直', '2直'].map(function (x) { return '<button class="pb" data-ea="' + x + '">' + S.SH(x) + (x === m.shift ? '（ふだん）' : '') + '</button>'; }).join('') + '</div>' : '') +
       '<div class="popl" style="margin-top:0">号車' + (hk ? '（いつもの号車とちがうときだけ）' : '') + '</div><div class="cars">' + inn.concat(out).map(function (c) { return '<button class="pb car' + (out.indexOf(c) >= 0 ? ' out' : '') + '" data-ec="' + c + '">' + c + '<small></small></button>'; }).join('') + '</div>' +
       '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:800;margin-top:6px"><input type="checkbox" id="epr" style="width:18px;height:18px">同乗</label>' +
       '<div class="popl">号車以外</div><div class="popb">' + words.map(function (x) { return '<button class="pb" data-ew="' + esc(x) + '">' + esc(x === '勤務' ? '勤務（号車未定）' : x === '〇' ? '〇（拠点管理）' : x === '朝' ? 'AM（朝）' : x === '夜' ? 'PM（夜）' : x) + '</button>'; }).join('') + ['有休', '欠勤'].map(function (x) { return '<button class="pb del" data-ew="' + x + '">' + x + '</button>'; }).join('') + '<button class="pb del" data-ew="">休み（空欄）</button></div>' +
@@ -264,15 +269,21 @@
     function key(e) { if (e.key === 'Escape') close(); }
     function val() { return (g('epv') ? g('epv').value : cur).trim(); }
     function show() {
-      var v = val(), c = (v.match(/\d{3}/) || [''])[0], sh = shN(), rd = g('epr').checked;
+      var v = val(), c = (v.match(/\d{3}/) || [''])[0], sh = shN(); w.querySelectorAll('[data-ea]').forEach(function (x) { x.classList.toggle('on', x.dataset.ea === sh); }); var rd = g('epr').checked;
       w.querySelectorAll('[data-ec]').forEach(function (x) { var k = x.dataset.ec, p = (by[k] || []).filter(function (y) { return y.sh === sh; }); x.classList.toggle('on', c === k); x.lastChild.textContent = p.length ? p.map(function (y) { return y.n + (y.r ? '(同乗)' : ''); }).join('・') : out.indexOf(k) >= 0 ? (V.carAt(k, b, d) === '―' ? '拠点外' : V.carAt(k, b, d)) : '空き'; });
-      w.querySelectorAll('[data-ew]').forEach(function (x) { x.classList.toggle('on', x.dataset.ew === v); });
+      w.querySelectorAll('[data-ew]').forEach(function (x) { x.classList.toggle('on', x.dataset.ew === S.bare(v)); });
       var car = S.carOf(b, m, v, d), dp = car && !rd && S.kind(v) === '走行' ? (by[car] || []).filter(function (y) { return y.sh === sh && !y.r && y.k === '走行'; }) : [];
       g('epe').textContent = dp.length ? '⚠ ' + car + '号車には、同じ' + S.SH(sh) + 'に ' + dp.map(function (y) { return y.n; }).join('・') + ' さんが入っています' : '';
     }
+    /* 時間帯がふだんとちがう日は、内容の先頭に AM／PM を付ける */
+    var apv = S.apOf(cur) && S.apOf(cur) !== m.shift ? S.apOf(cur) : '';
+    function wrap(v) { return apv && v && !S.isOff(v) && !hk ? S.SH(apv) + ' ' + v : v; }
+    w.querySelectorAll('[data-ea]').forEach(function (x) { x.onclick = function () { apv = x.dataset.ea === m.shift ? '' : x.dataset.ea; g('epv').value = wrap(S.bare(val())); if (!val()) g('epe').textContent = '先に号車か内容を選んでください'; else show(); }; });
+    w.querySelectorAll('[data-eo]').forEach(function (x) { x.onclick = function () { var o = oth[+x.dataset.eo]; close(); st.base = o.b; st.car = ''; drawKeep(); editPop(o.m.id, d); }; });
+    if (g('epm')) g('epm').onclick = function () { close(); movePop(m, d); };
     g('epr').checked = /同乗/.test(cur);
-    w.querySelectorAll('[data-ec]').forEach(function (x) { x.onclick = function () { var c = x.dataset.ec, ap = hk ? (val().match(/^(朝|夜)/) || ['朝'])[0] + ' ' : ''; g('epv').value = (hk && c === S.mcar(m, d) ? ap.trim() : ap + c) + (g('epr').checked ? (hk ? ' ' : '') + '同乗' : ''); show(); }; });
-    w.querySelectorAll('[data-ew]').forEach(function (x) { x.onclick = function () { g('epv').value = x.dataset.ew; g('epr').checked = false; show(); }; });
+    w.querySelectorAll('[data-ec]').forEach(function (x) { x.onclick = function () { var c = x.dataset.ec, ap = hk ? (val().match(/^(朝|夜)/) || ['朝'])[0] + ' ' : ''; g('epv').value = wrap((hk && c === S.mcar(m, d) ? ap.trim() : ap + c) + (g('epr').checked ? (hk ? ' ' : '') + '同乗' : '')); show(); }; });
+    w.querySelectorAll('[data-ew]').forEach(function (x) { x.onclick = function () { g('epv').value = wrap(x.dataset.ew); g('epr').checked = false; show(); }; });
     g('epr').onchange = function () { var v = val().replace(/\s*同乗/, ''); g('epv').value = this.checked && v ? v + (hk ? ' ' : '') + '同乗' : v; show(); };
     g('epv').oninput = show;
     g('epx').onclick = g('epc').onclick = close; w.onclick = function (e) { if (e.target === w) close(); }; document.addEventListener('keydown', key);
@@ -286,14 +297,66 @@
     g('eps').onclick = function () { put(false); }; g('epn').onclick = function () { put(true); };
     show();
   }
+  /* 同じ人の、ほかの拠点（またはもう一方のAM/PM）の行。その月に出ている拠点だけ */
+  function others(m, d) {
+    var r = [], ds = monthDays(d.slice(0, 7)); S.ORDER.forEach(function (b) { D.bases[b].members.forEach(function (x) { if (V.real(x.name) !== V.real(m.name) || x === m) return; var v = (D.bases[b].days[d] || {})[x.id] || ''; if (v || ds.some(function (q) { return (D.bases[b].days[q] || {})[x.id]; })) r.push({ b: b, m: x, v: v }); }); }); return r;
+  }
+  /* 拠点の異動：移動日のAM・PM、移動先のAM/PM・号車、その後の予定を1回で入れる */
+  function movePop(m, d) {
+    var b = st.base, o = { b: b, id: m.id, d: d, tb: '', ts: '', tcar: '', car: '', mv: '1直', mcar: '', wk: '', carry: true, ret: '' }, w = document.createElement('div');
+    w.className = 'popbg'; w.id = 'mp'; document.body.appendChild(w);
+    var close = function () { w.remove(); }, N = null, items = [];
+    w.onclick = function (e) { if (e.target === w) close(); };
+    function seg(k, l) { return '<div class="popb">' + l.map(function (x) { return '<button class="pb' + (o[k] === x[0] ? ' on' : '') + '" data-k="' + k + '" data-x="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'; }
+    /* 移動先のふだんの直：すでに行があればその直、なければ元と同じ */
+    function pick(tb) {
+      o.tb = tb; var ex = D.bases[tb].members.filter(function (x) { return V.real(x.name) === V.real(m.name); })[0]; o.car = '';
+      if (tb === '北海道') { o.ts = ''; o.tcar = ex ? S.mcar(ex, o.d) : ''; } else o.ts = ex && /直/.test(ex.shift) ? ex.shift : /直/.test(m.shift) ? m.shift : '1直';
+      o.wk = '';
+    }
+    function calc() {
+      items = []; N = null; if (!o.tb) return '移動先を選んでください'; if (!o.d) return '異動日を入れてください'; if (o.tb === '北海道' && !o.tcar) return '北海道の班（号車）を選んでください';
+      if (o.ret && o.ret <= o.d) return '戻る日は、異動日より後にしてください'; if (o.mcar && !/^[78]\d\d$/.test(o.mcar)) return '移動に使う号車は3けたの数字で入れてください'; if (o.mv && o.mv === o.wk) return '移動と走行が同じ時間帯です';
+      N = S.moveBase(JSON.parse(JSON.stringify(D)), o); [o.b, o.tb].forEach(function (q) { S.diffBase(D, N, q).forEach(function (x) { if (x.t === 'day' && x.name === m.name) items.push({ d: x.d, h: '<li><span class="dt">' + S.md(x.d) + '</span>' + q + (x.sh ? ' <small>' + esc(x.sh) + '</small>' : '') + '：' + (esc(x.from.replace(/\n/g, ' ')) || '<span class="none">なし</span>') + ' → <b>' + (esc(x.to.replace(/\n/g, ' ')) || '<span class="none">なし</span>') + '</b></li>' }); }); });
+      items.sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; }); return '';
+    }
+    function drawP() {
+      var y = w.querySelector('.pop'), sc = y ? y.scrollTop : 0, hk = o.tb === '北海道', cars = o.tb ? carsOf(o.tb).filter(function (c) { return !V.carAt(c, o.tb, S.add(o.d || d, 1)); }) : [], rest = o.tb ? carsOf(o.tb).filter(function (c) { return cars.indexOf(c) < 0; }) : [], teams = [];
+      if (hk) D.bases[o.tb].members.forEach(function (x) { var c = S.mcar(x, o.d); if (c && teams.indexOf(c) < 0) teams.push(c); });
+      w.innerHTML = '<div class="pop ep"><div class="poph"><b>' + esc(m.name) + '　拠点の異動</b><button class="px" id="mpx">×</button></div><p class="meta" style="font-size:14px">今：' + esc(b) + (S.SH(m.shift) ? '　' + S.SH(m.shift) : '') + '</p>' +
+        '<div class="popl">異動日（移動する日）</div><input type="date" id="mpd" value="' + o.d + '">' +
+        '<div class="popl">移動先</div>' + seg('tb', S.ORDER.filter(function (x) { return x !== b; }).map(function (x) { return [x, x]; })) +
+        (!o.tb ? '' : (hk ? '<div class="popl">北海道の班</div>' + seg('tcar', teams.sort().map(function (c) { return [c, c + '号車']; })) : '<div class="popl">移動先でのふだんの時間帯</div>' + seg('ts', [['1直', 'AM'], ['2直', 'PM']])) +
+          '<div class="popl">移動先で乗る号車</div>' + seg('car', [['', hk ? '班の号車' : '未定（あとで入れる）']].concat(cars.concat(rest).map(function (c) { var a = rest.indexOf(c) >= 0 ? V.carAt(c, o.tb, S.add(o.d || d, 1)) : ''; return [c, c + (a ? '（' + (a === '―' ? '拠点外' : a) + '）' : '')]; }))) +
+          '<div class="mday"><b id="mpl"></b><div class="popl">移動する時間帯</div>' + seg('mv', [['1直', 'AMに移動'], ['2直', 'PMに移動'], ['', '移動の記載なし']]) +
+          '<div class="popl">移動に使う号車（車両で移動するときだけ）</div><input type="text" id="mpc" inputmode="numeric" maxlength="3" placeholder="例：711" value="' + esc(o.mcar) + '" style="width:120px">' +
+          '<div class="popl">' + esc(o.tb) + 'での走行</div>' + seg('wk', [['', 'この日は走らない'], ['1直', 'AMに走行'], ['2直', 'PMに走行']]) + '</div>' +
+          '<div class="popl">' + esc(b) + 'に入っている、異動日より後の予定</div>' + seg('carry', [[true, o.tb + 'へ移す'], [false, '消す']]) + '<p class="meta">移すときは、号車を上で選んだ内容に置きかえます。' + esc(o.tb) + 'にもう予定がある日は、そちらを残します。</p>' +
+          '<div class="popl">' + esc(b) + 'に戻る日（応援など、戻るときだけ）</div><input type="date" id="mpr" value="' + o.ret + '">') +
+        '<div id="mpv"></div>' +
+        '<div class="popf"><button class="btn sub" id="mpn">やめる</button><button class="btn" id="mpo">この内容で設定</button></div></div>';
+      var g = function (i) { return document.getElementById(i); };
+      /* 文字・日付の入力中は、下の「変わる内容」だけを描き直す（押したボタンが効かなくなるのを防ぐ） */
+      var prev = function () {
+        var er = calc(); if (g('mpl')) g('mpl').textContent = (o.d ? S.md(o.d) : '異動日') + ' の予定'; g('mpo').disabled = !!er; g('mpo').style.opacity = er ? .4 : 1;
+        g('mpv').innerHTML = er ? '<p class="er">' + (o.tb ? '⚠ ' : '') + er + '</p>' : '<div class="popl">変わる内容（' + items.length + '件）</div><ul class="mvl">' + (items.map(function (x) { return x.h; }).join('') || '<li>予定の変更はありません</li>') + '</ul>';
+      };
+      prev(); w.querySelector('.pop').scrollTop = sc;
+      g('mpx').onclick = g('mpn').onclick = close;
+      w.querySelectorAll('[data-k]').forEach(function (x) { x.onclick = function () { var k = x.dataset.k, v = x.dataset.x; if (k === 'tb') pick(v); else o[k] = k === 'carry' ? v === 'true' : v; drawP(); }; });
+      g('mpd').oninput = function () { o.d = this.value; prev(); }; if (g('mpc')) g('mpc').oninput = function () { o.mcar = this.value.normalize('NFKC').trim(); prev(); }; if (g('mpr')) g('mpr').oninput = function () { o.ret = this.value; prev(); };
+      g('mpo').onclick = function () { if (calc()) return; D = N; close(); save(); st.base = o.tb; st.car = ''; st.sh = ''; st.ym = o.d.slice(0, 7); st.saved = m.name + ' さんを ' + S.md(o.d) + ' から' + o.tb + 'に異動しました（まだドライバーには出ていません。「ひとつ前に戻る」で取り消せます）'; drawKeep(); };
+    }
+    drawP();
+  }
   /* 名前を押したとき：その人の更新内容 */
   function namePop(m) {
     var b = st.base, mine = function (x) { return String(x.name || '').split('、').indexOf(m.name) >= 0; }, now = S.diffBase(S.loadPub(), D, b).filter(mine), log = ((D.changeLog || {})[b] || []);
     var h = now.length ? '<div class="lg new"><h4>まだ反映していない変更<span>' + now.length + '件</span></h4><ul>' + now.map(V.itemHtml).join('') + '</ul></div>' : '';
     log.forEach(function (e) { var it = e.items.filter(mine); if (it.length) h += '<div class="lg"><h4>' + S.updLabel(e.at) + ' の更新<span>' + it.length + '件</span></h4><ul>' + it.map(V.itemHtml).join('') + '</ul></div>'; });
     var w = document.createElement('div'); w.className = 'popbg'; w.id = 'np';
-    w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(m.name) + '</b><button class="px" id="npx">×</button></div><p class="meta">' + esc([b, b === '北海道' ? (S.mcar(m, M0()) ? S.mcar(m, M0()) + '号車' : '') : S.SH(m.shift), S.role(m, monthDays(st.ym).pop()), m.note, m.hidden ? 'ドライバー画面では非表示' : '', S.gone(m.name) ? '離籍' : ''].filter(Boolean).join('　')) + '</p>' + (h || '<p>この人の更新はまだありません。</p>') + '<p class="meta">並べ替え・非表示・削除・期間でまとめて入力は「まとめて入力」で行います。</p></div>';
-    document.body.appendChild(w); w.onclick = function (e) { if (e.target === w || e.target.id === 'npx') w.remove(); };
+    w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(m.name) + '</b><button class="px" id="npx">×</button></div><p class="meta">' + esc([b, b === '北海道' ? (S.mcar(m, M0()) ? S.mcar(m, M0()) + '号車' : '') : S.SH(m.shift), S.role(m, monthDays(st.ym).pop()), m.note, m.hidden ? 'ドライバー画面では非表示' : '', S.gone(m.name) ? '離籍' : ''].filter(Boolean).join('　')) + '</p>' + (S.gone(m.name) || /^TS/.test(m.name) ? '' : '<button class="btn sub small" id="npm" style="margin:4px 0 8px">拠点の異動を設定する</button>') + (h || '<p>この人の更新はまだありません。</p>') + '<p class="meta">並べ替え・非表示・削除・期間でまとめて入力は「まとめて入力」で行います。</p></div>';
+    document.body.appendChild(w); w.onclick = function (e) { if (e.target === w || e.target.id === 'npx') w.remove(); if (e.target.id === 'npm') { w.remove(); movePop(m, TODAY.slice(0, 7) === st.ym ? TODAY : M0()); } };
   }
   /* ---------- Excelから更新 ---------- */
   var XL = null;

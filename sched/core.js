@@ -141,7 +141,7 @@
      反映済みの更新（d.updP）に、まだ反映していない変更（反映済みの内容 pub とのちがい）を今日の日付で重ねる */
   S.updMap = function (d, pub, day) {
     var u = JSON.parse(JSON.stringify((pub || d).updP || {})); if (!pub) return u; day = day || S.iso(new Date());
-    var row = function (o, b, iso) { var r = {}, B = o.bases[b] || { members: [], days: {} }, x = B.days[iso] || {}; B.members.forEach(function (m) { if (x[m.id]) r[m.name] = (r[m.name] || '') + '/' + (b === '北海道' ? '' : m.shift) + x[m.id]; }); return r; };
+    var row = function (o, b, iso) { var r = {}, B = o.bases[b] || { members: [], days: {} }, x = B.days[iso] || {}; B.members.forEach(function (m) { if (x[m.id] && !(S.pointTo(x[m.id]) && S.pointTo(x[m.id]) !== b)) r[m.name] = (r[m.name] || '') + '/' + (b === '北海道' ? '' : m.shift) + x[m.id]; }); return r; };
     S.ORDER.forEach(function (b) {
       var ds = {}; [d, pub].forEach(function (o) { Object.keys((o.bases[b] || {}).days || {}).forEach(function (k) { ds[k] = 1; }); });
       Object.keys(ds).forEach(function (iso) {
@@ -166,8 +166,11 @@
   S.md = function (s) { var d = S.parse(s); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + S.WD[d.getDay()] + '）'; };
   /* 勤務日の判定 */
   S.isOff = function (v) { v = String(v || '').trim(); return !v || /^(欠勤|有休|有給|公休|休み?|休日|ー|－|-|×)$/.test(v); };
+  /* マスの先頭の「AM 」「PM 」は、その日だけふだんと時間帯がちがう印（例：「PM 821」「AM 移動」） */
+  S.apOf = function (v) { var x = String(v || '').match(/^(AM|PM)(?=\s)/); return x ? (x[1] === 'AM' ? '1直' : '2直') : ''; };
+  S.bare = function (v) { return String(v || '').replace(/^(AM|PM)\s+/, ''); };
   S.kind = function (v) {
-    v = String(v || '');
+    v = S.bare(v);
     if (S.isOff(v)) return /欠勤/.test(v) ? '欠勤' : /有休|有給/.test(v) ? '有休' : '休み';
     if (/同乗/.test(v)) return '同乗';
     if (/研修|トレ|教育|OJT|健康診断|入社|説明/.test(v)) return '研修等';
@@ -179,6 +182,7 @@
   };
   /* 北海道は「朝／夜」で直が決まる（号車はメンバーの所属号車） */
   S.shiftOf = function (base, m, v) {
+    if (S.apOf(v)) return S.apOf(v);
     if (base === '北海道') { v = String(v || ''); return /^朝/.test(v) ? '1直' : /^夜/.test(v) ? '2直' : (m.shift || '―'); }
     return m.shift;
   };
@@ -195,7 +199,7 @@
     return '';
   };
   S.label = function (base, m, v, d) {
-    v = String(v || '');
+    v = S.bare(v);
     if (v === '〇' && base === '北海道') return '拠点管理';
     if (v === '〇' || v === '勤務') return '勤務（号車未定）';
     if (base === '北海道' && /^(朝|夜)/.test(v)) { var rest = v.replace(/^(朝|夜)\s*/, ''); var c = S.mcar(m, d); if (/^\d{3}/.test(rest)) return rest; return (c ? c + '号車' : '') + (rest ? ' ' + rest : ''); }
@@ -215,7 +219,7 @@
   S.LONG_OFF = [{ from: '2026-12-27', to: '2027-01-04' }];
   S.longOff = function (d) { return S.LONG_OFF.some(function (x) { return d >= x.from && d <= x.to; }); };
   /* 予定が「愛知」「静岡勤務？」のように拠点名だけのとき、その拠点を返す */
-  S.pointTo = function (v) { var t = String(v || '').replace(/勤務|[？?\s]/g, ''); return S.ORDER.indexOf(t) >= 0 ? t : ''; };
+  S.pointTo = function (v) { var t = S.bare(v).replace(/勤務|[？?\s]/g, ''); return S.ORDER.indexOf(t) >= 0 ? t : ''; };
   /* 2拠点以上に名前がある人が、その日どの拠点にいるかを返す関数を作る。戻り値：{b:拠点} または 移動日 {from,to}、わからなければ null
      ・「神奈川→愛知」の日は移動日（両方の拠点の勤務として扱う）。その前は出発の拠点、後は到着の拠点
      ・片方だけに内容がある日、片方が「愛知」とだけ書かれた日は、その拠点
@@ -252,6 +256,30 @@
   S.away = function (H, D, base, name, d) {
     if (!Object.keys(D.bases[base].days[d] || {}).length) return '';
     var h = H(name, d); if (!h) return ''; if (h.from) return h.from === base || h.to === base ? '' : h.to; return h.b === base ? '' : h.b;
+  };
+  /* 拠点の異動をまとめて入れる。o＝{ b:元の拠点, id:元の行, d:異動日, tb:移動先, ts:移動先の直（北海道は空）, tcar:北海道の班の号車, car:移動先で乗る号車（空＝未定）,
+     mv:移動する直（空＝移動の記載なし）, mcar:移動に使う号車, wk:異動日に移動先で走る直（空＝なし）, carry:元の拠点の先の予定を移す, ret:戻る日 }
+     元の拠点の異動日より前・戻る日より後の予定は変えない */
+  S.moveBase = function (D, o) {
+    var F = D.bases[o.b], T = D.bases[o.tb], m = F.members.filter(function (x) { return x.id === o.id; })[0], hk = o.tb === '北海道', tid = hk ? m.name : m.name + '|' + o.ts, cut = S.add(o.d, -1);
+    var t = T.members.filter(function (x) { return x.id === tid; })[0];
+    if (!t) { t = { id: tid, name: m.name, shift: hk ? '' : o.ts, role: '', car: hk ? o.tcar : '', note: '', since: o.d }; if (m.hidden) t.hidden = true; if (m.end) t.end = m.end; T.members.push(t); }
+    else { if (t.until && t.until >= o.d || t.until && t.until < o.d) delete t.until; if (t.since && t.since > o.d) t.since = o.d; if (hk && S.mcar(t, o.d) !== o.tcar) t.carLog = (t.carLog || []).filter(function (x) { return x.d < o.d; }).concat([{ d: o.d, car: o.tcar }]); }
+    if (o.ret) delete m.until; else m.until = o.d;
+    var put = function (B, id, d, v) { var r = B.days[d] = B.days[d] || {}; if (v) r[id] = v; else delete r[id]; };
+    var pre = function (sh, own) { return sh === own ? '' : (sh === '1直' ? 'AM ' : 'PM '); };
+    var work = function (sh) { return hk ? (sh === '2直' ? '夜' : '朝') + (o.car && o.car !== o.tcar ? ' ' + o.car : '') : pre(sh, o.ts) + (o.car || '勤務'); };
+    /* 異動日 */
+    put(F, m.id, o.d, o.mv ? pre(o.mv, m.shift) + (o.mcar || '移動') + '\n' + o.b + '→' + o.tb : '');
+    put(T, tid, o.d, o.wk ? work(o.wk) : '');
+    /* 異動日より後：元の拠点からは外し、必要なら移動先へ */
+    Object.keys(F.days).sort().forEach(function (d) {
+      if (d <= o.d || (o.ret && d > o.ret)) return; var v = F.days[d][m.id]; if (!v) return; delete F.days[d][m.id];
+      if (!o.carry || d === o.ret || S.pointTo(v) || v.indexOf(o.b + '→' + o.tb) >= 0 || (T.days[d] || {})[tid]) return;
+      var k = S.kind(v); put(T, tid, d, k === '走行' || k === '同乗' ? work(hk ? S.shiftOf(o.b, m, v) : o.ts) : hk ? v : S.bare(v));
+    });
+    if (o.ret) put(T, tid, o.ret, pre('1直', hk ? '' : o.ts) + '移動\n' + o.tb + '→' + o.b);
+    return D;
   };
   S.place = function (b) { b = String(b || '').trim(); if (/今里|裾野/.test(b) || b === 'FTT') return 'FTT裾野'; if (/沼津/.test(b)) return 'FTT沼津'; return b; };
   /* 号車がその日どこにあるかを調べる関数を作る。
