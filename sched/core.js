@@ -284,10 +284,10 @@
     };
   };
   S.tenko = function (D, base, iso) { return ((D.tenko || {})[iso] || {})[base] || {}; };
-  /* 在籍者（管理者サイトの在籍者リストと連動）。リストにない人＝退職（離籍）として、勤務していた月の表にだけグレーで残し、翌月からは出さない。
+  /* 在籍者（管理者サイトの在籍者リストと連動）。リストにない人＝離籍として、ドライバー画面には出さない。管理者画面では、勤務していた月の表にグレーで残す。
      名前だけを読み取り専用で受け取り、端末に覚えておく。読み取れないときは前回の内容、初めてなら下の離籍者だけを外す */
   var ROSTER_API = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
-  var GONE0 = ['鈴木辰也', '長武諭', '前田浩延', '小倉宏明', '松田靖之', '近藤想空'], ros = null;
+  var GONE0 = ['鈴木辰也', '長武諭', '前田浩延', '小倉宏明', '松田靖之', '近藤想空', '木村岳久', '石山隼野'], ros = null;
   function nk(n) { n = String(n || '').normalize('NFKC').replace(/\s+/g, '').replace(/\(\d+\)$/, ''); return S.fullName(n).replace(/髙/g, '高').replace(/﨑/g, '崎').replace(/[邉邊]/g, '辺').replace(/靍/g, '鶴').replace(/籔/g, '藪'); }
   function readRos() { try { var x = JSON.parse(localStorage.getItem('sched_roster') || 'null'); return x && x.length >= 20 ? x : null; } catch (e) { return null; } }
   S.gone = function (name) {

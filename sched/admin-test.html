@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224b"></script><script src="core.js?v=21"></script>
+<script src="data.js?v=20261224b"></script><script src="core.js?v=22"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .hero .in,.wrap{max-width:1400px}
@@ -722,7 +722,7 @@
     var h = head() + pubBar();
     h += st.tab === 'input' ? inputView() : st.tab === 'car' ? carView() : st.tab === 'count' ? countView() : tenkoView();
     var gn = {}; S.ORDER.forEach(function (b) { D.bases[b].members.forEach(function (m) { if (S.gone(m.name)) (gn[b] = gn[b] || {})[m.name] = 1; }); });
-    if (Object.keys(gn).length) h += '<section class="card" id="gonebox"><h2>退職（離籍）した人</h2><p class="meta">管理者サイトの「在籍者」にいない人です。勤務していた月の表にだけグレーで右端に残し、翌月からは出しません。在籍しているのに載っている人は、在籍者リストの名前を確認してください。' + (S.rosterReady() ? '' : '（在籍者リストをまだ読み取れていないため、前に確認した離籍者だけです）') + '</p>' + Object.keys(gn).map(function (b) { return '<p style="margin:4px 0"><b>' + b + '</b>　' + Object.keys(gn[b]).map(esc).join('・') + '</p>'; }).join('') + '</section>';
+    if (Object.keys(gn).length) h += '<section class="card" id="gonebox"><h2>離籍した人</h2><p class="meta">管理者サイトの「在籍者」にいない人です。この管理者画面では、勤務していた月の表にグレーで右端に残します。ドライバー画面には出しません。在籍しているのに載っている人は、在籍者リストの名前を確認してください。' + (S.rosterReady() ? '' : '（在籍者リストをまだ読み取れていないため、前に確認した離籍者だけです）') + '</p>' + Object.keys(gn).map(function (b) { return '<p style="margin:4px 0"><b>' + b + '</b>　' + Object.keys(gn[b]).map(esc).join('・') + '</p>'; }).join('') + '</section>';
     app.innerHTML = h;
     app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; st.sel = {}; st.saved = ''; draw(); }; });
     document.getElementById('ym').onchange = function () { if (this.value) { st.ym = this.value; st.sel = {}; draw(); } };
