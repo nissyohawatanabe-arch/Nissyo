@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール・点呼（テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261224a"></script><script src="core.js?v=14"></script>
+<script src="data.js?v=20261224a"></script><script src="core.js?v=15"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <style>
 .today{border:2px solid var(--navy)}
@@ -111,6 +111,7 @@
 .chip.duty::after{content:"勤務先";font-size:10px;font-weight:900;background:#ffd34d;color:#5a4300;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 .g.wkv td{height:38px;font-size:14px}.g.wkv td.t{font-size:12px}.g.wkv td small.s{font-size:10px}
 .g td.aw,.g td.e.aw{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px)!important;color:#7d8492!important;font-weight:600}
+.cw2 td.cc.noc{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px);color:#7d8492;font-size:12px;font-weight:600;text-align:center}
 .legend .awl{background:repeating-linear-gradient(135deg,#d3d6dc 0 5px,#dfe1e6 5px 10px);color:#5f6878}
 /* AM・PM を1段で並べるとき */
 .g th.gp{font-size:14px;padding:3px 0}.g thead th.gp-AM{background:#ffe0a8;color:#7a4200}.g thead th.gp-PM{background:#3b4a8f;color:#fff}.g thead th.gp-X{background:#e3e6ec;color:#444;font-size:11px;white-space:nowrap;overflow:hidden}
@@ -177,7 +178,7 @@
     if (week) { var w = weekDays(); return '<div class="mh"><button id="pw" aria-label="前の週">‹</button><b>' + S.md(w[0]) + ' 〜 ' + S.md(w[6]) + '</b><button id="nw" aria-label="次の週">›</button></div>'; }
     var p = st.ym.split('-').map(Number); return '<div class="mh"><button id="pm" aria-label="前の月">‹</button><b>' + p[0] + '年' + p[1] + '月</b><button id="nm" aria-label="次の月">›</button></div>';
   }
-  var pointTo = S.pointTo, HOME = S.homes(D);
+  var pointTo = S.pointTo, HOME = S.homes(D), CARAT = S.carPlaces(D);
   function away(m, iso) { return S.away(HOME, D, st.base, m.name, iso); }
   /* 机上の日は AM／PM の区別をしない */
   function desk(v) { return /机上/.test(v); }
@@ -393,8 +394,8 @@
           var nm = function (x) { return '<span class="' + (real(x.m.name) === st.name ? 'me' : '') + '">' + esc(x.m.name) + '</span>'; };
           return '<td class="cc">' + dv.map(nm).join('<br>') + (rd.length ? '<span class="rd">同乗 ' + rd.map(nm).join('・') + '</span>' : '') + '</td>';
         };
-        return '<tr' + (iso === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(iso) + '</td>' + show.map(function (c) { return cell(c, '1直') + cell(c, '2直'); }).join('') + '</tr>';
-      }).join('') + '</table></div><p class="meta">空欄はその直に割り当てなし（走行しない）です。</p>';
+        return '<tr' + (iso === TODAY ? ' class="td"' : '') + '><td class="nm" style="color:' + (wd === 0 ? 'var(--red)' : wd === 6 ? '#1c5fa8' : 'inherit') + '">' + S.md(iso) + '</td>' + show.map(function (c) { var o = CARAT(c, st.base, iso); return o ? '<td class="cc noc" colspan="2">' + (o === '―' ? '' : esc(o)) + '</td>' : cell(c, '1直') + cell(c, '2直'); }).join('') + '</tr>';
+      }).join('') + '</table></div><p class="meta">空欄はその直に割り当てなし（走行しない）です。グレーは車両がこの拠点にない期間で、文字は車両のある場所です。</p>';
     return h;
   }
   /* 各拠点の最終更新日（管理者が反映したとき、その拠点に変更があれば更新）。1週間以内は赤で強調 */
@@ -456,7 +457,7 @@
     if (st.tab === 'me') h += st.name ? mineHtml() : '<section class="card"><p>「名前を選ぶ」から自分の名前を選んでください。</p></section>';
     else if (!st.base) h += '<section class="card"><p>上のボタンから拠点を選んでください。</p></section>';
     else h += '<section class="card" style="padding-top:4px">' + updHtml() + '</section><section class="card today">' + dayPanel(TODAY, '本日 ' + S.md(TODAY) + ' の勤務') + '</section>' +
-      '<section class="card"><h2>' + esc(st.base) + '拠点のスケジュール</h2><div class="seg">' + [['month', '月の一覧'], ['week', '週の一覧'], ['long', '1日ずつ'], ['car', '号車ごと']].map(function (v) { return '<button class="chip' + (st.view === v[0] ? ' on' : '') + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+      '<section class="card"><h2>' + esc(st.base) + '拠点のスケジュール</h2><div class="seg">' + [['month', '月の一覧'], ['long', '1日ずつ'], ['car', '号車ごと']].map(function (v) { return '<button class="chip' + (st.view === v[0] ? ' on' : '') + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' +
       (st.view === 'long' ? longHtml() : st.view === 'car' ? carHtml() : gridHtml(st.view === 'week')) + '</section>';
     app.innerHTML = h;
     var $ = function (id) { return document.getElementById(id); };

@@ -227,6 +227,52 @@
     if (!Object.keys(D.bases[base].days[d] || {}).length) return '';
     var h = H(name, d); if (!h) return ''; if (h.from) return h.from === base || h.to === base ? '' : h.to; return h.b === base ? '' : h.b;
   };
+  S.place = function (b) { b = String(b || '').trim(); if (/今里|裾野/.test(b) || b === 'FTT') return 'FTT裾野'; if (/沼津/.test(b)) return 'FTT沼津'; return b; };
+  /* 号車がその日どこにあるかを調べる関数を作る。
+     走行・同乗・トレーニングで使った日と「820 福岡→福山」「816 引渡 静岡→今里」などの移動の記載、管理者が登録した移動予定から判定する */
+  S.carPlaces = function (D) {
+    var H = S.homes(D), days = {}, memo = {};
+    function put(c, d, k, v) { var x = days[c] = days[c] || {}; x = x[d] = x[d] || { run: {}, mv: [] }; if (k === 'run') x.run[v] = 1; else if (!x.mv.some(function (m) { return m[0] === v[0] && m[1] === v[1]; })) x.mv.push(v); }
+    S.ORDER.forEach(function (b) {
+      var B = D.bases[b]; if (!B) return;
+      Object.keys(B.days).forEach(function (d) {
+        B.members.forEach(function (m) {
+          var v = B.days[d][m.id]; if (!v || S.isOff(v)) return;
+          var car = '', word = '', moved = {};
+          String(v).split(/\n/).forEach(function (l) {
+            var c = l.match(/(?:^|\D)([78]\d\d)(?!\d)/); if (c) { car = c[1]; word = ''; } word += l;
+            var a = l.match(/([^\s→]+)\s*→\s*([^\s→]+)/); if (!a || !car) return;
+            var f = S.place(a[1]), t = S.place(a[2]);
+            if (/受け?取/.test(word) && /^FTT/.test(t)) { var w = f; f = t; t = w; } /* 「810 受取 愛知→沼津」は沼津から受け取ってくる意味 */
+            moved[car] = 1; put(car, d, 'mv', [f, t]);
+          });
+          var cr = S.carOf(b, m, v, d);
+          if (cr && !moved[cr] && !S.away(H, D, b, m.name, d)) put(cr, d, 'run', b);
+        });
+      });
+    });
+    (D.moves || []).forEach(function (m) { if (m.car && m.date) put(m.car, m.date, 'mv', [S.place(m.from), S.place(m.to)]); });
+    Object.keys(D.carDays || {}).forEach(function (d) { Object.keys(D.carDays[d]).forEach(function (c) { var b = D.carDays[d][c].base; if (b) put(c, d, 'run', S.place(b)); }); });
+    function marks(c) {
+      if (memo[c]) return memo[c];
+      return (memo[c] = Object.keys(days[c] || {}).sort().map(function (d) {
+        var x = days[c][d], at = {}, r = Object.keys(x.run), fs = x.mv.map(function (m) { return m[0]; }), ts = x.mv.map(function (m) { return m[1]; });
+        r.concat(fs, ts).forEach(function (b) { at[b] = 1; });
+        var s = fs.filter(function (b) { return ts.indexOf(b) < 0; })[0] || fs[0] || r[0], e = ts.filter(function (b) { return fs.indexOf(b) < 0; })[0] || ts[ts.length - 1] || r[r.length - 1];
+        return { d: d, at: at, s: s, e: e };
+      }));
+    }
+    /* base にあるときは空。ないときは、ある場所の名前（わからなければ '―'） */
+    return function (c, base, d) {
+      var M = marks(c), p = null, n = null;
+      for (var i = 0; i < M.length; i++) { if (M[i].d === d) return M[i].at[base] ? '' : M[i].e; if (M[i].d < d) p = M[i]; else { n = M[i]; break; } }
+      if (!p && !n) return '';
+      if (!p) return n.s === base ? '' : n.s;
+      if (p.e !== base) return p.e;
+      if (!n || n.s === base) return '';
+      return p.d.slice(0, 7) === d.slice(0, 7) && n.d.slice(0, 7) !== d.slice(0, 7) ? '' : '―';
+    };
+  };
   S.tenko = function (D, base, iso) { return ((D.tenko || {})[iso] || {})[base] || {}; };
   S.people = function (D, base) { var seen = {}, out = []; D.bases[base].members.forEach(function (m) { if (!seen[m.name]) { seen[m.name] = 1; out.push(m.name); } }); return out; };
   S.CSS = ':root{--bg:#f2f4f8;--ink:#333;--card:#fff;--line:#d9dfea;--sub:#5f6878;--navy:#002c83;--navysoft:#e8ecf5;--acc:#b48044;--accsoft:#f7efe4;--red:#c8102e;--redsoft:#fde8eb;--ok:#1d7a46;--oksoft:#e3f3ea}' +
