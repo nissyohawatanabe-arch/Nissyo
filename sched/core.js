@@ -10,7 +10,7 @@
      管理者が「保存してドライバーに反映」を押したときだけ PUB を更新する。 */
   var PUB = KEY + '_pub';
   function seedCopy() { return JSON.parse(JSON.stringify(window.SCHED_SEED)); }
-  var ALIAS = { '松田': '松田靖之', '米田さん': '米田健康', '小野さん': '小野拓巳', '宮下圭祐': '宮下佳祐', '籔本純平': '藪本純平' }; /* 正しい表記は在籍者リスト（12/23）による */
+  var ALIAS = { '松田': '松田靖之', '米田さん': '米田健康', '小野さん': '小野拓巳', '宮下圭祐': '宮下佳祐', '籔本純平': '藪本純平', '潤': '長濵潤' }; /* 正しい表記は在籍者リスト（12/23）による */
   S.fullName = function (n) { return ALIAS[n] || n; };
   /* 追加の月（SCHED_SEED.add）を取り込む。from 以降の予定だけ入れ替え、それより前の予定・端末での入力は残す。
      メンバーは since（いつから）・until（いつまで）で月ごとに出し分け、役割・北海道の号車は日付つきで記録する */
@@ -78,6 +78,7 @@
         var second = /（\d）$/.test(m.name), full = ALIAS[m.name] || (second ? m.name.replace(/（\d）$/, '') : ''); if (!full) return; /* 「中澤里美（2）」の行は同じ人。内容がちがう日は2行目が正しい（12/24確認） */
         var old = m.id, nid = m.id.replace(m.name, full), ex = B.members.filter(function (x) { return x !== m && x.id === nid; })[0];
         Object.keys(B.days || {}).forEach(function (d) { var r = B.days[d]; if (r[old] === undefined) return; if (!r[nid] || second) r[nid] = r[old]; delete r[old]; });
+        var mq = (o.mord || {})[b]; if (mq) mq.ids = mq.ids.map(function (i) { return i === old ? nid : i; });
         if (ex) B.members.splice(B.members.indexOf(m), 1); else { m.name = full; m.id = nid; }
       });
     });
@@ -380,10 +381,17 @@
      名前だけを読み取り専用で受け取り、端末に覚えておく。読み取れないときは前回の内容、初めてなら下の離籍者だけを外す */
   var ROSTER_API = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
   var GONE0 = ['鈴木辰也', '長武諭', '前田浩延', '小倉宏明', '松田靖之', '近藤想空', '木村岳久', '石山隼野'], ros = null;
-  function nk(n) { n = String(n || '').normalize('NFKC').replace(/\s+/g, '').replace(/\(\d+\)$/, ''); return S.fullName(n).replace(/髙/g, '高').replace(/﨑/g, '崎').replace(/[邉邊]/g, '辺').replace(/靍/g, '鶴').replace(/籔/g, '藪'); }
+  /* 離籍の連絡があった人（12/25）。在籍者リストに退職日が入る前でも離籍として扱う */
+  var LEFT = ['上杉祐司', '永田肇', '藪本純平', '米田健康'];
+  /* 入社予定の人。在籍者リストは入社日まで名前を返さないので、この日までは在籍扱いにして予定を出す */
+  var COMING = { '岡本幸治': '2027-01-14', '長濵潤': '2027-01-14' };
+  function hit(list, name) { return list.map(nk).indexOf(nk(name)) >= 0; }
+  function nk(n) { n = String(n || '').normalize('NFKC').replace(/\s+/g, '').replace(/\(\d+\)$/, ''); return S.fullName(n).replace(/髙/g, '高').replace(/﨑/g, '崎').replace(/[邉邊]/g, '辺').replace(/靍/g, '鶴').replace(/籔/g, '藪').replace(/[濱濵]/g, '浜'); }
   function readRos() { try { var x = JSON.parse(localStorage.getItem('sched_roster') || 'null'); return x && x.length >= 20 ? x : null; } catch (e) { return null; } }
   S.gone = function (name) {
     if (/^TS/.test(name)) return false; /* TSの方は在籍者リストの対象外 */
+    if (hit(LEFT, name)) return true;
+    if (hit(Object.keys(COMING).filter(function (n) { return S.iso(new Date()) <= COMING[n]; }), name)) return false;
     if (!ros) { var l = readRos(); ros = {}; if (l) { ros.list = {}; l.forEach(function (n) { ros.list[nk(n)] = 1; }); } }
     return ros.list ? !ros.list[nk(name)] : GONE0.map(nk).indexOf(nk(name)) >= 0;
   };
