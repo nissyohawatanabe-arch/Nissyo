@@ -384,7 +384,7 @@
   /* 離籍の連絡があった人（12/25）。在籍者リストに退職日が入る前でも離籍として扱う */
   var LEFT = ['上杉祐司', '永田肇', '藪本純平', '米田健康'];
   /* 入社予定の人。在籍者リストは入社日まで名前を返さないので、この日までは在籍扱いにして予定を出す */
-  var COMING = { '岡本幸治': '2027-01-14', '長濵潤': '2027-01-14' };
+  var COMING = { '岡本幸治': '2027-01-14' };
   function hit(list, name) { return list.map(nk).indexOf(nk(name)) >= 0; }
   function nk(n) { n = String(n || '').normalize('NFKC').replace(/\s+/g, '').replace(/\(\d+\)$/, ''); return S.fullName(n).replace(/髙/g, '高').replace(/﨑/g, '崎').replace(/[邉邊]/g, '辺').replace(/靍/g, '鶴').replace(/籔/g, '藪').replace(/[濱濵]/g, '浜'); }
   function readRos() { try { var x = JSON.parse(localStorage.getItem('sched_roster') || 'null'); return x && x.length >= 20 ? x : null; } catch (e) { return null; } }
