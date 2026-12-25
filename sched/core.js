@@ -1,9 +1,11 @@
 /* 走行スケジュール・点呼表：共通処理
    反映済みの内容は Apps Script（管理者サイト）に保存し、全員が同じものを読む。まだ1回も反映していないときは data.js の内容を使う */
 (function () {
-  var KEY = 'schedadm_v2', SRV = 'sched_srv';
+  /* テスト画面（?test=1・test.html）は、保存先も端末の下書きも本番と分ける */
+  var TEST = !!window.SCHED_TEST || /[?&]test=1/.test(location.search || ''), TS = TEST ? '_t' : '';
+  var KEY = 'schedadm_v2' + TS, SRV = 'sched_srv' + TS;
   var ADMIN_API = 'https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec';
-  var S = window.SCHED = {};
+  var S = window.SCHED = {}; S.TEST = TEST; S.TS = TS;
   S.ORDER = ['北海道', '東京', '神奈川', '静岡', '愛知', '大阪', '福岡'];
   S.WD = ['日', '月', '火', '水', '木', '金', '土'];
   /* 表示は AM／PM（データの中は 1直／2直 のまま） */
@@ -121,7 +123,7 @@
   };
   /* 反映済みの最新の内容を受け取る。変わっていたら true */
   S.syncDoc = function () {
-    return S.api('schedApiGet', [S.rev()]).then(function (x) {
+    return S.api('schedApiGet', [S.rev(), TEST ? 't' : '']).then(function (x) {
       if (!x || !x.rev || x.same || !x.doc || JSON.parse(x.doc).ver !== (window.SCHED_SEED || {}).ver) return false;
       setSrv({ rev: x.rev, at: x.at, by: x.by, doc: x.doc }); return true;
     });
@@ -226,7 +228,7 @@
   /* 全員に反映する。src＝取り込んだExcelの控え（次に取り込むときに比べるもと） */
   S.publish = function (d, tok, by, nd, src) {
     var o = S.prepare(d, nd), t = JSON.stringify(o);
-    return S.api('schedApiSave', [tok, S.rev(), t, src ? JSON.stringify(src) : '', by || '']).then(function (x) { setSrv({ rev: x.rev, at: x.at, by: x.by, doc: t }); S.save(o); S.rebase(); return o; });
+    return S.api('schedApiSave', [tok, S.rev(), t, src ? JSON.stringify(src) : '', by || '', TEST ? 't' : '']).then(function (x) { setSrv({ rev: x.rev, at: x.at, by: x.by, doc: t }); S.save(o); S.rebase(); return o; });
   };
   /* だれの・どの日の予定が・いつ更新されたか：{拠点:{名前:{予定の日:更新した日}}}
      反映済みの更新（d.updP）に、まだ反映していない変更（反映済みの内容 pub とのちがい）を今日の日付で重ねる */

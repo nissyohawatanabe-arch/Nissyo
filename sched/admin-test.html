@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>走行スケジュール（管理者）｜ウーブン走行業務</title>
-<script src="data.js?v=20261225d"></script><script src="next.js?v=4"></script><script src="core.js?v=37"></script><script src="view.js?v=7"></script><script src="xl.js?v=4"></script><script src="xbase.js?v=1"></script><script src="drive.js?v=1"></script>
+<script src="data.js?v=20261225d"></script><script src="next.js?v=4"></script><script src="core.js?v=38"></script><script src="view.js?v=7"></script><script src="xl.js?v=4"></script><script src="xbase.js?v=1"></script><script src="drive.js?v=1"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=2">
 <style>
@@ -361,7 +361,7 @@
     document.body.appendChild(w); w.onclick = function (e) { if (e.target === w || e.target.id === 'npx') w.remove(); if (e.target.id === 'npm') { w.remove(); movePop(m, TODAY.slice(0, 7) === st.ym ? TODAY : M0()); } };
   }
   /* ---------- ドライブから反映 ---------- */
-  var XL = null, PK = 'schedadm_v2_src';
+  var XL = null, PK = 'schedadm_v2_src' + S.TS;
   function tok() { try { return sessionStorage.getItem('admTok') || ''; } catch (e) { return ''; } }
   function byName() { try { return localStorage.getItem('mzBy') || ''; } catch (e) { return ''; } }
   function pend(x) { try { if (x === undefined) return JSON.parse(localStorage.getItem(PK) || 'null'); if (x) localStorage.setItem(PK, JSON.stringify(x)); else localStorage.removeItem(PK); } catch (e) {} return null; }
@@ -381,7 +381,7 @@
   function fromDrive() {
     if (!tok()) { XL = { err: errText('ログイン') }; st.tab = 'excel'; draw(); return; }
     st.tab = 'excel'; XL = { busy: 'ドライブのファイルを探しています…' }; draw(); var src = null;
-    S.syncDoc().then(function (n) { if (n) reload3(); return S.api('schedApiSrc', [tok()]); }).then(function (x) { src = x && x.src ? JSON.parse(x.src) : null; return S.api('schedApiFiles', [tok()]); }).then(function (fs) {
+    S.syncDoc().then(function (n) { if (n) reload3(); return S.api('schedApiSrc', [tok(), S.TEST ? 't' : '']); }).then(function (x) { src = x && x.src ? JSON.parse(x.src) : null; return S.api('schedApiFiles', [tok()]); }).then(function (fs) {
       if (!fs.length) throw new Error('ドライブの「＠点呼・スケジュール」に、走行スケジュール・点呼先のファイルが見つかりませんでした。');
       var out = [], i = 0; fs.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
       return (function nx() { if (i >= fs.length) return out; var f = fs[i++]; XL = { busy: '「' + f.name + '」を読み取っています…（' + i + '/' + fs.length + '）' }; draw(); return S.api('schedApiFile', [tok(), f.id]).then(function (x) { return S.readXlsx(bytes(x.b64)); }).then(function (sh) { out.push({ name: f.name, at: f.at, sheets: sh }); return nx(); }, function (e) { throw new Error('「' + f.name + '」を読み取れませんでした。' + (/[ぁ-ん]/.test(e.message) ? e.message : '')); }); })();
@@ -423,7 +423,7 @@
     g('xf').onchange = function () {
       var fs = [].slice.call(this.files); if (!fs.length) return; var bad = fs.filter(function (f) { return !/\.xlsx$/i.test(f.name); })[0]; if (bad) { XL = { err: '「' + bad.name + '」は読み取れません。.xlsx のファイルを選んでください。' }; drawKeep(); return; }
       XL = { busy: '読み取っています…' }; draw();
-      (tok() ? S.api('schedApiSrc', [tok()]).catch(function () { return null; }) : Promise.resolve(null)).then(function (x) { return Promise.all(fs.map(function (f) { return f.arrayBuffer().then(S.readXlsx).then(function (sh) { return { name: f.name, at: new Date(f.lastModified).toISOString(), sheets: sh }; }); })).then(function (o) { startPlan(o, x && x.src ? JSON.parse(x.src) : null); }); }).catch(function (e) { XL = { err: 'このファイルは読み取れませんでした。' + (/[ぁ-ん]/.test(e.message) ? e.message : '') }; drawKeep(); });
+      (tok() ? S.api('schedApiSrc', [tok(), S.TEST ? 't' : '']).catch(function () { return null; }) : Promise.resolve(null)).then(function (x) { return Promise.all(fs.map(function (f) { return f.arrayBuffer().then(S.readXlsx).then(function (sh) { return { name: f.name, at: new Date(f.lastModified).toISOString(), sheets: sh }; }); })).then(function (o) { startPlan(o, x && x.src ? JSON.parse(x.src) : null); }); }).catch(function (e) { XL = { err: 'このファイルは読み取れませんでした。' + (/[ぁ-ん]/.test(e.message) ? e.message : '') }; drawKeep(); });
     };
     if (!XL || !XL.R) return;
     app.querySelectorAll('.qa').forEach(function (el) {
@@ -436,14 +436,14 @@
     g('xno').onclick = function () { XL = null; drawKeep(); };
     var into = function () { var nd = Object.assign({}, st.nd || {}, XL.R.nd), c = XL.ch[0]; D = XL.R.D; save(); pend(XL.R.src); st.nd = nd; try { localStorage.setItem(PK + '_nd', JSON.stringify(nd)); } catch (e) {} if (c) { st.base = c.b; var i = c.it.filter(function (x) { return x.d; })[0]; if (i) st.ym = i.d.slice(0, 7); } };
     g('xdr').onclick = function () { into(); XL = null; st.tab = 'list'; st.view = 'month'; st.saved = '下書きに入れました。確認して「保存してドライバーに反映」を押すと、全員の画面に出ます'; draw(); window.scrollTo(0, 0); };
-    g('xok').onclick = function () { ask('この内容を、全員のドライバー画面に反映しますか？', function () { into(); XL = null; st.tab = 'list'; st.view = 'month'; goPub(); window.scrollTo(0, 0); }, false, '反映する'); };
+    g('xok').onclick = function () { ask(S.TEST ? 'この内容を、テストのドライバー画面に反映しますか？\n（本番には出ません）' : 'この内容を、全員のドライバー画面に反映しますか？', function () { into(); XL = null; st.tab = 'list'; st.view = 'month'; goPub(); window.scrollTo(0, 0); }, false, '反映する'); };
   }
   /* 全員に反映する */
   function goPub() {
     if (st.pubbing) return; if (!tok()) { st.saved = ''; draw(); alert(errText('ログイン')); return; }
     var nd = st.nd; if (!nd) try { nd = JSON.parse(localStorage.getItem(PK + '_nd') || 'null'); } catch (e) {}
     st.pubbing = 1; st.saved = ''; draw();
-    S.publish(D, tok(), byName(), nd, pend()).then(function (o) { st.pubbing = 0; D = o; lastJson = JSON.stringify(D); UNDO = []; schedIdx = null; pend(null); st.nd = null; try { localStorage.removeItem(PK + '_nd'); } catch (e) {} st.saved = '全員のドライバー画面に反映しました'; draw(); }).catch(function (e) {
+    S.publish(D, tok(), byName(), nd, pend()).then(function (o) { st.pubbing = 0; D = o; lastJson = JSON.stringify(D); UNDO = []; schedIdx = null; pend(null); st.nd = null; try { localStorage.removeItem(PK + '_nd'); } catch (e) {} st.saved = (S.TEST ? 'テストのドライバー画面に反映しました（本番には出ていません）' : '全員のドライバー画面に反映しました'); draw(); }).catch(function (e) {
       st.pubbing = 0;
       if (/CONFLICT/.test(String(e && e.message))) return S.syncDoc().then(function () { reload3(); draw(); alert('ほかの管理者が先に反映していたため、その内容とあなたの変更を合わせました。\n内容を確認して、もう一度「保存してドライバーに反映」を押してください。'); });
       draw(); alert('反映できませんでした。' + errText(e));
@@ -958,7 +958,7 @@
   var scrollKeep = null;
   function drawKeep() { var g = app.querySelector('.grid'); scrollKeep = g ? [g.scrollLeft, g.scrollTop, window.scrollY] : [0, 0, window.scrollY]; draw(); }
   /* 保存してドライバーに反映 */
-  function pubBar() { return (st.pubbing ? '<div class="pubbar"><b>反映しています…（10秒ほどかかることがあります）</b></div>' : pubBar0()) + (st.tab === 'excel' ? '' : '<p style="margin:0 0 12px"><button class="btn" id="godr">↻ ドライブから反映（走行スケジュール・点呼表）</button></p>'); }
+  function pubBar() { return (S.TEST ? '<div class="pubbar" style="background:#ffd34d;border-color:#e0a800"><b style="font-size:16px">テスト画面です。ここで反映しても、本番のドライバー画面には出ません。</b><span style="flex:1"></span><a class="btn sub small" href="test.html" target="_blank" rel="noopener" style="text-decoration:none">テストのドライバー画面を開く</a><button class="btn sub small" id="trst">テストを最初からやり直す</button><button class="btn small" id="tlive">本番の画面に戻る</button></div>' : '') + (st.pubbing ? '<div class="pubbar"><b>反映しています…（10秒ほどかかることがあります）</b></div>' : pubBar0()) + (st.tab === 'excel' ? '' : '<p style="margin:0 0 12px"><button class="btn" id="godr">↻ ドライブから反映（走行スケジュール・点呼表）</button>' + (S.TEST ? '' : ' <button class="btn sub" id="ttest">テスト画面で試す</button>') + '</p>'); }
   function who() { var i = S.srvInfo(); return i && i.by ? '　' + esc(i.by) : ''; }
   function pubBar0() {
     var at = S.pubAt(), when = at ? (function (d) { return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); })(new Date(at)) : '';
@@ -980,8 +980,11 @@
     document.getElementById('exp').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D)], { type: 'application/json' })); a.download = 'schedule-' + TODAY + '.json'; a.click(); };
     app.querySelectorAll('[data-undo]').forEach(function (b) { b.onclick = undo; });
     var pb = document.getElementById('pubgo'); if (pb) pb.onclick = function () {
-      ask('入力した内容を保存して、全員のドライバー画面に反映しますか？', goPub, false, '反映する');
+      ask(S.TEST ? '入力した内容を、テストのドライバー画面に反映しますか？\n（本番には出ません）' : '入力した内容を保存して、全員のドライバー画面に反映しますか？', goPub, false, '反映する');
     };
+    var go = function (t) { var q = new URLSearchParams(location.search); if (t) q.set('test', '1'); else q.delete('test'); location.search = q.toString(); }, tb = function (i, f) { var x = document.getElementById(i); if (x) x.onclick = f; };
+    tb('ttest', function () { go(1); }); tb('tlive', function () { go(0); });
+    tb('trst', function () { ask('テストで反映した内容を消して、今の本番と同じ内容からやり直しますか？', function () { S.api('schedApiTestReset', [tok()]).then(function () { Object.keys(localStorage).forEach(function (k) { if (/^(schedadm_v2_t|schedadm_v2_src_t|sched_srv_t)/.test(k)) localStorage.removeItem(k); }); location.reload(); }).catch(function (e) { alert(errText(e)); }); }, false, 'やり直す'); });
     var gd = document.getElementById('godr'); if (gd) gd.onclick = fromDrive;
     var pd = document.getElementById('pubdrop'); if (pd) pd.onclick = function () {
       ask('まだ反映していない変更をすべて取り消して、ドライバー画面と同じ内容に戻しますか？', function () {
