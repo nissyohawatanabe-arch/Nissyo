@@ -61,8 +61,8 @@ SCHED.views = function (c) {
   function nid(m) { return c.edit ? ' data-nm="' + D.bases[st.base].members.indexOf(m) + '"' : ''; }
   /* 全員が長期休暇の日は1行にまとめる */
   function loRow(iso, n) { var d = S.parse(iso); return '<tr class="' + wdCls(iso) + (iso === TODAY ? ' now' : '') + '"><td class="d">' + d.getDate() + '<small>' + S.WD[d.getDay()] + '</small></td><td class="lo lor" colspan="' + n + '">長期休暇</td></tr>'; }
-  /* 異動者（期間中にほかの拠点にいる日がある人）は右に寄せ、最終日を迎える人はさらにその右に置く */
-  function moversLast(list, ds) { var a = [], b = [], e = [], g = [], z = ds[ds.length - 1]; list.forEach(function (m) { (c.edit && S.gone(m.name) ? g : m.end && m.end <= z ? e : ds.some(function (d) { return away(m, d); }) ? b : a).push(m); }); return a.concat(b, e, g); }
+  /* 並びは入力画面（スプレッドシート）と同じ。離籍者（最終日を迎える人）だけ右端に置く（12/25。異動者は寄せない） */
+  function endLast(list, ds) { var a = [], e = [], g = [], z = ds[ds.length - 1]; list.forEach(function (m) { (c.edit && S.gone(m.name) ? g : m.end && m.end <= z ? e : a).push(m); }); return a.concat(e, g); }
   /* 北海道：AM／PM が日によって変わるので1つの表にまとめ、マスに AM・PM を出す。号車ごとに見出しの色を分ける */
   function hkHtml(week) {
     var ds = week ? weekDays() : monthDays(), a = ds[0], z = ds[ds.length - 1], B = D.bases[st.base], gs = [], by = {};
@@ -71,11 +71,11 @@ SCHED.views = function (c) {
       if (c.edit ? c.mem().indexOf(m) < 0 : !ds.some(function (iso) { return !S.isOff(val(iso, m)) && !away(m, iso); })) return;
       var cs = S.carsIn(m, a, z), k = JSON.stringify(cs); if (!by[k]) { by[k] = { c: cs, list: [] }; gs.push(by[k]); } by[k].list.push(m);
     });
-    gs.sort(function (x, y) { return (x.c[0].car || '999').localeCompare(y.c[0].car || '999'); });
+    /* 号車の並びも入力画面（スプレッドシート）と同じ。番号順には並べ替えない */
     var note = '<p class="meta">AM＝朝 5:00〜15:00、PM＝夜 15:00〜25:00。号車は表の上に出ています（小さい数字がある日は、その号車です）。「管理」は拠点管理の日です。' + (c.edit ? 'マスを押すと変更できます。' : 'マスを押すと詳しい内容が出ます。') + '</p><div class="legend">' + ['AM', 'PM', '事務', '移動', '研修等', '休み'].map(function (k) { return '<span class="k-' + k + '">' + k + '</span>'; }).join('') + '<span class="lol">長期休暇</span><span class="chl">1週間以内に更新</span></div>';
     if (!gs.length) return navHtml(week) + '<p class="none">この期間の予定はまだ登録されていません。</p>';
     var no = function (g) { return S.carNo(B.members, g.c[0].car); };
-    gs.forEach(function (g) { g.list = moversLast(g.list, ds); });
+    gs.forEach(function (g) { g.list = endLast(g.list, ds); });
     var thin = (innerW() - 38) / gs.reduce(function (a, g) { return a + g.list.length; }, 0) < 30;
     var each = function (f) { return gs.map(function (g) { return g.list.map(function (m, i) { return f(m, (i ? '' : ' fs') + ext(m), no(g), g); }).join(''); }).join(''); };
     return navHtml(week) + '<table class="g hk' + (week ? ' wkv' : '') + '"><colgroup><col class="dc">' + each(function (m, q) { return '<col' + (q.indexOf(' me') >= 0 && thin ? ' class="mec"' : '') + '>'; }) + '</colgroup><thead><tr><th class="dc">号車</th>' + gs.map(function (g) {
@@ -102,7 +102,7 @@ SCHED.views = function (c) {
     var inT = function (m) { var s = m.shift; return s === '1直' || s === '2直' ? s : 'その他'; };
     var tbl = {};
     ['1直', '2直', 'その他'].forEach(function (k) { tbl[k] = c.edit ? c.mem().filter(function (m) { return inT(m, '') === k; }) : S.mlist(D, st.base, ds[0]).filter(function (m) { return ds.some(function (iso) { var v = val(iso, m); return !S.isOff(v) && inT(m, v) === k && !away(m, iso); }); }); });
-    Object.keys(tbl).forEach(function (k) { tbl[k] = moversLast(tbl[k], ds); });
+    Object.keys(tbl).forEach(function (k) { tbl[k] = endLast(tbl[k], ds); });
     /* ks の表を1つにまとめて出す（日付の列は1つ、AM・PM は見出しで分ける） */
     var one = function (ks) {
       ks = ks.filter(function (k) { return tbl[k].length; }); if (!ks.length) return '';
