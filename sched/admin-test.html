@@ -378,7 +378,7 @@
     var had = {}; ((XL.R || {}).qs || []).forEach(function (q) { had[q.k] = 1; }); XL.R = S.drivePlan(D, XL.P, XL.src, XL.ans, TODAY);
     XL.ch = S.ORDER.map(function (b) { return { b: b, it: S.diffBase(D, XL.R.D, b) }; }).filter(function (x) { return x.it.length; });
   }
-  /* テスト画面だけ：読み取った内容にわざと間違いを入れて、確認事項の操作を試せるようにする（ドライブのファイルは変えない） */
+  /* 確認事項の見本：読み取った内容にわざと間違いを入れて、確認事項の操作を試せるようにする（ドライブのファイルは変えない） */
   function practice(files) {
     var t = files.filter(function (f) { return !isTenko(f.sheets); }).pop(); if (!t) return files;
     var cell = function (b, n) { var o = null; t.sheets.forEach(function (s) { if (s.name.indexOf(b) < 0) return; Object.keys(s.rows).forEach(function (r) { Object.keys(s.rows[r]).forEach(function (c) { if (!o && String(s.rows[r][c]).replace(/\s/g, '').indexOf(n) === 0) o = { s: s, r: +r, c: +c }; }); }); }); return o; };
@@ -408,11 +408,11 @@
   }
   function excelView() {
     var h = '<section class="card"><h2>ドライブから反映</h2><p class="meta" style="font-size:14px">ドライブの「＠点呼・スケジュール」にある走行スケジュールと点呼先の表を読み取り、前回から変わったところだけを取り込みます。ポータルで直した内容は、Excelが変わっていなければそのまま残ります。</p>' +
-      '<p style="margin:10px 0"><button class="btn pub" id="dgo"' + (XL && XL.busy ? ' disabled' : '') + '>↻ ドライブから読み取る</button> <input type="file" id="xf" accept=".xlsx" multiple style="display:none"><button class="btn sub" id="xgo"' + (XL && XL.busy ? ' disabled' : '') + '>パソコンのExcelを選ぶ</button></p>';
+      '<p style="margin:10px 0"><button class="btn pub" id="dgo"' + (XL && XL.busy ? ' disabled' : '') + '>↻ ドライブから読み取る</button> <input type="file" id="xf" accept=".xlsx" multiple style="display:none"><button class="btn sub" id="xgo"' + (XL && XL.busy ? ' disabled' : '') + '>パソコンのExcelを選ぶ</button> <button class="btn sub" id="tprac"' + (XL && XL.busy ? ' disabled' : '') + '>確認事項の見本を見る</button></p>';
     if (!XL) return h + '</section>';
     if (XL.busy) return h + '<div class="pubbar"><b>' + esc(XL.busy) + '</b></div></section>';
     if (XL.err) return h + '<div class="warn">' + esc(XL.err) + '</div></section>';
-    if (XL.pr) h += '<div class="warn" style="background:#fff3c4;color:#5a4300">操作を試すための見本です。わざと間違いを入れてあるので、選んだり入力したりして直してみてください。ドライブのファイルも本番の画面も変わりません。終わったら「テストを最初からやり直す」で戻せます。</div>';
+    if (XL.pr) h += '<div class="warn" style="background:#fff3c4;color:#5a4300">確認事項の見本です。わざと間違いを入れてあります。選んだり入力したりして試せますが、見本からは反映できないので、ドライブのファイルもドライバー画面も変わりません。終わったら「見本を閉じる」を押してください。</div>';
     var R = XL.R, qs = R.qs, left = qs.filter(function (q) { return q.must && !q.done; }).length, tot = XL.ch.reduce(function (n, x) { return n + x.it.length; }, 0);
     h += '<p class="meta" style="font-size:13px"><b>読み取ったファイル</b>：' + XL.files.map(function (f) { return esc(f.name) + (f.at ? '（' + dt(f.at) + ' 更新）' : ''); }).join('、') + '</p></section>';
     if (qs.length) {
@@ -428,6 +428,7 @@
     });
     if (R.notes.other.length && XL.P.sheets.length) h += '<p class="meta">読み取らなかったシート：' + R.notes.other.map(esc).join('、') + '</p>';
     if (S.dirty(D)) h += '<div class="warn">まだ反映していない下書きがあります。「この内容で反映」を押すと、その下書きも一緒に出ます。</div>';
+    if (XL.pr) return h + '<div class="popf" style="flex-wrap:wrap"><button class="btn sub" id="xno">見本を閉じる</button><button class="btn pub" disabled style="opacity:.4">' + (left ? 'あと' + left + '件 確認してください' : 'すべて確認できました（見本のため反映しません）') + '</button></div></section>';
     return h + '<div class="popf" style="flex-wrap:wrap"><button class="btn sub" id="xno">やめる</button><button class="btn sub" id="xdr"' + (tot && !left ? '' : ' disabled style="opacity:.4"') + '>下書きに入れて一覧で確認</button><button class="btn pub" id="xok"' + (!left && (tot || S.dirty(D)) ? '' : ' disabled style="opacity:.4"') + '>' + (left ? 'あと' + left + '件 確認してください' : tot ? 'この内容でドライバー画面に反映（' + tot + '件）' : '反映する変更はありません') + '</button></div></section>';
   }
   function bindExcel() {
@@ -448,6 +449,7 @@
     app.querySelectorAll('[data-qall]').forEach(function (b) { b.onclick = function () { XL.R.qs.forEach(function (q) { if (q.g === b.dataset.qall) XL.ans[q.k] = q.o[0][0]; }); calc(); drawKeep(); }; });
     g('xno').onclick = function () { XL = null; drawKeep(); };
     var into = function () { var nd = Object.assign({}, st.nd || {}, XL.R.nd), c = XL.ch[0]; D = XL.R.D; save(); pend(XL.R.src); st.nd = nd; try { localStorage.setItem(PK + '_nd', JSON.stringify(nd)); } catch (e) {} if (c) { st.base = c.b; var i = c.it.filter(function (x) { return x.d; })[0]; if (i) st.ym = i.d.slice(0, 7); } };
+    if (XL.pr) return; /* 見本は反映できない */
     g('xdr').onclick = function () { into(); XL = null; st.tab = 'list'; st.view = 'month'; st.saved = '下書きに入れました。確認して「保存してドライバーに反映」を押すと、全員の画面に出ます'; draw(); window.scrollTo(0, 0); };
     g('xok').onclick = function () { ask(S.TEST ? 'この内容を、テストのドライバー画面に反映しますか？\n（本番には出ません）' : 'この内容を、全員のドライバー画面に反映しますか？', function () { into(); XL = null; st.tab = 'list'; st.view = 'month'; goPub(); window.scrollTo(0, 0); }, false, '反映する'); };
   }
@@ -971,7 +973,7 @@
   var scrollKeep = null;
   function drawKeep() { var g = app.querySelector('.grid'); scrollKeep = g ? [g.scrollLeft, g.scrollTop, window.scrollY] : [0, 0, window.scrollY]; draw(); }
   /* 保存してドライバーに反映 */
-  function pubBar() { return (S.TEST ? '<div class="pubbar" style="background:#ffd34d;border-color:#e0a800"><b style="font-size:16px">テスト画面です。ここで反映しても、本番のドライバー画面には出ません。</b><span style="flex:1"></span><a class="btn sub small" href="test.html" target="_blank" rel="noopener" style="text-decoration:none">テストのドライバー画面を開く</a><button class="btn sub small" id="tprac">確認事項の見本で試す</button><button class="btn sub small" id="trst">テストを最初からやり直す</button><button class="btn small" id="tlive">本番の画面に戻る</button></div>' : '') + (st.pubbing ? '<div class="pubbar"><b>反映しています…（10秒ほどかかることがあります）</b></div>' : pubBar0()) + (st.tab === 'excel' ? '' : '<p style="margin:0 0 12px"><button class="btn" id="godr">↻ ドライブから反映（走行スケジュール・点呼表）</button>' + (S.TEST ? '' : ' <button class="btn sub" id="ttest">テスト画面で試す</button>') + '</p>'); }
+  function pubBar() { return (S.TEST ? '<div class="pubbar" style="background:#ffd34d;border-color:#e0a800"><b style="font-size:16px">テスト画面です。ここで反映しても、本番のドライバー画面には出ません。</b><span style="flex:1"></span><a class="btn sub small" href="test.html" target="_blank" rel="noopener" style="text-decoration:none">テストのドライバー画面を開く</a><button class="btn sub small" id="trst">テストを最初からやり直す</button><button class="btn small" id="tlive">本番の画面に戻る</button></div>' : '') + (st.pubbing ? '<div class="pubbar"><b>反映しています…（10秒ほどかかることがあります）</b></div>' : pubBar0()) + (st.tab === 'excel' ? '' : '<p style="margin:0 0 12px"><button class="btn" id="godr">↻ ドライブから反映（走行スケジュール・点呼表）</button></p>'); }
   function who() { var i = S.srvInfo(); return i && i.by ? '　' + esc(i.by) : ''; }
   function pubBar0() {
     var at = S.pubAt(), when = at ? (function (d) { return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); })(new Date(at)) : '';
@@ -996,7 +998,7 @@
       ask(S.TEST ? '入力した内容を、テストのドライバー画面に反映しますか？\n（本番には出ません）' : '入力した内容を保存して、全員のドライバー画面に反映しますか？', goPub, false, '反映する');
     };
     var go = function (t) { var q = new URLSearchParams(location.search); if (t) q.set('test', '1'); else q.delete('test'); location.search = q.toString(); }, tb = function (i, f) { var x = document.getElementById(i); if (x) x.onclick = f; };
-    tb('ttest', function () { go(1); }); tb('tlive', function () { go(0); });
+    tb('tlive', function () { go(0); });
     tb('tprac', function () { fromDrive(null, true); });
     tb('trst', function () { ask('テストで反映した内容を消して、今の本番と同じ内容からやり直しますか？', function () { S.api('schedApiTestReset', [tok()]).then(function () { Object.keys(localStorage).forEach(function (k) { if (/^(schedadm_v2_t|schedadm_v2_src_t|sched_srv_t)/.test(k)) localStorage.removeItem(k); }); location.reload(); }).catch(function (e) { alert(errText(e)); }); }, false, 'やり直す'); });
     var gd = document.getElementById('godr'); if (gd) gd.onclick = fromDrive;
