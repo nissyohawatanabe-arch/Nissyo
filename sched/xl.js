@@ -162,7 +162,7 @@
       l.forEach(function (id) { if (id !== dr && plain.test(r[id])) r[id] += (b === '北海道' ? ' ' : '') + '同乗'; });
     });
   }
-  S.rideDay = ride;
+  S.rideDay = ride; S.dateOf = dateOf;
   /* 読み取った内容を下書き D に入れる。opt={bases:[入れる拠点], from:この日以降だけ}。期間の外の予定・点呼・号車配置は変えない */
   S.applySched = function (D, X, opt) {
     opt.bases.forEach(function (b) {

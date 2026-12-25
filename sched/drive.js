@@ -94,10 +94,13 @@
     });
     /* 名前：在籍者リストにいない／書き方がちがう */
     var raws = {}; S.ORDER.forEach(function (b) { (X.bases[b] || { members: [] }).members.forEach(function (m) { if (m.raw) (raws[m.raw] = raws[m.raw] || { n: m.name, b: b }); }); });
+    /* 在籍者リストをまだ受け取れていないときは、今の表にいない名前を「知らない名前」とする */
+    var kn0 = {}; S.ORDER.forEach(function (b) { D0.bases[b].members.forEach(function (m) { kn0[S.nameKey(m.name)] = 1; }); });
+    var unk = function (n) { return S.gone(n) || (!S.rosterReady() && !kn0[S.nameKey(n)]); };
     var nq = []; Object.keys(raws).forEach(function (r) {
       var n = raws[r].n, k = 'n|' + r, known = r in xans; if (known || /^TS/.test(n)) return;
       if (ans[k] === undefined && !chN[n]) return;
-      if (S.gone(n) && S.nameKey(n) === S.nameKey(r) || ans[k] === '__keep' || ans[k] === '__no' && !N.names[r]) nq.push({ k: k, g: '名前の確認', t: raws[r].b + '　「' + r + '」さん', x: '在籍者リストにいない名前です。どなたの予定ですか？', o: [['__keep', 'この名前のまま載せる'], ['__no', '載せない']], pick: 1, must: 1 });
+      if (unk(n) && S.nameKey(n) === S.nameKey(r) || ans[k] === '__keep' || ans[k] === '__no' && !N.names[r]) nq.push({ k: k, g: '名前の確認', t: raws[r].b + '　「' + r + '」さん', x: '在籍者リストにいない名前です。どなたの予定ですか？', o: [['__keep', 'この名前のまま載せる'], ['__no', '載せない']], pick: 1, must: 1 });
       else if (N.names[r] && S.nameKey(r) !== S.nameKey(N.names[r])) nq.push({ k: k, g: '名前の確認', t: raws[r].b + '　「' + r + '」→ ' + n + 'さん', x: 'Excelの名前を、在籍している方の名前に読み替えました。ちがうときは選び直してください。', o: [[n, n + 'さんでよい'], ['__no', '載せない']], pick: 1, def: n });
       else if (ans[k] !== undefined) nq.push({ k: k, g: '名前の確認', t: raws[r].b + '　「' + r + '」さん', x: '選んだ方の予定として取り込みます。', o: [['__keep', 'この名前のまま載せる'], ['__no', '載せない']], pick: 1, must: 1 });
     });
