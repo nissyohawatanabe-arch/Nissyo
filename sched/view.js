@@ -66,7 +66,7 @@ SCHED.views = function (c) {
   function hkHtml(week) {
     var ds = week ? weekDays() : monthDays(), a = ds[0], z = ds[ds.length - 1], B = D.bases[st.base], gs = [], by = {};
     var val = function (iso, m) { return (B.days[iso] || {})[m.id] || ''; };
-    B.members.forEach(function (m) {
+    S.mlist(D, st.base, ds[0]).forEach(function (m) {
       if (c.edit ? c.mem().indexOf(m) < 0 : !ds.some(function (iso) { return !S.isOff(val(iso, m)) && !away(m, iso); })) return;
       var cs = S.carsIn(m, a, z), k = JSON.stringify(cs); if (!by[k]) { by[k] = { c: cs, list: [] }; gs.push(by[k]); } by[k].list.push(m);
     });
@@ -100,7 +100,7 @@ SCHED.views = function (c) {
     var val = function (iso, m) { return (B.days[iso] || {})[m.id] || ''; };
     var inT = function (m) { var s = m.shift; return s === '1直' || s === '2直' ? s : 'その他'; };
     var tbl = {};
-    ['1直', '2直', 'その他'].forEach(function (k) { tbl[k] = c.edit ? c.mem().filter(function (m) { return inT(m, '') === k; }) : B.members.filter(function (m) { return ds.some(function (iso) { var v = val(iso, m); return !S.isOff(v) && inT(m, v) === k && !away(m, iso); }); }); });
+    ['1直', '2直', 'その他'].forEach(function (k) { tbl[k] = c.edit ? c.mem().filter(function (m) { return inT(m, '') === k; }) : S.mlist(D, st.base, ds[0]).filter(function (m) { return ds.some(function (iso) { var v = val(iso, m); return !S.isOff(v) && inT(m, v) === k && !away(m, iso); }); }); });
     Object.keys(tbl).forEach(function (k) { tbl[k] = moversLast(tbl[k], ds); });
     /* ks の表を1つにまとめて出す（日付の列は1つ、AM・PM は見出しで分ける） */
     var one = function (ks) {
@@ -198,6 +198,7 @@ SCHED.views = function (c) {
   }
   function itemHtml(x) {
     function v(t) { return t ? esc(String(t).replace(/\n/g, ' ')) : '<span class="none">なし</span>'; }
+    if (x.t === 'note') return '<li>' + esc(x.text) + '</li>';
     if (x.t === 'add') return '<li><span class="tg add">追加</span>' + esc(x.name) + (x.sh ? '（' + esc(x.sh) + '）' : '') + '</li>';
     if (x.t === 'del') return '<li><span class="tg del">削除</span>' + esc(x.name) + (x.sh ? '（' + esc(x.sh) + '）' : '') + '</li>';
     if (x.t === 'car') return '<li><span class="dt">' + S.md(x.d) + '〜</span><span class="tg tk">号車変更</span>' + v(x.from) + ' → <b>' + v(x.to) + '</b><small>（' + esc(x.name || '') + '）</small></li>';

@@ -32,7 +32,7 @@
     if (!ad || o.addVer === ad.ver) return;
     var last = S.add(ad.from, -1);
     Object.keys(ad.bases).forEach(function (b) {
-      var B = o.bases[b], A = ad.bases[b], by = {}, inA = {}, seq = [];
+      var B = o.bases[b], A = ad.bases[b], by = {}, inA = {}, seq = B.members.slice(), ids = [];
       Object.keys(B.days).forEach(function (d) { if (d >= ad.from) delete B.days[d]; });
       Object.keys(A.days).forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(A.days[d])); });
       B.members.forEach(function (m) { by[m.id] = m; });
@@ -44,13 +44,19 @@
           m.roles = (m.roles || []).filter(function (x) { return x.d < ad.from; }); if (S.role(m, last) !== a.role) m.roles.push({ d: ad.from, role: a.role }); if (!m.roles.length) delete m.roles;
           m.carLog = (m.carLog || []).filter(function (x) { return x.d < ad.from; }); if (S.mcar(m, last) !== (a.car || '')) m.carLog.push({ d: ad.from, car: a.car }); if (!m.carLog.length) delete m.carLog;
         }
-        seq.push(m);
+        ids.push(m.id); if (!by[a.id]) seq.push(m);
       });
-      B.members.forEach(function (m) { if (!inA[m.id]) { if (!m.until) m.until = last; seq.push(m); } });
-      B.members = seq;
+      B.members.forEach(function (m) { if (!inA[m.id] && !m.until) m.until = last; });
+      B.members = seq; (o.mord = o.mord || {})[b] = { from: ad.from, ids: ids }; /* 1月からの並び順。12月までの並びは変えない */
     });
     o.addVer = ad.ver;
   }
+  /* その月の並び順のメンバー */
+  S.mlist = function (D, b, d) {
+    var M = D.bases[b].members, q = (D.mord || {})[b]; if (!q || d < q.from) return M;
+    var at = function (m) { var i = q.ids.indexOf(m.id); return i < 0 ? 999 : i; };
+    return M.map(function (m, i) { return [at(m), i, m]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
+  };
   S.ended = function (m, d) { return !!(m.end && d > m.end); };
   S.role = function (m, d) { var r = m.role || ''; (m.roles || []).forEach(function (x) { if (!d || x.d <= d) r = x.role; }); return r; };
   /* その期間のメンバーか（期間中に予定が入っていれば出す） */
@@ -82,10 +88,12 @@
     var END = { '日比野覚嗣': '2026-12-26', '川内春香': '2026-12-31' };
     mergeAdd(o, sd.add);
     /* 北海道の予定を白紙にする（12/24の依頼）。端末に残っている分も1回だけ消し、その後の入力は残す。メンバー・点呼は残す */
-    if (o.blankHk !== '2026-12-24' && (o.bases || {})['北海道']) { o.bases['北海道'].days = {}; if (o.updP) delete o.updP['北海道']; o.blankHk = '2026-12-24'; }
+    if (o.blankHk !== '2026-12-24' && (o.bases || {})['北海道']) { var hd = o.bases['北海道'].days; Object.keys(hd).forEach(function (d) { if (d < '2027-01-01') delete hd[d]; }); if (o.updP) delete o.updP['北海道']; o.blankHk = '2026-12-24'; }
     [sd.patch].concat(sd.patches || []).forEach(function (pt) { applyPatch(o, pt); });
     /* 点呼先の変更を「更新内容」にも載せる（1回だけ） */
     var tl = sd.tenkoLog; if (tl && o.tenkoLogVer !== tl.ver) { o.changeLog = o.changeLog || {}; o.baseUpd = o.baseUpd || {}; Object.keys(tl.items).forEach(function (b) { o.changeLog[b] = [{ at: tl.at, items: JSON.parse(JSON.stringify(tl.items[b])) }].concat(o.changeLog[b] || []); if ((o.baseUpd[b] || '') < tl.at) o.baseUpd[b] = tl.at; }); o.tenkoLogVer = tl.ver; }
+    /* 翌月分を載せたことなど、全拠点へのお知らせ（1回だけ） */
+    var nw = sd.news; if (nw && o.newsVer !== nw.ver) { o.changeLog = o.changeLog || {}; o.baseUpd = o.baseUpd || {}; S.ORDER.forEach(function (b) { o.changeLog[b] = [{ at: nw.at, items: [{ t: 'note', text: nw.text }] }].concat(o.changeLog[b] || []); if ((o.baseUpd[b] || '') < nw.at) o.baseUpd[b] = nw.at; }); o.newsVer = nw.ver; }
     Object.keys(o.changeLog || {}).forEach(function (b) { o.changeLog[b].sort(function (x, y) { return Date.parse(y.at) - Date.parse(x.at); }); }); /* 新しい順 */
     Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
     return o;
@@ -184,7 +192,7 @@
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.tenkoLogVer; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.updO; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.tenkoLogVer; delete x.newsVer; delete x.mord; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.updO; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
   S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -243,8 +251,8 @@
     ['1直', '2直', 'その他'].forEach(function (k) { out[k].sort(function (a, b) { return (a.car || '999').localeCompare(b.car || '999') || (a.kind === '同乗') - (b.kind === '同乗'); }); });
     return out;
   };
-  /* ドライバー画面に出す最後の日。これより後の予定は、管理者画面にだけ出す（1月分は展開前のため 12/24 から停止中） */
-  S.OPEN_TO = '2026-12-31';
+  /* ドライバー画面に出す最後の日。これより後の予定は、管理者画面にだけ出す（空＝全部出す。1月分は 12/25 に展開） */
+  S.OPEN_TO = '';
   S.closed = function (d) { return !!(S.OPEN_TO && d > S.OPEN_TO); };
   /* ドライバー用：公開前の予定・点呼・更新内容・公開後に加わる人を取り除く */
   S.onlyOpen = function (D) {
