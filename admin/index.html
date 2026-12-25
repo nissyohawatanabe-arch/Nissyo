@@ -11,6 +11,10 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
 .hero{background:var(--navy);color:#fff}
+.hero .in{position:relative}
+.todrv{position:absolute;top:16px;right:max(3vw,14px);display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;border-radius:99px;background:#fff;color:var(--navy);font-weight:900;font-size:14px;text-decoration:none;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.todrv:hover{background:#e8eefc}
+@media (max-width:560px){.todrv{position:static;margin-top:8px}}
 .hero .in,.wrap{max-width:1000px;margin:0 auto;padding:14px max(3vw,14px)}
 .brand{margin:0;font-size:13px;color:#c9d3ea;font-weight:700}
 h1{margin:2px 0 0;font-size:26px;font-weight:900}
@@ -228,6 +232,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <header class="hero"><div class="in">
   <p class="brand">株式会社日商　ウーブン走行業務</p>
   <h1>管理者サイト</h1>
+  <a class="todrv" href="https://nissyohawatanabe-arch.github.io/Nissyo/" target="_blank" rel="noopener" title="ドライバー側のポータルを新しいタブで開きます（管理者サイトはそのまま）">🚗 ドライバー画面へ</a>
   <div class="tabs" id="tabs"></div>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -237,7 +242,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="car-maint.js?v=20"></script>
 <script src="manual-admin.js?v=2"></script>
 <script src="roster-admin.js?v=42"></script>
-<script src="badges.js?v=3"></script>
+<script src="badges.js?v=4"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script src="duty-admin.js?v=14"></script>
 <script>
