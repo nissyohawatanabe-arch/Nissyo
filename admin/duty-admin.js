@@ -19,21 +19,20 @@
     var css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
     el.innerHTML = '<section class="card dty"><h2>本日の勤務状況</h2><p class="meta">読み込み中…</p></section>';
     load(function () {
-      var S = window.SCHED, go = false, run = function () { if (go) return; go = true; start(S, el); };
-      /* 名前の書き方を在籍者リストに合わせるため、先にリストを受け取る */
-      S.syncRoster(function () { if (go) { go = false; } run(); });
-      var ready = function () { if (S.rosterReady()) run(); else setTimeout(run, 8000); };
-      /* 管理者が反映した最新のスケジュールを受け取ってから表示する（6秒たったら手元の内容で表示） */
-      var t = setTimeout(ready, 6000); S.syncDoc().then(function (n) { clearTimeout(t); if (go && n) { go = false; run(); } else ready(); }).catch(function () { clearTimeout(t); ready(); });
+      /* 12/25：スケジュール・在籍者リストの受け取りを待たずにすぐ表示する（受け取ったら表示を作り直す） */
+      var S = window.SCHED, app = start(S, el);
+      S.syncRoster(function () { app.redraw(); });
+      S.syncDoc().then(function (n) { if (n) app.redraw(); }).catch(function () {});
     }, function () { el.innerHTML = '<section class="card dty"><h2>本日の勤務状況</h2><div class="err">スケジュールを読み込めませんでした。「再読み込み」を押してください。</div></section>'; });
   };
 
   function start(S, el) {
-    var esc = S.esc, D = S.live(), H = S.homes(D);
+    var esc = S.esc, D = S.live(), H = S.homes(D), CK = 'duty_status_cache';
     var j = new Date(Date.now() + 9 * 3600000), hr = j.getUTCHours(), day = new Date(j.getTime() - (hr < 4 ? 86400000 : 0)).toISOString().slice(0, 10);
     var h = hr < 4 ? hr + 24 : hr, sh = h < 15 ? 'AM' : 'PM', stat = {}, seq = 0, at = '';
-    var ros = []; try { ros = JSON.parse(localStorage.getItem('sched_roster') || '[]'); } catch (e) {}
-    var full = {}; ros.forEach(function (n) { full[S.nameKey(n)] = n; });
+    var full = {};
+    function setRoster() { var ros = []; try { ros = JSON.parse(localStorage.getItem('sched_roster') || '[]'); } catch (e) {} full = {}; ros.forEach(function (n) { full[S.nameKey(n)] = n; }); }
+    setRoster();
     var real = function (n) { return String(n || '').replace(/（\d+）$/, ''); };
     function people(s) {
       var k0 = s === 'AM' ? '1直' : '2直', seen = {}, out = [];
@@ -61,12 +60,48 @@
         return get(p.q, o).then(function (z) { if (z.done && z.done['業務開始']) r.alt = o; return r; });
       }).then(function (r) { if (my === seq) stat[s + p.k] = r; }, function () { if (my === seq) stat[s + p.k] = { err: 1 }; }).then(function () { if (my === seq) done(); });
     }
-    function fetchAll() {
+    /* 1人ずつ問い合わせる（まとめて取れなかったときの予備） */
+    function fetchEach() {
       var my = ++seq, s = sh, q = people(s).filter(function (p) { return !p.no; }), run = 0;
       q.forEach(function (p) { delete stat[s + p.k]; });
       (function nx() { while (run < 5 && q.length) { run++; ask(q.shift(), s, my, function () { run--; if (!q.length && !run) at = new Date().toTimeString().slice(0, 5); draw(); nx(); }); } })();
       draw();
     }
+    /* 12/25：AM・PMの全員分を1回でまとめて受け取る（getShiftStatusMany） */
+    var RES = null, old = false, miss = 0;
+    function apply(res) {
+      RES = res; miss = 0;
+      var idx = {}; Object.keys(res).forEach(function (n) { idx[S.nameKey(n)] = res[n]; });
+      ['AM', 'PM'].forEach(function (s) {
+        var o = s === 'AM' ? 'PM' : 'AM', oth = {};
+        people(o).forEach(function (x) { oth[x.k] = 1; });
+        people(s).forEach(function (p) {
+          if (p.no) return;
+          var a = res[p.q] || idx[S.nameKey(p.q)] || idx[p.k]; if (!a) { delete stat[s + p.k]; miss++; return; }
+          var r = { done: a[s].done, times: a[s].times };
+          /* 予定の時間帯に報告がなく、もう一方の時間帯で業務開始を報告しているとき（予定とちがう時間帯で勤務） */
+          if (!r.done['業務開始'] && !oth[p.k] && a[o].done['業務開始']) r.alt = o;
+          stat[s + p.k] = r;
+        });
+      });
+    }
+    function names() { var m = {}; ['AM', 'PM'].forEach(function (s) { people(s).forEach(function (p) { if (!p.no) m[p.q] = 1; }); }); return Object.keys(m); }
+    function fetchAll() {
+      var my = ++seq;
+      fetching = true; draw();
+      fetch(EXEC, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: 'getShiftStatusMany', args: [names(), day] }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (my !== seq) return;
+          if (!(r && r.ok && r.result)) throw new Error('ng');
+          at = new Date().toTimeString().slice(0, 5); old = false; fetching = false;
+          apply(r.result);
+          try { localStorage.setItem(CK, JSON.stringify({ day: day, at: at, res: r.result })); } catch (e) {}
+          draw();
+        })
+        .catch(function () { if (my !== seq) return; fetching = false; old = false; fetchEach(); });
+    }
+    var fetching = false;
     /* 状態：ok 報告済み／ng 再実施／rs 理由あり／late 未報告（時間を過ぎている）／wait まだ */
     function cell(p, i) {
       var z = stat[sh + p.k], t = TYPES[i]; if (!z) return ['load', '…']; if (z.err) return ['err', '取得できず'];
@@ -81,7 +116,7 @@
       var L = people(sh), need = L.filter(function (p) { return p.need; }), cs = L.map(function (p) { return TYPES.map(function (t, i) { return cell(p, i); }); });
       var cnt = function (i, k) { return L.filter(function (p, n) { return p.need && k.indexOf(cs[n][i][0]) >= 0; }).length; };
       var CL = { ok: 'ok', ng: 'ng', rs: 'rs', late: 'ng', td: 'td', alt: 'td' }, late = cnt(0, ['late']), last = '', wait = L.some(function (p, n) { return cs[n][0][0] === 'load' && !p.no; }), O = offs();
-      el.innerHTML = '<section class="card dty"><div class="top"><h2>本日の勤務状況　' + S.md(day) + '</h2><div class="sg">' + ['AM', 'PM'].map(function (x) { return '<button type="button" data-s="' + x + '" class="' + (x === sh ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div><button type="button" class="btn sub small" id="dtyR">↻ 報告状況を更新</button><span class="meta">' + (wait ? '報告状況を確認中…' : at ? at + ' 時点' : '') + '</span></div>' +
+      el.innerHTML = '<section class="card dty"><div class="top"><h2>本日の勤務状況　' + S.md(day) + '</h2><div class="sg">' + ['AM', 'PM'].map(function (x) { return '<button type="button" data-s="' + x + '" class="' + (x === sh ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div><button type="button" class="btn sub small" id="dtyR">↻ 報告状況を更新</button><span class="meta">' + (wait ? '報告状況を確認中…' : at ? at + ' 時点' + (fetching ? '（最新の状況を確認中…）' : '') : '') + '</span></div>' +
         '<div class="sum"><div>勤務予定<b>' + L.length + '人</b></div><div>うち走行・同乗・拠点待機<b>' + need.length + '人</b></div><div>業務開始 報告済み<b>' + cnt(0, ['ok', 'ng', 'rs']) + '人</b></div><div class="' + (late ? 'bad' : '') + '">業務開始 未報告<b>' + (wait ? '…' : late + '人') + '</b></div><div>業務終了 報告済み<b>' + cnt(3, ['ok', 'ng', 'rs']) + '人</b></div></div>' +
         (L.length ? '<div class="tw"><table><tr><th>予定</th><th>名前</th>' + HEAD.map(function (t, i) { return '<th><span class="w">' + t + '</span><span class="n">' + ['開始', '60分', '10分', '終了'][i] + '</span></th>'; }).join('') + '</tr>' + L.map(function (p, n) {
           var hd = p.b !== last ? '<tr class="bs"><td colspan="6">' + p.b + '拠点</td></tr>' : ''; last = p.b;
@@ -90,10 +125,13 @@
         }).join('') + '</table></div>' : '<p class="meta">この時間帯の勤務予定はありません。</p>') +
         (O.length ? '<p class="off"><b>欠勤・有休：</b>' + O.map(esc).join('、') + '</p>' : '') +
         '<p class="meta" style="margin:8px 0 0">走行スケジュールの予定と、体温・PVTの報告を名前で照らし合わせています。走行・同乗・拠点待機の方で、業務開始の報告が始業から1時間を過ぎても出ていないと「未報告」が赤くなります。机上・移動・研修などの方は赤くしません。「AMで報告あり」「PMで報告あり」は、予定とちがう時間帯で報告している方です。</p></section>';
-      el.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { if (sh === b.dataset.s) return; sh = b.dataset.s; at = ''; fetchAll(); }; });
+      el.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { if (sh === b.dataset.s) return; sh = b.dataset.s; if (RES) draw(); else { at = ''; fetchAll(); } }; });
       document.getElementById('dtyR').onclick = fetchAll;
     }
+    /* 前回の結果（同じ日のもの）があれば、まずそれを出してから最新に入れ替える */
+    try { var c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && c.day === day && c.res) { at = c.at; old = true; apply(c.res); } } catch (e) {}
     fetchAll();
+    return { redraw: function () { setRoster(); D = S.live(); H = S.homes(D); if (RES) apply(RES); draw(); if (RES && miss && !fetching) fetchAll(); } };
   }
 
   window.schedAdmin = function (el) {
