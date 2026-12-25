@@ -571,8 +571,14 @@
       b.onclick = function (e) {
         e.stopPropagation();
         var m = B().members.filter(function (x) { return x.id === b.dataset.hide; })[0]; if (!m) return;
-        var h = !S.hidden(m, st.ym); m.hidM = Object.assign({}, m.hidM); m.hidM[st.ym] = h ? 1 : 0;
-        save(); st.saved = m.name + ' さんを、' + MON() + 'だけドライバー画面で' + (h ? '非表示' : '表示') + 'にしました（ほかの月は変わりません）'; drawKeep();
+        var h = !S.hidden(m, st.ym);
+        function go() {
+          m.hidM = Object.assign({}, m.hidM); m.hidM[st.ym] = h ? 1 : 0;
+          save(); st.saved = m.name + ' さんを、' + MON() + 'だけドライバー画面で' + (h ? '非表示' : '表示') + 'にしました（ほかの月は変わりません）'; drawKeep();
+        }
+        if (!h) { go(); return; } /* 表示に戻すときは、確認なし */
+        var wk = Object.keys(B().days).filter(function (d) { return d.slice(0, 7) === st.ym && B().days[d][m.id]; }).length;
+        ask(m.name + ' さんを、' + MON() + 'だけドライバー画面で非表示にしますか？' + (wk ? '\n' + MON() + 'は ' + wk + '日分の予定が入っています。本人の画面と「本日の勤務状況」にも出なくなります。' : ''), go, false, '非表示にする');
       };
     });
     bindDrag();
