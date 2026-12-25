@@ -3,7 +3,7 @@
    ・schedAdmin＝「走行スケジュール」タブ（管理者用の画面 sched/admin-test.html を中に表示） */
 (function () {
   var EXEC = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
-  var FILES = ['../sched/data.js?v=20261225e', '../sched/next.js?v=4', '../sched/core.js?v=39'];
+  var FILES = ['../sched/data.js?v=20261225f', '../sched/next.js?v=4', '../sched/core.js?v=40'];
   var TYPES = ['業務開始', '60分休憩後', '10分休憩', '業務終了'], HEAD = ['業務開始', '60分休憩後', '10分休憩', '業務終了'];
   var CSS = '.dty .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.dty .top h2{margin:0}.dty .sg{display:flex;gap:6px}.dty .sg button{font:inherit;font-weight:900;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:6px 16px;cursor:pointer}.dty .sg button.on{background:var(--navy);border-color:var(--navy);color:#fff}' +
     '.dty .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 10px}.dty .sum div{border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--sub)}.dty .sum b{display:block;font-size:24px;line-height:1.2;color:var(--navy)}.dty .sum .bad{border-color:#f0a3b0;background:#fff7f8}.dty .sum .bad b{color:var(--red)}' +
@@ -38,7 +38,7 @@
       var k0 = s === 'AM' ? '1直' : '2直', seen = {}, out = [];
       S.ORDER.forEach(function (b) {
         S.dayList(D, b, day)[k0].forEach(function (x) {
-          var n = real(x.m.name), k = S.nameKey(n); if (S.gone(n) || x.m.hidden || S.away(H, D, b, x.m.name, day)) return;
+          var n = real(x.m.name), k = S.nameKey(n); if (S.gone(n) || S.hidden(x.m, day) || S.away(H, D, b, x.m.name, day)) return;
           if (seen[k]) { if (!seen[k].x.car && x.car) { seen[k].x = x; seen[k].b = b; } return; }
           seen[k] = { b: b, n: n, q: TS[n] || full[k] || n, k: k, x: x }; out.push(seen[k]);
         });
@@ -137,7 +137,7 @@
   window.schedAdmin = function (el) {
     if (!el) return;
     document.getElementById('app').style.maxWidth = '1400px';
-    el.innerHTML = '<iframe src="../sched/admin-test.html?emb=1" title="走行スケジュール・点呼表（管理者用）" style="display:block;width:100%;border:1px solid var(--line);border-radius:14px;margin-top:14px;background:var(--bg)"></iframe>';
+    el.innerHTML = '<iframe src="../sched/admin-test.html?emb=1&v=' + Date.now() + '" title="走行スケジュール・点呼表（管理者用）" style="display:block;width:100%;border:1px solid var(--line);border-radius:14px;margin-top:14px;background:var(--bg)"></iframe>';
     /* 編集の小窓が画面の中央に出るよう、高さは画面に合わせて中でスクロールさせる */
     var f = el.querySelector('iframe'), fit = function () { f.style.height = Math.max(560, window.innerHeight - 24) + 'px'; };
     fit(); window.addEventListener('resize', fit);

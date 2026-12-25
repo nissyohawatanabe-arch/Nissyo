@@ -5,9 +5,13 @@
   var CARAT = S.carPlaces(D), UPM = S.updMap(D);
   /* 管理者画面で「非表示」にしたドライバーと離籍の人は、ドライバー画面には一切出さない */
   Object.keys(D.bases || {}).forEach(function (b) {
-    var bb = D.bases[b], hid = {};
-    bb.members = bb.members.filter(function (m) { var x = m.hidden || S.gone(m.name); if (x) hid[m.id] = 1; return !x; });
-    Object.keys(bb.days || {}).forEach(function (d) { Object.keys(hid).forEach(function (id) { delete bb.days[d][id]; }); });
+    var bb = D.bases[b];
+    /* 非表示は月ごと。非表示の月の予定だけを外し、出す月が1つもない人は名前ごと外す */
+    bb.members = bb.members.filter(function (m) {
+      var out = S.gone(m.name) || S.hiddenAll(m, bb);
+      Object.keys(bb.days || {}).forEach(function (d) { if (out || S.hidden(m, d)) delete bb.days[d][m.id]; });
+      return !out;
+    });
   });
   var PRE = LIVE ? 'schedapp_' : 'schedtest_';
   var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem(PRE + k) || ''; if (v === null) localStorage.removeItem(PRE + k); else localStorage.setItem(PRE + k, v); } catch (e) { return ''; } };

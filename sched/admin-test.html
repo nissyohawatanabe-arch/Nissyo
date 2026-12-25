@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="app-ver" content="20261225-1820">
 <title>走行スケジュール（管理者）｜ウーブン走行業務</title>
-<script src="data.js?v=20261225e"></script><script src="next.js?v=4"></script><script src="core.js?v=39"></script><script src="view.js?v=7"></script><script src="xl.js?v=5"></script><script src="xbase.js?v=1"></script><script src="drive.js?v=2"></script>
+<script src="data.js?v=20261225f"></script><script src="next.js?v=4"></script><script src="core.js?v=40"></script><script src="view.js?v=8"></script><script src="xl.js?v=5"></script><script src="xbase.js?v=1"></script><script src="drive.js?v=2"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=3">
 <style>
@@ -94,7 +95,7 @@
 .grid tr.hid td{background:#e4e6ea!important}
 .grid tr.hid td .nmt,.grid tr.hid td .c{opacity:.45;filter:grayscale(1)}
 .grid tr.hid .eye{opacity:1}
-.hidtag{display:inline-block;background:#5f6878;color:#fff;font-size:10px;font-weight:800;border-radius:4px;padding:0 5px;margin-right:4px}
+.hidtag{display:table;margin:0 auto 1px;background:#5f6878;color:#fff;font-size:10px;font-weight:800;border-radius:4px;padding:0 5px}
 .grid tr.drag td{opacity:.45}
 .grid tr.dropb td{box-shadow:inset 0 -3px 0 #f0a000}
 .grid tr.dropt td{box-shadow:inset 0 3px 0 #f0a000}
@@ -184,6 +185,7 @@
   function B() { return D.bases[st.base]; }
   /* 表示中の月のメンバーだけ（月ごとに異動があるため） */
   function M0() { return st.ym + '-01'; }
+  function MON() { return +st.ym.slice(5) + '月'; }
   function mem(b) { var bb = D.bases[b || st.base], ds = monthDays(st.ym); return S.mlist(D, b || st.base, ds[0]).filter(function (m) { if (S.gone(m.name)) return st.ym <= TODAY.slice(0, 7) && ds.some(function (d) { return (bb.days[d] || {})[m.id]; }); return S.active(bb, m, ds[0], ds[ds.length - 1]); }).sort(function (x, y) { return (S.gone(x.name) ? 1 : 0) - (S.gone(y.name) ? 1 : 0); }); }
   function get(id, d) { return ((B().days[d] || {})[id]) || ''; }
   function set(id, d, v) { var x = B().days[d] = B().days[d] || {}; if (v) x[id] = v; else delete x[id]; }
@@ -358,7 +360,7 @@
     var h = now.length ? '<div class="lg new"><h4>まだ反映していない変更<span>' + now.length + '件</span></h4><ul>' + now.map(V.itemHtml).join('') + '</ul></div>' : '';
     log.forEach(function (e) { var it = e.items.filter(mine); if (it.length) h += '<div class="lg"><h4>' + S.updLabel(e.at) + ' の更新<span>' + it.length + '件</span></h4><ul>' + it.map(V.itemHtml).join('') + '</ul></div>'; });
     var w = document.createElement('div'); w.className = 'popbg'; w.id = 'np';
-    w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(m.name) + '</b><button class="px" id="npx">×</button></div><p class="meta">' + esc([b, b === '北海道' ? (S.mcar(m, M0()) ? S.mcar(m, M0()) + '号車' : '') : S.SH(m.shift), S.role(m, monthDays(st.ym).pop()), m.note, m.hidden ? 'ドライバー画面では非表示' : '', S.gone(m.name) ? '離籍' : ''].filter(Boolean).join('　')) + '</p>' + (S.gone(m.name) || /^TS/.test(m.name) ? '' : '<button class="btn sub small" id="npm" style="margin:4px 0 8px">拠点の異動を設定する</button>') + (h || '<p>この人の更新はまだありません。</p>') + '<p class="meta">並べ替え・非表示・削除・期間でまとめて入力は「まとめて入力」で行います。</p></div>';
+    w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(m.name) + '</b><button class="px" id="npx">×</button></div><p class="meta">' + esc([b, b === '北海道' ? (S.mcar(m, M0()) ? S.mcar(m, M0()) + '号車' : '') : S.SH(m.shift), S.role(m, monthDays(st.ym).pop()), m.note, S.hidden(m, st.ym) ? MON() + 'はドライバー画面で非表示' : '', S.gone(m.name) ? '離籍' : ''].filter(Boolean).join('　')) + '</p>' + (S.gone(m.name) || /^TS/.test(m.name) ? '' : '<button class="btn sub small" id="npm" style="margin:4px 0 8px">拠点の異動を設定する</button>') + (h || '<p>この人の更新はまだありません。</p>') + '<p class="meta">並べ替え・非表示・削除・期間でまとめて入力は「まとめて入力」で行います。</p></div>';
     document.body.appendChild(w); w.onclick = function (e) { if (e.target === w || e.target.id === 'npx') w.remove(); if (e.target.id === 'npm') { w.remove(); movePop(m, TODAY.slice(0, 7) === st.ym ? TODAY : M0()); } };
   }
   /* ---------- ドライブから反映 ---------- */
@@ -471,7 +473,7 @@
   function inputView() {
     var days = monthDays(st.ym), dup = dupMap(days), selN = Object.keys(st.sel).length, cars = carsOf(st.base);
     var words = st.base === '北海道' ? ['朝', '夜', '〇', '朝 OJT', '夜 OJT', '机上', '移動', '事務/走行', '健康診断', '研修', '有休', '欠勤'] : ['勤務', '拠点待機', '机上', '事務/走行', '移動', '移動のみ', '健康診断', 'OJT', 'トヨタ運転トレ', '研修', '有休', '欠勤'];
-    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前を押すとその人の列、日付を押すとその日の行をまとめて選択／名前の上の ⠿ を左右にドラッグで並べ替え、目のマークでドライバー画面の表示・非表示、× で削除／グレーはほかの拠点にいる期間）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
+    var h = '<div class="pal"><div class="row"><span class="selinfo">選択中：' + selN + 'マス</span><span class="meta">（マスを押して選ぶ／Shiftを押しながらで範囲選択／名前を押すとその人の列、日付を押すとその日の行をまとめて選択／名前の上の ⠿ を左右にドラッグで並べ替え、目のマークでドライバー画面の表示・非表示（<b>表示中の月だけ</b>変わります）、× で削除／グレーはほかの拠点にいる期間）</span><span style="flex:1"></span>' + undoBtn() + '<button class="pb" id="clrsel">選択を解除</button></div>' +
       '<div class="row"><b>号車</b>' + cars.map(function (c) { return '<button class="pb car" data-put="' + c + '">' + c + '</button>'; }).join('') + '<label style="display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;margin-left:6px"><input type="checkbox" id="ride"' + (st.ride ? ' checked' : '') + '>同乗として入れる</label></div>' +
       '<div class="row"><b>よく使う</b>' + words.map(function (w) { return '<button class="pb" data-put="' + esc(w) + '">' + esc(w === '勤務' ? '勤務（号車未定）' : w === '〇' ? '〇（拠点管理）' : w) + '</button>'; }).join('') + '<button class="pb del" data-put="">消す（休み）</button></div>' +
       '<div class="row"><b>自由入力</b><input type="text" id="free" placeholder="例：707 愛知→福山" style="flex:1;min-width:180px;font-size:14px;padding:4px 8px"><button class="pb" id="putfree">選んだマスに入れる</button></div></div>';
@@ -489,9 +491,9 @@
       return '<th class="gh" data-gh="' + esc(g.k) + '" colspan="' + (g.list.length + (cov(g) ? 1 : 0) || 1) + '">' + esc(S.SH(g.k)) + (st.base !== '北海道' && g.k !== 'その他' ? '<small>' + (g.k === '1直' ? '5:00〜15:00' : '15:00〜25:00') + '</small>' : '') + '</th>';
     }).join('') + '</tr><tr class="mh">' + gs.map(function (g) {
       var x = g.list.map(function (m) {
-        return '<th class="mh' + (m.hidden ? ' hid' : '') + '" data-mid="' + esc(m.id) + '" data-g="' + esc(g.k) + '" data-row="' + esc(m.id) + '">' +
-          '<div class="mhw"><span class="hdl" title="ドラッグで並べ替え・AM/PM（号車）の移動">⠿</span><span class="mbtn"><button class="eye" data-hide="' + esc(m.id) + '" title="' + (m.hidden ? 'ドライバー画面に表示する' : 'ドライバー画面で非表示にする') + '">' + (m.hidden ? EYEOFF : EYE) + '</button><button class="xdel" data-del="' + esc(m.id) + '" title="この拠点から削除">×</button></span></div>' +
-          '<div class="mnm">' + esc(m.name) + '</div><small>' + (m.hidden ? '<span class="hidtag">非表示中</span>' : '') + esc([S.role(m, days[days.length - 1]), m.note].filter(Boolean).join('・')) + '</small></th>';
+        return '<th class="mh' + (S.hidden(m, st.ym) ? ' hid' : '') + '" data-mid="' + esc(m.id) + '" data-g="' + esc(g.k) + '" data-row="' + esc(m.id) + '">' +
+          '<div class="mhw"><span class="hdl" title="ドラッグで並べ替え・AM/PM（号車）の移動">⠿</span><span class="mbtn"><button class="eye" data-hide="' + esc(m.id) + '" title="' + (S.hidden(m, st.ym) ? MON() + 'のドライバー画面に表示する' : MON() + 'のドライバー画面で非表示にする') + '">' + (S.hidden(m, st.ym) ? EYEOFF : EYE) + '</button><button class="xdel" data-del="' + esc(m.id) + '" title="この拠点から削除">×</button></span></div>' +
+          '<div class="mnm">' + esc(m.name) + '</div><small>' + (S.hidden(m, st.ym) ? '<span class="hidtag">' + MON() + '非表示</span>' : '') + esc([S.role(m, days[days.length - 1]), m.note].filter(Boolean).join('・')) + '</small></th>';
       }).join('');
       if (!g.list.length) x = '<th class="mh empty" data-gh="' + esc(g.k) + '">（ここにドラッグ）</th>';
       return x + (cov(g) ? '<th class="covh">走る号車</th>' : '');
@@ -502,7 +504,7 @@
       h += '<tr' + (d === TODAY ? ' class="tdy"' : '') + '><th class="dt ' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + '" data-col="' + d + '">' + S.md(d) + (S.longOff(d) ? '<small class="lot">長期休暇</small>' : '') + '</th>' + gs.map(function (g) {
         var x = g.list.map(function (m) {
           var v = get(m.id, d), k = v ? S.kind(v) : '', key = m.id + '|' + d, aw = S.away(H, D, st.base, m.name, d);
-          return '<td' + (m.hidden ? ' class="hid"' : '') + '><button' + (aw ? ' title="この日は' + esc(aw) + '拠点"' : '') + ' class="c' + (S.gone(m.name) ? ' gn' : !v && S.longOff(d) ? ' lo' : aw ? ' aw' : '') + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
+          return '<td' + (S.hidden(m, st.ym) ? ' class="hid"' : '') + '><button' + (aw ? ' title="この日は' + esc(aw) + '拠点"' : '') + ' class="c' + (S.gone(m.name) ? ' gn' : !v && S.longOff(d) ? ' lo' : aw ? ' aw' : '') + (v ? ' k-' + k : '') + (st.sel[key] ? ' sel' : '') + (dup[key] ? ' dup' : '') + '" data-k="' + esc(key) + '">' + esc(v) + '</button></td>';
         }).join('');
         if (!g.list.length) x = '<td></td>';
         if (cov(g)) {
@@ -513,7 +515,7 @@
       }).join('') + '</tr>';
     });
     h += '</tbody><tfoot><tr><th class="dt">勤務日数</th>' + gs.map(function (g) {
-      var x = g.list.map(function (m) { return '<td class="ct' + (m.hidden ? ' hid' : '') + '">' + days.filter(function (d) { return !S.isOff(get(m.id, d)); }).length + '日</td>'; }).join('');
+      var x = g.list.map(function (m) { return '<td class="ct' + (S.hidden(m, st.ym) ? ' hid' : '') + '">' + days.filter(function (d) { return !S.isOff(get(m.id, d)); }).length + '日</td>'; }).join('');
       if (!g.list.length) x = '<td></td>';
       return x + (cov(g) ? '<td class="cov"></td>' : '');
     }).join('') + '</tr></tfoot></table></div>';
@@ -569,8 +571,8 @@
       b.onclick = function (e) {
         e.stopPropagation();
         var m = B().members.filter(function (x) { return x.id === b.dataset.hide; })[0]; if (!m) return;
-        if (m.hidden) delete m.hidden; else m.hidden = true;
-        save(); st.saved = m.name + ' さんを' + (m.hidden ? 'ドライバー画面で非表示にしました' : 'ドライバー画面に表示するようにしました'); drawKeep();
+        var h = !S.hidden(m, st.ym); m.hidM = Object.assign({}, m.hidM); m.hidM[st.ym] = h ? 1 : 0;
+        save(); st.saved = m.name + ' さんを、' + MON() + 'だけドライバー画面で' + (h ? '非表示' : '表示') + 'にしました（ほかの月は変わりません）'; drawKeep();
       };
     });
     bindDrag();
@@ -1068,7 +1070,14 @@
   draw();
   /* ほかの端末で反映された内容を受け取る（開いたとき・画面に戻ったとき） */
   function pull() { S.syncDoc().then(function (n) { if (!n) return; if (document.querySelector('.popbg') || XL || st.pubbing) { st.late = 1; return; } reload3(); drawKeep(); }).catch(function () {}); }
-  pull(); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
+  /* 開いたままの古い画面が残らないように、画面に戻ったとき・10分ごとに新しい版が出ていないか確かめて読み込み直す（未反映の変更・入力の途中は読み込み直さない） */
+  var APPV = (document.querySelector('meta[name="app-ver"]') || {}).content || '';
+  function fresh() {
+    if (!APPV || S.dirty(D) || document.querySelector('.popbg') || XL || st.pubbing || Object.keys(st.sel).length || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+    fetch(location.pathname, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(/name="app-ver" content="([^"]+)"/); if (m && m[1] > APPV && !S.dirty(D)) { var q = new URLSearchParams(location.search); if (q.get('v') === m[1]) return; q.set('v', m[1]); location.replace(location.pathname + '?' + q); } }).catch(function () {});
+  }
+  setInterval(fresh, 600000);
+  pull(); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { pull(); fresh(); } });
   var lastW = V.innerW(); window.addEventListener('resize', function () { var w = V.innerW(); if (st.tab !== 'list' || Math.abs(w - lastW) < 8 || document.querySelector('.popbg')) return; lastW = w; drawKeep(); });
   S.syncRoster(function () { if (!document.querySelector('.popbg')) drawKeep(); });
 })();

@@ -24,7 +24,10 @@
       var B = o.bases[b], P = pt.bases[b]; (P.add || []).forEach(function (m) { if (!B.members.some(function (x) { return x.id === m.id; })) B.members.push(JSON.parse(JSON.stringify(m))); });
       B.members.forEach(function (m) { if ((P.show || []).indexOf(m.id) >= 0) delete m.hidden; }); /* 非表示をやめて表示に戻す */
       Object.keys(P.days || {}).forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(P.days[d])); });
-      Object.keys(P.cells || {}).forEach(function (d) { var q = B.days[d] = B.days[d] || {}; Object.keys(P.cells[d]).forEach(function (id) { q[id] = P.cells[d][id]; }); }); /* マス単位の変更 */
+      Object.keys(P.cells || {}).forEach(function (d) { var q = B.days[d] = B.days[d] || {}; Object.keys(P.cells[d]).forEach(function (id) { if (P.cells[d][id]) q[id] = P.cells[d][id]; else delete q[id]; }); }); /* マス単位の変更（空＝消す） */
+      /* 役割・並び順の変更：roles＝{from, set:{id:役割}}、ord＝並び順の id */
+      if (P.roles) B.members.forEach(function (m) { var r = P.roles.set[m.id], f = P.roles.from; if (r && S.role(m, f) !== r) m.roles = (m.roles || []).filter(function (x) { return x.d < f; }).concat([{ d: f, role: r }]); });
+      if (P.ord && (o.mord || {})[b]) o.mord[b].ids = P.ord.concat(o.mord[b].ids.filter(function (i) { return P.ord.indexOf(i) < 0; }));
       var it = S.diffBase(old, o, b); if (!it.length) return;
       o.changeLog = o.changeLog || {}; o.changeLog[b] = [{ at: pt.at, items: it }].concat(o.changeLog[b] || []); o.baseUpd = o.baseUpd || {}; if ((o.baseUpd[b] || '') < pt.at) o.baseUpd[b] = pt.at;
     });
@@ -62,6 +65,10 @@
     return M.map(function (m, i) { return [at(m), i, m]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
   };
   var KEEP = {}; /* 在籍者リストにいなくても「このまま載せる」とした名前 */
+  /* ドライバー画面での非表示は月ごと：m.hidM＝{'2026-12':1（非表示）／0（表示）}。決めていない月は、前からの全期間の非表示（m.hidden）に従う */
+  S.hidden = function (m, d) { var k = String(d || '').slice(0, 7), h = (m.hidM || {})[k]; return h === undefined ? !!m.hidden : !!h; };
+  /* 予定のある月がすべて非表示か（追加・削除のお知らせを出すかどうか） */
+  S.hiddenAll = function (m, B) { var k = {}; Object.keys(B.days || {}).forEach(function (d) { if (B.days[d][m.id]) k[d.slice(0, 7)] = 1; }); k = Object.keys(k); return k.length ? k.every(function (x) { return S.hidden(m, x); }) : !!m.hidden; };
   S.ended = function (m, d) { return !!(m.end && d > m.end); };
   S.role = function (m, d) { var r = m.role || ''; (m.roles || []).forEach(function (x) { if (!d || x.d <= d) r = x.role; }); return r; };
   /* その期間のメンバーか（期間中に予定が入っていれば出す） */
@@ -174,16 +181,16 @@
     function eff(bb, d) { var o = {}, w = (bb.days || {})[d] || {}; bb.members.forEach(function (m) { var v = w[m.id]; if (v) (o[m.name] = o[m.name] || []).push(S.shiftOf(b, m, v) + S.bare(v)); }); Object.keys(o).forEach(function (k) { o[k] = o[k].sort().join('/'); }); return o; }
     var pn = {}, nn = {}; pb.members.forEach(function (m) { pn[m.name] = 1; }); nb.members.forEach(function (m) { nn[m.name] = 1; });
     var pm = {}, nm = {}; pb.members.forEach(function (m) { pm[key(m)] = m; }); nb.members.forEach(function (m) { nm[key(m)] = m; });
-    Object.keys(nm).forEach(function (k) { var m = nm[k]; if (!pm[k] && !(b !== '北海道' && pn[m.name])) items.push({ t: 'add', name: m.name, sh: lab(m), hid: !!m.hidden }); });
-    Object.keys(pm).forEach(function (k) { var m = pm[k]; if (!nm[k] && !(b !== '北海道' && nn[m.name])) items.push({ t: 'del', name: m.name, sh: lab(m), hid: !!m.hidden }); });
+    Object.keys(nm).forEach(function (k) { var m = nm[k]; if (!pm[k] && !(b !== '北海道' && pn[m.name])) items.push({ t: 'add', name: m.name, sh: lab(m), hid: S.hiddenAll(m, nb) }); });
+    Object.keys(pm).forEach(function (k) { var m = pm[k]; if (!nm[k] && !(b !== '北海道' && nn[m.name])) items.push({ t: 'del', name: m.name, sh: lab(m), hid: S.hiddenAll(m, pb) }); });
     /* 北海道の号車変更（同じ班は1行にまとめる） */
     var cs = {};
     Object.keys(nm).forEach(function (k) {
       var o = pm[k], m = nm[k]; if (!o || !(m.carLog || o.carLog)) return;
       (m.carLog || []).concat(o.carLog || []).forEach(function (x) {
         var a = S.mcar(o, x.d), z = S.mcar(m, x.d); if (a === z) return;
-        var q = x.d + a + z; if (cs[q]) { if (!m.hidden) { cs[q].hid = false; cs[q].name += '、' + m.name; } return; }
-        items.push(cs[q] = { t: 'car', d: x.d, name: m.name, from: a, to: z, hid: !!m.hidden });
+        var q = x.d + a + z; if (cs[q]) { if (!S.hidden(m, x.d)) { cs[q].hid = false; cs[q].name += '、' + m.name; } return; }
+        items.push(cs[q] = { t: 'car', d: x.d, name: m.name, from: a, to: z, hid: S.hidden(m, x.d) });
       });
     });
     var ds = {}; Object.keys(pb.days || {}).concat(Object.keys(nb.days || {})).forEach(function (d) { ds[d] = 1; });
@@ -193,7 +200,7 @@
       Object.keys(all).forEach(function (k) {
         if (!nm[k] && !nn[all[k].name]) return; if ((ep[all[k].name] || '') === (en[all[k].name] || '')) return; /* 削除した人の予定は「削除」の1行だけにする */
         var a = pm[k] ? ((pb.days[d] || {})[pm[k].id] || '') : '', z = nm[k] ? ((nb.days[d] || {})[nm[k].id] || '') : '';
-        if (a !== z) items.push({ t: 'day', d: d, name: all[k].name, sh: lab(all[k]), from: a, to: z, hid: !!(nm[k] || pm[k]).hidden });
+        if (a !== z) items.push({ t: 'day', d: d, name: all[k].name, sh: lab(all[k]), from: a, to: z, hid: S.hidden(nm[k] || pm[k], d) });
       });
       ['1直', '2直'].forEach(function (sh) {
         var a = ((p.tenko || {})[d] || {})[b] || {}, z = ((n.tenko || {})[d] || {})[b] || {};
@@ -375,7 +382,7 @@
   S.moveBase = function (D, o) {
     var F = D.bases[o.b], T = D.bases[o.tb], m = F.members.filter(function (x) { return x.id === o.id; })[0], hk = o.tb === '北海道', tid = hk ? m.name : m.name + '|' + o.ts, cut = S.add(o.d, -1);
     var t = T.members.filter(function (x) { return x.id === tid; })[0];
-    if (!t) { t = { id: tid, name: m.name, shift: hk ? '' : o.ts, role: '', car: hk ? o.tcar : '', note: '', since: o.d }; if (m.hidden) t.hidden = true; if (m.end) t.end = m.end; T.members.push(t); }
+    if (!t) { t = { id: tid, name: m.name, shift: hk ? '' : o.ts, role: '', car: hk ? o.tcar : '', note: '', since: o.d }; if (m.hidden) t.hidden = true; if (m.hidM) t.hidM = JSON.parse(JSON.stringify(m.hidM)); if (m.end) t.end = m.end; T.members.push(t); }
     else { if (t.until && t.until >= o.d || t.until && t.until < o.d) delete t.until; if (t.since && t.since > o.d) t.since = o.d; if (hk && S.mcar(t, o.d) !== o.tcar) t.carLog = (t.carLog || []).filter(function (x) { return x.d < o.d; }).concat([{ d: o.d, car: o.tcar }]); }
     if (o.ret) delete m.until; else m.until = o.d;
     var put = function (B, id, d, v) { var r = B.days[d] = B.days[d] || {}; if (v) r[id] = v; else delete r[id]; };

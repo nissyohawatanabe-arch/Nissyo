@@ -54,7 +54,7 @@ SCHED.views = function (c) {
     return { t: String(v).replace(/\s/g, '').slice(0, 2), w: 1 };
   }
   /* 自分の列・（管理者画面だけ）非表示の人・離籍した人の列の目印 */
-  function ext(m) { return (real(m.name) === st.name ? ' me' : '') + (c.edit ? (m.hidden ? ' hidm' : '') + (S.gone(m.name) ? ' gn' : '') : ''); }
+  function ext(m) { return (real(m.name) === st.name ? ' me' : '') + (c.edit ? (S.hidden(m, st.ym) ? ' hidm' : '') + (S.gone(m.name) ? ' gn' : '') : ''); }
   /* 編集モード：空いているマス・名前も押せるようにする */
   function ek(iso, m) { return c.edit ? ' data-c="' + iso + '|' + D.bases[st.base].members.indexOf(m) + '"' : ''; }
   function nid(m) { return c.edit ? ' data-nm="' + D.bases[st.base].members.indexOf(m) + '"' : ''; }
