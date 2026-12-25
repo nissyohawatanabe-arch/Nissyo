@@ -193,6 +193,9 @@
   initName();
   if (st.name) goDuty();
   S.syncRoster(function () { location.reload(); });
+  /* 管理者が反映した最新の内容を受け取る。変わっていたら開き直す（詳しい内容を見ている間は、閉じるまで待つ） */
+  function fresh() { if (document.querySelector('.popbg')) { setTimeout(fresh, 1500); return; } if (S.stored()) { location.reload(); return; } if (!window.SCHED_AGAIN) { window.SCHED_AGAIN = 1; var j = document.createElement('script'); j.src = 'driver.js?v=2&m=1'; document.body.appendChild(j); } }
+  if (!window.SCHED_AGAIN) S.syncDoc().then(function (n) { if (n) fresh(); }).catch(function () {});
   var lastW = innerW(); window.addEventListener('resize', function () { var w = innerW(); if (Math.abs(w - lastW) < 8 || document.querySelector('.popbg')) return; lastW = w; draw(); });
   draw();
 })();

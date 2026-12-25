@@ -66,26 +66,27 @@
   function rangeOf(name) { var m = fw(name).match(/(\d{1,2})\.(\d{1,2})\s*[~〜～\-]\s*(?:(\d{1,2})\.)?(\d{1,2})?/); return m ? { f: [+m[1], +m[2]], t: m[4] ? [+(m[3] || m[1]), +m[4]] : null } : null; }
   var NAMES = { '鈴木弥佐子': '鈴木弥左子', '松田': '松田靖之' };
   /* 名前のそろえ方：同じ名前 → 在籍者にいる名前 → 1文字ちがい → 姓だけ。読み替えたものは notes に残す */
-  function namer(D, base, notes) {
+  function namer(D, base, notes, over) {
     var here = {}, all = {}; S.ORDER.forEach(function (b) { D.bases[b].members.forEach(function (m) { all[S.nameKey(m.name)] = m.name; if (b === base) here[S.nameKey(m.name)] = m.name; }); });
     return function (raw) {
       var ls = raw.split('\n').map(function (x) { return fw(x).replace(/\s/g, '') && x.replace(/[\s　]/g, ''); }).filter(Boolean), one = ls.join(''), k = function (n) { return here[S.nameKey(n)] || all[S.nameKey(n)]; };
+      if (over && over[ls[0]] !== undefined) { notes.over[ls[0]] = 1; return over[ls[0]] ? { name: over[ls[0]], note: '', raw: ls[0] } : null; } /* 確認画面で決めた読み方（空＝載せない） */
       var n = k(one) ? one : ls[0], note = k(one) ? '' : ls.slice(1).join(' '), base0 = n.replace(/[（(].*$/, '').replace(/さん$/, '') || n;
-      var hit = k(n) || k(base0) || k(NAMES[base0] || ''); if (hit) { if (S.nameKey(hit) !== S.nameKey(n)) notes.names[n] = hit; return { name: hit, note: note }; }
-      n = S.fullName(base0); if (S.inRoster(n) || /^TS/.test(n)) return { name: n, note: note };
+      var hit = k(n) || k(base0) || k(NAMES[base0] || ''); if (hit) { if (S.nameKey(hit) !== S.nameKey(n)) notes.names[n] = hit; return { name: hit, note: note, raw: ls[0] }; }
+      n = S.fullName(base0); if (S.inRoster(n) || /^TS/.test(n)) return { name: n, note: note, raw: ls[0] };
       var c = Object.keys(all).filter(function (q) { var z = S.nameKey(n), d = 0; if (q.length !== z.length || z.length < 4) return false; for (var i = 0; i < z.length; i++) if (z[i] !== q[i]) d++; return d === 1; });
       if (c.length !== 1) { var a = Object.keys(here).filter(function (q) { return q.indexOf(S.nameKey(n)) === 0; }); c = a.length === 1 && n.length >= 2 ? a : []; }
-      if (c.length === 1) { notes.names[n] = all[c[0]]; return { name: all[c[0]], note: note }; }
-      return { name: n, note: note };
+      if (c.length === 1) { notes.names[n] = all[c[0]]; return { name: all[c[0]], note: note, raw: ls[0] }; }
+      return { name: n, note: note, raw: ls[0] };
     };
   }
-  function parseSheet(sh, base, D, today, notes) {
+  function parseSheet(sh, base, D, today, notes, over) {
     var rs = Object.keys(sh.rows).map(Number).sort(function (a, b) { return a - b; }), hit = [];
     /* 日付の列：左から3列目までに、日付がいちばん多く並んでいる列 */
     var dc = 0, top = 0; [1, 2, 3].forEach(function (c) { var n = rs.filter(function (r) { return dateOf(sh.rows[r][c]); }).length; if (n > top) { top = n; dc = c; } });
     if (top < 3) return null;
     hit = rs.filter(function (r) { return dateOf(sh.rows[r][dc]); }); var r0 = hit[0], hr = r0 - 1, H = sh.rows[hr] || {}, R = sh.rows[hr - 1] || {}, rg = rangeOf(sh.name);
-    var f = rg && isoOf(rg.f, today), t = rg && rg.t && isoOf(rg.t, today), cols = [], find = namer(D, base, notes), maxc = 0;
+    var f = rg && isoOf(rg.f, today), t = rg && rg.t && isoOf(rg.t, today), cols = [], find = namer(D, base, notes, over), maxc = 0;
     Object.keys(H).forEach(function (c) { maxc = Math.max(maxc, +c); });
     var dcs = {}; for (var c = 1; c <= maxc + 3; c++) if (hit.slice(0, 5).some(function (r) { return dateOf(sh.rows[r][c]); })) dcs[c] = 1;
     var dl = Object.keys(dcs).map(Number), c2 = 0, car = '', ts = 0;
@@ -96,12 +97,12 @@
         var w = /渡[邊邉辺]/.test(n), mi = /三橋/.test(n);
         if (w && mi) { ts = c; continue; }
         if (w && /朝|TS/.test(n) || mi && /夜|TS/.test(n)) cols.push({ c: c, id: w ? 'TS渡邊' : 'TS三橋', name: w ? 'TS渡邊' : 'TS三橋', shift: w ? '1直' : '2直', role: '拠点管理', car: car, note: '' });
-        else { var x = find(n); cols.push({ c: c, id: x.name, name: x.name, shift: '', role: R[c] || '', car: car, note: x.note }); }
+        else { var x = find(n); if (!x) { dcs[c] = 1; continue; } cols.push({ c: c, raw: x.raw, id: x.name, name: x.name, shift: '', role: R[c] || '', car: car, note: x.note }); }
       }
     } else {
       rs.filter(function (r) { return r < r0; }).forEach(function (r) { Object.keys(sh.rows[r]).forEach(function (q) { if (/2\s*直/.test(fw(sh.rows[r][q])) && +q > 2) c2 = c2 || +q; }); });
       if (!c2) c2 = dl[1] || 999; var c3 = dl.filter(function (q) { return q > c2; })[0] || 999;
-      for (c = dc + 1; c <= maxc; c++) { if (!H[c] || dcs[c]) continue; var y = find(H[c]), s = c > c3 ? 'その他' : c < c2 ? '1直' : '2直'; if (c > c3) { var ex = D.bases[base].members.filter(function (m) { return m.name === y.name; }); if (ex.length === 1) s = ex[0].shift; } /* 表の右外にいる人は、今の登録に合わせる */ cols.push({ c: c, id: y.name + '|' + s, name: y.name, shift: s, role: R[c] || '', car: '', note: y.note }); }
+      for (c = dc + 1; c <= maxc; c++) { if (!H[c] || dcs[c]) continue; var y = find(H[c]); if (!y) { dcs[c] = 1; continue; } var s = c > c3 ? 'その他' : c < c2 ? '1直' : '2直'; if (c > c3) { var ex = D.bases[base].members.filter(function (m) { return m.name === y.name; }); if (ex.length === 1) s = ex[0].shift; } /* 表の右外にいる人は、今の登録に合わせる */ cols.push({ c: c, raw: y.raw, id: y.name + '|' + s, name: y.name, shift: s, role: R[c] || '', car: '', note: y.note }); }
     }
     var o = { base: base, sheet: sh.name, days: {}, cols: cols, from: '', to: '' };
     hit.forEach(function (r) {
@@ -111,27 +112,44 @@
       cols.forEach(function (m) {
         var v = row[m.c]; if (!v) return;
         if (base === '北海道') v = v.replace(/^(朝|夜)[\s　]*(TS)?(渡[邊邉辺]|三橋)$/, '$1').replace(/^(朝|夜)[\s　]+/, '$1 ');
-        var md = fw(v).match(/^(\d{1,2})\/(\d{1,2})\s*\D/); if (md && isoOf([+md[1], +md[2]], today) !== d) { notes.skip.push(S.md(d) + ' ' + m.name + '「' + v.replace(/\n/g, ' ') + '」'); return; }
+        var md = fw(v).match(/^(\d{1,2})\/(\d{1,2})\s*\D/); if (md && isoOf([+md[1], +md[2]], today) !== d) { notes.skip.push(S.md(d) + ' ' + m.name + '「' + v.replace(/\n/g, ' ') + '」'); notes.sk.push({ b: base, d: d, id: m.id, name: m.name, v: v }); return; }
         q[m.id] = v;
       });
-      var z = ts && row[ts]; if (z) { var a = /^朝/.test(z) ? 'TS渡邊' : /^夜/.test(z) ? 'TS三橋' : ''; if (a) q[a] = z.charAt(0); else if (!S.isOff(z)) notes.skip.push(S.md(d) + ' TS「' + z + '」'); }
+      var z = ts && row[ts]; if (z) { var a = /^朝/.test(z) ? 'TS渡邊' : /^夜/.test(z) ? 'TS三橋' : ''; if (a) q[a] = z.charAt(0); else if (!S.isOff(z)) { notes.skip.push(S.md(d) + ' TS「' + z + '」'); notes.sk.push({ b: base, d: d, id: '', name: 'TS', v: z }); } }
       /* 名前のない列に入っている内容は、読み取れなかったマスとして知らせる */
-      Object.keys(row).forEach(function (k) { if (+k > dc && !dcs[k] && +k !== ts && !cols.some(function (m) { return m.c === +k; }) && !/^[月火水木金土日]$/.test(row[k]) && +k <= maxc) notes.skip.push(S.md(d) + ' 名前のない列「' + row[k].replace(/\n/g, ' ') + '」'); });
+      Object.keys(row).forEach(function (k) { if (+k > dc && !dcs[k] && +k !== ts && !cols.some(function (m) { return m.c === +k; }) && !/^[月火水木金土日]$/.test(row[k]) && +k <= maxc) { notes.skip.push(S.md(d) + ' 名前のない列「' + row[k].replace(/\n/g, ' ') + '」'); notes.sk.push({ b: base, d: d, id: '', name: '', v: row[k] }); } });
     });
     return o.from ? o : null;
   }
   /* 全シートを拠点ごとにまとめる。同じ日が複数のシートにあるときは、開始日が後のシートを使う */
-  S.parseSched = function (sheets, D, today) {
-    var notes = { names: {}, skip: [], sheets: [], other: [] }, out = {}, ps = [];
-    sheets.forEach(function (sh) { var b = S.ORDER.filter(function (x) { return sh.name.indexOf(x) >= 0; })[0], p = b && parseSheet(sh, b, D, today, notes); if (p) { ps.push(p); notes.sheets.push(sh.name); } else notes.other.push(sh.name); });
+  S.parseSched = function (sheets, D, today, over) {
+    var notes = { names: {}, over: {}, skip: [], sk: [], sheets: [], other: [] }, out = {}, ps = [];
+    sheets.forEach(function (sh) { var b = S.ORDER.filter(function (x) { return sh.name.indexOf(x) >= 0; })[0], p = b && parseSheet(sh, b, D, today, notes, over); if (p) { ps.push(p); notes.sheets.push(sh.name); } else notes.other.push(sh.name); });
     ps.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
     ps.forEach(function (p) {
       var o = out[p.base] = out[p.base] || { members: [], days: {}, from: p.from, to: p.to, src: {} };
       if (p.from < o.from) o.from = p.from; if (p.to > o.to) o.to = p.to;
-      p.cols.forEach(function (m) { var x = o.members.filter(function (y) { return y.id === m.id; })[0], q = { id: m.id, name: m.name, shift: m.shift, role: m.role, car: m.car, note: m.note, at: p.from }; if (!x) o.members.push(q); else if (p.from > x.at) o.members[o.members.indexOf(x)] = q; });
+      p.cols.forEach(function (m) { var x = o.members.filter(function (y) { return y.id === m.id; })[0], q = { id: m.id, name: m.name, shift: m.shift, role: m.role, car: m.car, note: m.note, raw: m.raw, at: p.from }; if (!x) o.members.push(q); else if (p.from > x.at) o.members[o.members.indexOf(x)] = q; });
       Object.keys(p.days).forEach(function (d) { o.days[d] = p.days[d]; });
     });
     return { bases: out, notes: notes };
+  };
+  /* 点呼先の表を読む。日付の行 →「始業／中間」の行 → 拠点ごとに1直・2直。戻り値：{日付:{拠点:{'1直':{start,mid}}}} */
+  S.parseTenko = function (sheets, today) {
+    var out = {}, fx = function (v) { v = String(v || '').trim(); return /相互/.test(v) ? '' : v; };
+    sheets.forEach(function (sh) {
+      var rs = Object.keys(sh.rows).map(Number).sort(function (a, b) { return a - b; }), ds = null, base = '';
+      rs.forEach(function (r) {
+        var row = sh.rows[r], q = Object.keys(row).filter(function (c) { return dateOf(row[c]); });
+        if (q.length >= 2 && Object.keys(sh.rows[r + 1] || {}).some(function (c) { return sh.rows[r + 1][c] === '始業'; })) { ds = {}; q.forEach(function (c) { ds[c] = isoOf(dateOf(row[c]), today); }); base = ''; return; }
+        if (!ds) return; var b = S.ORDER.indexOf(String(row[1] || '').trim()) >= 0 ? row[1].trim() : ''; if (b) base = b;
+        var sf = fw(row[2] || '').match(/^\s*([12])\s*直/); if (!base || !sf) return;
+        Object.keys(ds).forEach(function (c) { var o = out[ds[c]] = out[ds[c]] || {}; o = o[base] = o[base] || {}; o[sf[1] + '直'] = { start: fx(row[c]), mid: fx(row[+c + 1]) }; });
+      });
+    });
+    /* まだ何も入っていない日は、未記入として読まない */
+    Object.keys(out).forEach(function (d) { if (!Object.keys(out[d]).some(function (b) { return ['1直', '2直'].some(function (s) { var t = out[d][b][s]; return t && (t.start || t.mid); }); })) delete out[d]; });
+    return out;
   };
   /* 号車の重なりは同乗にする（12/24の決まり）。前に決めた同乗（SCHED_SEED.rides）はそのまま使い、新しい重なりは、取り込む前に同乗だった人か、表で右側の人を同乗にする */
   function ride(D, b, d, old) {
@@ -144,6 +162,7 @@
       l.forEach(function (id) { if (id !== dr && plain.test(r[id])) r[id] += (b === '北海道' ? ' ' : '') + '同乗'; });
     });
   }
+  S.rideDay = ride;
   /* 読み取った内容を下書き D に入れる。opt={bases:[入れる拠点], from:この日以降だけ}。期間の外の予定・点呼・号車配置は変えない */
   S.applySched = function (D, X, opt) {
     opt.bases.forEach(function (b) {

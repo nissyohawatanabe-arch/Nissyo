@@ -1,14 +1,15 @@
-/* 走行スケジュール・点呼表：共通処理（テスト版：データはこの端末のブラウザに保存） */
+/* 走行スケジュール・点呼表：共通処理
+   反映済みの内容は Apps Script（管理者サイト）に保存し、全員が同じものを読む。まだ1回も反映していないときは data.js の内容を使う */
 (function () {
-  var KEY = 'schedtest_v1';
+  var KEY = 'schedadm_v2', SRV = 'sched_srv';
+  var ADMIN_API = 'https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec';
   var S = window.SCHED = {};
   S.ORDER = ['北海道', '東京', '神奈川', '静岡', '愛知', '大阪', '福岡'];
   S.WD = ['日', '月', '火', '水', '木', '金', '土'];
   /* 表示は AM／PM（データの中は 1直／2直 のまま） */
   S.SH = function (k) { return k === '1直' ? 'AM' : k === '2直' ? 'PM' : (k || ''); };
-  /* 下書き（管理者が入力中の内容）＝KEY、ドライバーに反映済みの内容＝PUB。
-     管理者が「保存してドライバーに反映」を押したときだけ PUB を更新する。 */
-  var PUB = KEY + '_pub';
+  /* 下書き（管理者が入力中の内容・この端末だけ）＝KEY、反映済みの内容（全員共通）＝SRV。
+     管理者が「保存してドライバーに反映」を押したときだけ、共通の内容を更新する。 */
   function seedCopy() { return JSON.parse(JSON.stringify(window.SCHED_SEED)); }
   var ALIAS = { '松田': '松田靖之', '米田さん': '米田健康', '小野さん': '小野拓巳', '宮下圭祐': '宮下佳祐', '籔本純平': '藪本純平', '潤': '長濵潤' }; /* 正しい表記は在籍者リスト（12/23）による */
   S.fullName = function (n) { return ALIAS[n] || n; };
@@ -53,16 +54,17 @@
   }
   /* その月の並び順のメンバー */
   S.mlist = function (D, b, d) {
-    var M = D.bases[b].members, q = (D.mord || {})[b]; if (!q || d < q.from) return M;
+    var M = D.bases[b].members, q = (D.mord || {})[b]; while (q && d < q.from) q = q.prev; if (!q) return M;
     var at = function (m) { var i = q.ids.indexOf(m.id); return i < 0 ? 999 : i; };
     return M.map(function (m, i) { return [at(m), i, m]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
   };
+  var KEEP = {}; /* 在籍者リストにいなくても「このまま載せる」とした名前 */
   S.ended = function (m, d) { return !!(m.end && d > m.end); };
   S.role = function (m, d) { var r = m.role || ''; (m.roles || []).forEach(function (x) { if (!d || x.d <= d) r = x.role; }); return r; };
   /* その期間のメンバーか（期間中に予定が入っていれば出す） */
   S.active = function (B, m, a, z) { if (!((m.until && m.until < a) || (m.since && m.since > z))) return true; return Object.keys(B.days).some(function (d) { return d >= a && d <= z && B.days[d][m.id]; }); };
   function fix(o, key) {
-    var sd = window.SCHED_SEED || {};
+    var sd = window.SCHED_SEED || {}; KEEP = o.keep || {};
     /* 点呼先を取り込み直したとき（tenkoVer が変わったとき）は、その日以降の点呼だけ新しいデータに差し替える（ほかの入力は残す） */
     if (sd.tenkoVer && o.tenkoVer !== sd.tenkoVer) {
       o.tenko = o.tenko || {};
@@ -104,13 +106,53 @@
     try { var t = localStorage.getItem(key); if (t) { var o = JSON.parse(t); if (o && o.ver === (window.SCHED_SEED || {}).ver) return fix(o, key); localStorage.removeItem(key); } } catch (e) {}
     return null;
   }
-  /* 本番のドライバー画面用：端末に保存されたテストの内容は使わない */
-  S.live = function () { return fix(seedCopy(), 'sched_live_tmp'); };
+  /* ---------- 全員共通の内容（Apps Script に保存） ---------- */
+  var MEM = null, SR = undefined;
+  function srv() {
+    if (MEM) return MEM; if (SR !== undefined) return SR; SR = null;
+    try { var x = JSON.parse(localStorage.getItem(SRV) || 'null'); if (x && x.rev && x.doc && JSON.parse(x.doc).ver === (window.SCHED_SEED || {}).ver) SR = x; } catch (e) {} return SR;
+  }
+  function setSrv(x) { SR = x; try { localStorage.setItem(SRV, JSON.stringify(x)); MEM = null; } catch (e) { MEM = x; } }
+  S.rev = function () { var x = srv(); return x ? x.rev : ''; };
+  S.srvInfo = function () { var x = srv(); return x ? { rev: x.rev, at: x.at, by: x.by } : null; };
+  S.stored = function () { return !MEM; };
+  S.api = function (fn, args) {
+    return fetch(ADMIN_API, { method: 'POST', body: JSON.stringify({ api: fn, args: args || [] }) }).then(function (r) { return r.json(); }).then(function (r) { if (r && r.ok) return r.result; throw new Error((r && r.error) || '通信に失敗しました'); });
+  };
+  /* 反映済みの最新の内容を受け取る。変わっていたら true */
+  S.syncDoc = function () {
+    return S.api('schedApiGet', [S.rev()]).then(function (x) {
+      if (!x || !x.rev || x.same || !x.doc || JSON.parse(x.doc).ver !== (window.SCHED_SEED || {}).ver) return false;
+      setSrv({ rev: x.rev, at: x.at, by: x.by, doc: x.doc }); return true;
+    });
+  };
+  S.live = function () { var x = srv(); return fix(x ? JSON.parse(x.doc) : seedCopy(), 'sched_live_tmp'); };
   S.seed = function () { return fix(seedCopy(), KEY); };
-  /* 管理者用：下書き。なければ反映済み、それもなければExcelの内容 */
-  S.load = function () { return loadKey(KEY) || loadKey(PUB) || fix(seedCopy(), KEY); };
-  /* ドライバー用：反映済みの内容だけ */
-  S.loadPub = function () { return loadKey(PUB) || fix(seedCopy(), PUB); };
+  S.loadPub = S.live;
+  /* 管理者用：下書き。ほかの人が先に反映していたら、その内容に自分の下書きの変更を重ねる */
+  S.load = function () {
+    var d = null, bs = null, rv = ''; try { rv = localStorage.getItem(KEY + '_rev') || ''; d = loadKey(KEY); bs = JSON.parse(localStorage.getItem(KEY + '_base') || 'null'); } catch (e) {}
+    var pub = S.live();
+    if (!d) { S.rebase(); return pub; }
+    if (rv === S.rev()) return d;
+    var o = bs ? S.merge3(fix(bs, 'sched_live_tmp'), d, pub) : pub; S.rebase(); S.save(o); return o;
+  };
+  /* 下書きの「もと」を、今の反映済みの内容にする */
+  S.rebase = function () { try { localStorage.setItem(KEY + '_base', JSON.stringify(S.live())); localStorage.setItem(KEY + '_rev', S.rev()); } catch (e) {} };
+  /* もと(a)から自分(m)が変えたところだけを、相手(t)に重ねる。予定・点呼は1マスずつ比べる */
+  function cn(x) { if (x === undefined) return 'u'; if (x === null || typeof x !== 'object') return JSON.stringify(x); if (Array.isArray(x)) return '[' + x.map(cn).join(',') + ']'; return '{' + Object.keys(x).sort().map(function (k) { return JSON.stringify(k) + ':' + cn(x[k]); }).join(',') + '}'; }
+  S.canon = cn;
+  S.merge3 = function mg(a, m, t) {
+    var cm = cn(m), ca = cn(a); if (cm === ca) return t; if (cn(t) === ca || cm === cn(t)) return m;
+    var isO = function (x) { return x && typeof x === 'object' && !Array.isArray(x); }, isL = function (x) { return Array.isArray(x) && x.every(function (y) { return y && y.id; }); };
+    if (isL(m) && isL(t) && isL(a || [])) {
+      var by = function (l) { var o = {}; (l || []).forEach(function (x) { o[x.id] = x; }); return o; }, A = by(a), M = by(m), T = by(t), sq = function (l) { return cn(l.map(function (x) { return x.id; })); };
+      var ids = (sq(m) !== sq(a || []) ? m.concat(t) : t.concat(m)).map(function (x) { return x.id; }).filter(function (x, i, l) { return l.indexOf(x) === i; });
+      return ids.map(function (i) { return mg(A[i], M[i], T[i]); }).filter(Boolean);
+    }
+    if (isO(m) && isO(t)) { var o = {}; Object.keys(t).concat(Object.keys(m)).forEach(function (k) { if (k in o) return; var v = mg(isO(a) ? a[k] : undefined, m[k], t[k]); if (v !== undefined) o[k] = v; }); return o; }
+    return m;
+  };
   S.save = function (d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } };
   /* 拠点ごとの中身（メンバー・予定・点呼）。反映のときに前回と比べて、変わった拠点だけ最終更新日を新しくする */
   function baseSig(o, b) {
@@ -125,9 +167,12 @@
     var items = [], pb = (p.bases || {})[b] || { members: [], days: {} }, nb = (n.bases || {})[b] || { members: [], days: {} };
     function key(m) { return m.name + '|' + (m.shift || m.car || ''); }
     function lab(m) { return b === '北海道' ? (m.car ? m.car + '号車' : '') : S.SH(m.shift); }
+    /* 名前・AM/PM・内容が同じなら、表のどちらの列にあっても変更としない（AMの列へ移しただけのときなど） */
+    function eff(bb, d) { var o = {}, w = (bb.days || {})[d] || {}; bb.members.forEach(function (m) { var v = w[m.id]; if (v) (o[m.name] = o[m.name] || []).push(S.shiftOf(b, m, v) + S.bare(v)); }); Object.keys(o).forEach(function (k) { o[k] = o[k].sort().join('/'); }); return o; }
+    var pn = {}, nn = {}; pb.members.forEach(function (m) { pn[m.name] = 1; }); nb.members.forEach(function (m) { nn[m.name] = 1; });
     var pm = {}, nm = {}; pb.members.forEach(function (m) { pm[key(m)] = m; }); nb.members.forEach(function (m) { nm[key(m)] = m; });
-    Object.keys(nm).forEach(function (k) { var m = nm[k]; if (!pm[k]) items.push({ t: 'add', name: m.name, sh: lab(m), hid: !!m.hidden }); });
-    Object.keys(pm).forEach(function (k) { var m = pm[k]; if (!nm[k]) items.push({ t: 'del', name: m.name, sh: lab(m), hid: !!m.hidden }); });
+    Object.keys(nm).forEach(function (k) { var m = nm[k]; if (!pm[k] && !(b !== '北海道' && pn[m.name])) items.push({ t: 'add', name: m.name, sh: lab(m), hid: !!m.hidden }); });
+    Object.keys(pm).forEach(function (k) { var m = pm[k]; if (!nm[k] && !(b !== '北海道' && nn[m.name])) items.push({ t: 'del', name: m.name, sh: lab(m), hid: !!m.hidden }); });
     /* 北海道の号車変更（同じ班は1行にまとめる） */
     var cs = {};
     Object.keys(nm).forEach(function (k) {
@@ -141,8 +186,9 @@
     var ds = {}; Object.keys(pb.days || {}).concat(Object.keys(nb.days || {})).forEach(function (d) { ds[d] = 1; });
     var all = {}; Object.keys(pm).forEach(function (k) { all[k] = pm[k]; }); Object.keys(nm).forEach(function (k) { all[k] = nm[k]; });
     Object.keys(ds).sort().forEach(function (d) {
+      var ep = eff(pb, d), en = eff(nb, d);
       Object.keys(all).forEach(function (k) {
-        if (!nm[k]) return; /* 削除した人の予定は「削除」の1行だけにする */
+        if (!nm[k] && !nn[all[k].name]) return; if ((ep[all[k].name] || '') === (en[all[k].name] || '')) return; /* 削除した人の予定は「削除」の1行だけにする */
         var a = pm[k] ? ((pb.days[d] || {})[pm[k].id] || '') : '', z = nm[k] ? ((nb.days[d] || {})[nm[k].id] || '') : '';
         if (a !== z) items.push({ t: 'day', d: d, name: all[k].name, sh: lab(all[k]), from: a, to: z, hid: !!(nm[k] || pm[k]).hidden });
       });
@@ -154,19 +200,33 @@
     });
     return items;
   };
-  S.publish = function (d) {
-    try {
-      var prev = S.loadPub(), now = new Date().toISOString(), upd = S.baseUpd(prev), log = JSON.parse(JSON.stringify(prev.changeLog || {})), lim = Date.now() - 30 * 86400000;
-      S.ORDER.forEach(function (b) {
-        if (baseSig(prev, b) === baseSig(d, b)) return;
-        var items = S.diffBase(prev, d, b);
-        var vis = items.filter(function (x) { return !x.hid && !(x.d && S.closed(x.d)); });
-        if (vis.length) upd[b] = now; /* 非表示の人だけの変更なら、ドライバー側の最終更新は変えない */
-        log[b] = [{ at: now, items: items.slice(0, 300), more: Math.max(0, items.length - 300) }].concat(log[b] || []).filter(function (e) { return new Date(e.at).getTime() > lim; }).slice(0, 20);
-      });
-      var uc = S.updCalc(d, prev); d.updP = uc.u; d.updO = uc.o; d.baseUpd = upd; d.changeLog = log; d.pubAt = now;
-      var o = JSON.parse(JSON.stringify(d)); localStorage.setItem(PUB, JSON.stringify(o)); localStorage.setItem(KEY, JSON.stringify(d)); return true;
-    } catch (e) { return false; }
+  /* 新しく載せた期間の予定・はじめて入った日の点呼は、1マスずつではなく1行にまとめる */
+  S.fold = function (prev, b, items, w) {
+    var a = [], t = [], o = items.filter(function (x) {
+      if (w && x.t === 'day' && x.d >= w[0] && x.d <= w[1]) { a.push(x); return false; }
+      if (x.t === 'tenko' && !x.from && !((prev.tenko || {})[x.d] || {})[b]) { t.push(x.d); return false; } return true;
+    });
+    t.sort(); if (t.length) o.unshift({ t: 'note', text: S.md(t[0]) + (t[0] === t[t.length - 1] ? '' : '〜' + S.md(t[t.length - 1])) + ' の点呼先を掲載しました' });
+    if (a.length) o.unshift({ t: 'note', text: S.md(w[0]) + '〜' + S.md(w[1]) + ' の予定を掲載しました' }); return o;
+  };
+  /* 反映する内容を作る（更新内容・更新の印を付ける）。nd＝{拠点:[初日,最終日]} は新しく載せた期間：1マスずつではなく「〇月分を掲載」とする */
+  S.prepare = function (d, nd) {
+    var prev = S.loadPub(), now = new Date().toISOString(), upd = S.baseUpd(prev), log = JSON.parse(JSON.stringify(prev.changeLog || {})), lim = Date.now() - 30 * 86400000; nd = nd || {};
+    S.ORDER.forEach(function (b) {
+      if (baseSig(prev, b) === baseSig(d, b)) return;
+      var items = S.fold(prev, b, S.diffBase(prev, d, b), nd[b]);
+      var vis = items.filter(function (x) { return !x.hid && !(x.d && S.closed(x.d)); });
+      if (vis.length) upd[b] = now; /* 非表示の人だけの変更なら、ドライバー側の最終更新は変えない */
+      if (items.length) log[b] = [{ at: now, items: items.slice(0, 300), more: Math.max(0, items.length - 300) }].concat(log[b] || []).filter(function (e) { return new Date(e.at).getTime() > lim; }).slice(0, 20);
+    });
+    var uc = S.updCalc(d, prev), o = JSON.parse(JSON.stringify(d));
+    Object.keys(nd).forEach(function (b) { [uc.u, uc.o].forEach(function (z) { Object.keys(z[b] || {}).forEach(function (n) { Object.keys(z[b][n]).forEach(function (x) { if (x >= nd[b][0] && x <= nd[b][1]) delete z[b][n][x]; }); }); }); });
+    o.updP = uc.u; o.updO = uc.o; o.baseUpd = upd; o.changeLog = log; o.pubAt = now; return o;
+  };
+  /* 全員に反映する。src＝取り込んだExcelの控え（次に取り込むときに比べるもと） */
+  S.publish = function (d, tok, by, nd, src) {
+    var o = S.prepare(d, nd), t = JSON.stringify(o);
+    return S.api('schedApiSave', [tok, S.rev(), t, src ? JSON.stringify(src) : '', by || '']).then(function (x) { setSrv({ rev: x.rev, at: x.at, by: x.by, doc: t }); S.save(o); S.rebase(); return o; });
   };
   /* だれの・どの日の予定が・いつ更新されたか：{拠点:{名前:{予定の日:更新した日}}}
      反映済みの更新（d.updP）に、まだ反映していない変更（反映済みの内容 pub とのちがい）を今日の日付で重ねる */
@@ -174,7 +234,7 @@
   /* u＝更新日、o＝その更新の前の内容。いったん変えても元の内容に戻ったら、更新の印を外す（白紙にして同じ予定を入れ直したときなど） */
   S.updCalc = function (d, pub, day) {
     var u = JSON.parse(JSON.stringify((pub || d).updP || {})); var o = JSON.parse(JSON.stringify((pub || d).updO || {})); if (!pub) return { u: u, o: o }; day = day || S.iso(new Date());
-    var row = function (o, b, iso) { var r = {}, B = o.bases[b] || { members: [], days: {} }, x = B.days[iso] || {}; B.members.forEach(function (m) { if (x[m.id] && !(S.pointTo(x[m.id]) && S.pointTo(x[m.id]) !== b)) r[m.name] = (r[m.name] || '') + '/' + (b === '北海道' ? '' : m.shift) + x[m.id]; }); return r; };
+    var row = function (o, b, iso) { var r = {}, B = o.bases[b] || { members: [], days: {} }, x = B.days[iso] || {}; B.members.forEach(function (m) { if (x[m.id] && !(S.pointTo(x[m.id]) && S.pointTo(x[m.id]) !== b)) r[m.name] = (r[m.name] || '') + '/' + (b === '北海道' ? '' : S.shiftOf(b, m, x[m.id])) + S.bare(x[m.id]); }); return r; };
     S.ORDER.forEach(function (b) {
       var ds = {}; [d, pub].forEach(function (o) { Object.keys((o.bases[b] || {}).days || {}).forEach(function (k) { ds[k] = 1; }); });
       Object.keys(ds).forEach(function (iso) {
@@ -193,8 +253,8 @@
   S.updLabel = function (iso) { if (!iso) return '―'; var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + (iso.length > 10 ? ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : ''); };
   S.isRecent = function (iso, days) { if (!iso) return false; return (Date.now() - new Date(iso).getTime()) < (days || 7) * 86400000; };
   /* 反映済みと比べて、まだドライバーに出していない変更があるか */
-  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.tenkoLogVer; delete x.newsVer; delete x.mord; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.updO; delete x.blankHk; delete x.patchVer; return JSON.stringify(x); } return strip(p) !== strip(d); };
-  S.pubAt = function () { var p = loadKey(PUB); return p && p.pubAt || ''; };
+  S.dirty = function (d) { var p = S.loadPub(); function strip(x) { x = JSON.parse(JSON.stringify(x)); delete x.pubAt; delete x.tenkoVer; delete x.tenkoLogVer; delete x.newsVer; delete x.mord; delete x.addVer; delete x.baseUpd; delete x.changeLog; delete x.updP; delete x.updO; delete x.blankHk; delete x.patchVer; return cn(x); } return strip(p) !== strip(d); };
+  S.pubAt = function () { var x = srv(); return x ? x.at || '' : ''; };
   S.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
   S.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   S.iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
@@ -390,6 +450,7 @@
   function readRos() { try { var x = JSON.parse(localStorage.getItem('sched_roster') || 'null'); return x && x.length >= 20 ? x : null; } catch (e) { return null; } }
   S.gone = function (name) {
     if (/^TS/.test(name)) return false; /* TSの方は在籍者リストの対象外 */
+    if (KEEP[nk(name)]) return false;
     if (hit(Object.keys(LEFT).filter(function (n) { return S.iso(new Date()) > LEFT[n]; }), name)) return true;
     if (hit(Object.keys(COMING).filter(function (n) { return S.iso(new Date()) <= COMING[n]; }), name)) return false;
     if (!ros) { var l = readRos(); ros = {}; if (l) { ros.list = {}; l.forEach(function (n) { ros.list[nk(n)] = 1; }); } }

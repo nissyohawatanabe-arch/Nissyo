@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>走行スケジュール入力（管理者・テスト）｜ウーブン走行業務</title>
-<script src="data.js?v=20261225d"></script><script src="next.js?v=4"></script><script src="core.js?v=36"></script><script src="view.js?v=7"></script><script src="xl.js?v=3"></script>
+<title>走行スケジュール（管理者）｜ウーブン走行業務</title>
+<script src="data.js?v=20261225d"></script><script src="next.js?v=4"></script><script src="core.js?v=37"></script><script src="view.js?v=7"></script><script src="xl.js?v=4"></script><script src="xbase.js?v=1"></script><script src="drive.js?v=1"></script>
 <script>document.write('<style>' + SCHED.CSS + '</style>');</script>
 <link rel="stylesheet" href="view.css?v=2">
 <style>
@@ -141,10 +141,11 @@
 .xb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}.xb.no{opacity:.6}.xb label{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;flex-wrap:wrap}.xb label input{width:20px;height:20px}.xb summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:13px;margin-top:4px}
 .xb ul{margin:4px 0 0;padding:0;list-style:none;max-height:280px;overflow:auto}.xb li{font-size:13px;padding:3px 0;border-bottom:1px dashed #eef0f4}.xb li .dt{display:inline-block;min-width:5.6em;font-weight:800;color:var(--navy)}
 @media (max-width:520px){.tabs button{padding:0 10px;font-size:13px;min-height:36px;border-radius:8px}.pop{padding:12px}}
+.qa{border:2px solid #f0a3b0;background:#fff7f8;border-radius:12px;padding:10px 12px;margin:8px 0}.qa.ok{border-color:#9fd3b5;background:#f5fbf7}.qt{margin:0;font-weight:900;font-size:15px;color:var(--navy)}.qx{margin:2px 0 8px;font-size:14px}.qo{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qo .pb{padding:7px 12px;font-size:14px;text-align:left}.qo .pb.on{background:var(--navy);color:#fff;border-color:var(--navy)}.qo select,.qf input{font-size:16px;padding:5px 8px}.qf{display:inline-flex;gap:4px;flex-wrap:wrap}.qf input{width:190px}
 </style><style>.emb .hero .brand,.emb .hero h1{display:none}.emb .hero .in{padding-top:2px}.emb .hero .tabs{margin-top:8px}</style><script>if (/[?&]emb=1/.test(location.search)) document.documentElement.className = 'emb';</script>
 </head>
 <body>
-<div class="hero"><div class="in"><p class="brand">株式会社日商　ウーブン走行業務　管理者</p><h1>走行スケジュール・点呼表<span class="test">テスト画面</span></h1>
+<div class="hero"><div class="in"><p class="brand">株式会社日商　ウーブン走行業務　管理者</p><h1>走行スケジュール・点呼表</h1>
 <div class="tabs" id="tabs"></div></div></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -211,14 +212,14 @@
     return out;
   }
   function tabs() {
-    document.getElementById('tabs').innerHTML = [['list', 'スケジュール'], ['input', 'まとめて入力'], ['excel', 'Excelから更新'], ['car', '号車配置'], ['count', '勤務日数'], ['tenko', '点呼表']].map(function (t) { return '<button class="' + (st.tab === t[0] ? 'on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    document.getElementById('tabs').innerHTML = [['list', 'スケジュール'], ['input', 'まとめて入力'], ['excel', 'ドライブから反映'], ['car', '号車配置'], ['count', '勤務日数'], ['tenko', '点呼表']].map(function (t) { return '<button class="' + (st.tab === t[0] ? 'on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('');
     document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { st.tab = b.dataset.t; draw(); }; });
   }
   function head() {
-    return '<section class="card"><div class="bar"><div class="chips"' + (st.tab === 'car' || st.tab === 'excel' ? ' style="display:none"' : '') + '>' + S.ORDER.map(function (b) { return '<button class="chip' + (b === st.base ? ' on' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div><span class="sp"></span>' +
+    return '<section class="card" style="margin-bottom:12px' + (st.tab === 'excel' && !st.saved ? ';display:none' : '') + '"><div class="bar"><div class="chips"' + (st.tab === 'car' || st.tab === 'excel' ? ' style="display:none"' : '') + '>' + S.ORDER.map(function (b) { return '<button class="chip' + (b === st.base ? ' on' : '') + '" data-b="' + b + '">' + b + '</button>'; }).join('') + '</div><span class="sp"></span>' +
       '<label class="meta"' + (st.tab === 'list' || st.tab === 'excel' ? ' style="display:none"' : '') + '>月 <input type="month" id="ym" value="' + st.ym + '" style="font:inherit;padding:4px 8px;border:2px solid var(--line);border-radius:8px"></label></div>' +
-      '<p class="meta"' + (st.tab === 'list' ? ' style="display:none"' : '') + '>テスト版：入力した内容はこの端末のブラウザにだけ保存されます（「保存してドライバーに反映」を押すと、同じ端末のドライバー側テスト画面に反映されます）。12月分はExcel（走行スケジュール・点呼先スケジュール）から取り込み済み（走行スケジュールは12/24に最新版へ更新、点呼先は12/21以降を12/21に更新）。1月分は「走行スケジュール 27.1.5~」（12/24時点）から取り込み済みです（点呼先は未登録）。' +
-      ' <button class="btn sub small" id="rst">Excelの内容に戻す</button> <button class="btn sub small" id="exp">データを書き出す</button> </p>' + (st.saved ? '<p class="saved" style="margin:6px 0 0">' + esc(st.saved) + '</p>' : '') + '</section>';
+      '<p class="meta"' + (st.tab === 'list' || st.tab === 'excel' ? ' style="display:none"' : '') + '>入力した内容は、この端末の下書きとして保存されます。「保存してドライバーに反映」を押すと、全員のドライバー画面と、ほかの管理者の画面に出ます。' +
+      ' <button class="btn sub small" id="exp">データを書き出す</button> </p>' + (st.saved ? '<p class="saved" style="margin:6px 0 0">' + esc(st.saved) + '</p>' : '') + '</section>';
   }
   /* ---------- スケジュール（ドライバー画面と同じ見た目。マスを押して編集） ---------- */
   function dupWarn(dup) {
@@ -359,51 +360,97 @@
     w.innerHTML = '<div class="pop"><div class="poph"><b>' + esc(m.name) + '</b><button class="px" id="npx">×</button></div><p class="meta">' + esc([b, b === '北海道' ? (S.mcar(m, M0()) ? S.mcar(m, M0()) + '号車' : '') : S.SH(m.shift), S.role(m, monthDays(st.ym).pop()), m.note, m.hidden ? 'ドライバー画面では非表示' : '', S.gone(m.name) ? '離籍' : ''].filter(Boolean).join('　')) + '</p>' + (S.gone(m.name) || /^TS/.test(m.name) ? '' : '<button class="btn sub small" id="npm" style="margin:4px 0 8px">拠点の異動を設定する</button>') + (h || '<p>この人の更新はまだありません。</p>') + '<p class="meta">並べ替え・非表示・削除・期間でまとめて入力は「まとめて入力」で行います。</p></div>';
     document.body.appendChild(w); w.onclick = function (e) { if (e.target === w || e.target.id === 'npx') w.remove(); if (e.target.id === 'npm') { w.remove(); movePop(m, TODAY.slice(0, 7) === st.ym ? TODAY : M0()); } };
   }
-  /* ---------- Excelから更新 ---------- */
-  var XL = null;
-  function excelView() {
-    var h = '<section class="card"><h2>Excelから更新</h2><p class="meta" style="font-size:14px">走行スケジュールのExcel（拠点ごとのシート）を選ぶと、今の内容とのちがいが出ます。確認してから取り込めます。同じ号車に2人入っている日は、1人を同乗にして取り込みます。取り込んだだけではドライバー画面には出ません。Googleドライブのファイルは、ドライブで「ダウンロード」してから選んでください。ファイルはこの画面の中だけで読み取り、どこにも送りません。</p>' +
-      '<div class="drop" id="drop"><input type="file" id="xf" accept=".xlsx" style="display:none"><button class="btn" id="xgo">Excelファイルを選ぶ</button><p class="meta">または、ここにファイルをドラッグ</p></div>';
-    if (!XL) return h + '</section>';
-    if (XL.err) return h + '<div class="warn">' + esc(XL.err) + '</div></section>';
-    var N = XL.X.notes, bs = S.ORDER.filter(function (b) { return XL.X.bases[b]; }), tot = 0, dup = {};
-    var nw = trial(bs), nm = Object.keys(N.names);
-    h += '<p style="margin:8px 0 4px"><b>' + esc(XL.name) + '</b></p>' +
-      '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:800"><input type="checkbox" id="xt" style="width:18px;height:18px"' + (XL.today ? ' checked' : '') + '>今日 ' + S.md(TODAY) + ' 以降だけ取り込む</label>';
-    bs.forEach(function (b) {
-      var x = XL.X.bases[b], it = S.diffBase(D, nw, b), on = !XL.off[b], ppl = {}; it.forEach(function (i) { String(i.name || '').split('、').forEach(function (n) { if (n) ppl[n] = 1; }); }); if (on) tot += it.length;
-      var add = it.filter(function (i) { return i.t === 'add' && S.gone(i.name); }).map(function (i) { return i.name; });
-      h += '<div class="xb' + (on ? '' : ' no') + '"><label><input type="checkbox" data-xb="' + b + '"' + (on ? ' checked' : '') + '>' + b + '<span class="meta">' + S.md(x.from) + '〜' + S.md(x.to) + '</span>' + (it.length ? '<span class="up1">変更 ' + it.length + '件（' + Object.keys(ppl).length + '人）</span>' : '<span class="up1 old">変更なし</span>') + '</label>' +
-        (add.length ? '<div class="warn">在籍者リストにいない名前です：' + add.map(esc).join('・') + '（漢字のちがいがないか確認してください）</div>' : '') +
-        (it.length ? '<details' + (bs.length === 1 || it.length <= 8 ? ' open' : '') + '><summary>変更の内容を見る</summary><ul>' + it.slice(0, 400).map(V.itemHtml).join('') + '</ul>' + (it.length > 400 ? '<p class="meta">ほか ' + (it.length - 400) + '件</p>' : '') + '</details>' : '') + '</div>';
-    });
-    if (nm.length) h += '<p class="meta" style="font-size:13px"><b>名前の読み替え</b>：' + nm.map(function (n) { return esc(n) + ' → ' + esc(N.names[n]); }).join('、') + '</p>';
-    if (N.skip.length) h += '<div class="warn">取り込まないマスがあります（別の日付のメモなど）：' + N.skip.slice(0, 20).map(esc).join('、') + (N.skip.length > 20 ? ' ほか' + (N.skip.length - 20) + '件' : '') + '</div>';
-    if (N.other.length) h += '<p class="meta">読み取らなかったシート：' + N.other.map(esc).join('、') + '</p>';
-    return h + '<div class="popf"><button class="btn sub" id="xno">やめる</button><button class="btn" id="xok"' + (tot ? '' : ' disabled style="opacity:.4"') + '>' + (tot ? '選んだ拠点を取り込む（' + tot + '件）' : '取り込む変更はありません') + '</button></div></section>';
+  /* ---------- ドライブから反映 ---------- */
+  var XL = null, PK = 'schedadm_v2_src';
+  function tok() { try { return sessionStorage.getItem('admTok') || ''; } catch (e) { return ''; } }
+  function byName() { try { return localStorage.getItem('mzBy') || ''; } catch (e) { return ''; } }
+  function pend(x) { try { if (x === undefined) return JSON.parse(localStorage.getItem(PK) || 'null'); if (x) localStorage.setItem(PK, JSON.stringify(x)); else localStorage.removeItem(PK); } catch (e) {} return null; }
+  function errText(e) { var m = String(e && e.message || e); return /ログイン/.test(m) || !tok() ? 'ログインが切れています。管理者サイトを開き直してログインしてから、もう一度押してください。（入力中の下書きは残っています）' : /[ぁ-ん]/.test(m) ? m : '通信できませんでした。電波の状態を確認して、もう一度押してください。'; }
+  function dt(iso) { var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function bytes(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+  function isTenko(sh) { return sh.some(function (x) { return Object.keys(x.rows).some(function (r) { return Object.keys(x.rows[r]).some(function (c) { return x.rows[r][c] === '始業'; }); }); }); }
+  /* files＝[{name, at, sheets}]（古い順） */
+  function startPlan(files, src, from) {
+    var a = [], t = []; files.forEach(function (f) { if (isTenko(f.sheets)) t = t.concat(f.sheets); else a = a.concat(f.sheets); });
+    XL = { files: files, src: pend() || src || window.SCHED_XBASE || {}, ans: {}, P: { sheets: a, tenko: t, from: from || '' } }; calc(); if (!XL.R.notes.sheets.length && !Object.keys(XL.R.T).length) XL = { err: '走行スケジュール・点呼先の表が見つかりませんでした。シート名に拠点名（東京・愛知など）が入っているか確認してください。' }; drawKeep();
   }
-  function trial(bs) { return S.applySched(JSON.parse(JSON.stringify(D)), XL.X, { bases: bs, from: XL.today ? TODAY : '' }); }
-  function readFile(f) {
-    if (!f) return; if (!/\.xlsx$/i.test(f.name)) { XL = { err: '「' + f.name + '」は読み取れません。.xlsx のファイルを選んでください。' }; drawKeep(); return; }
-    f.arrayBuffer().then(S.readXlsx).then(function (sh) {
-      var X = S.parseSched(sh, D, TODAY); if (!Object.keys(X.bases).length) throw new Error('走行スケジュールの表が見つかりませんでした。シート名に拠点名（東京・愛知など）が入っているか確認してください。');
-      XL = { name: f.name, X: X, off: {}, today: false }; drawKeep();
-    }).catch(function (e) { XL = { err: 'このファイルは読み取れませんでした。' + (/[ぁ-ん]/.test(e.message) ? e.message : '') }; drawKeep(); });
+  function calc() {
+    var had = {}; ((XL.R || {}).qs || []).forEach(function (q) { had[q.k] = 1; }); XL.R = S.drivePlan(D, XL.P, XL.src, XL.ans, TODAY);
+    XL.ch = S.ORDER.map(function (b) { return { b: b, it: S.diffBase(D, XL.R.D, b) }; }).filter(function (x) { return x.it.length; });
+  }
+  function fromDrive() {
+    if (!tok()) { XL = { err: errText('ログイン') }; st.tab = 'excel'; draw(); return; }
+    st.tab = 'excel'; XL = { busy: 'ドライブのファイルを探しています…' }; draw(); var src = null;
+    S.syncDoc().then(function (n) { if (n) reload3(); return S.api('schedApiSrc', [tok()]); }).then(function (x) { src = x && x.src ? JSON.parse(x.src) : null; return S.api('schedApiFiles', [tok()]); }).then(function (fs) {
+      if (!fs.length) throw new Error('ドライブの「＠点呼・スケジュール」に、走行スケジュール・点呼先のファイルが見つかりませんでした。');
+      var out = [], i = 0; fs.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+      return (function nx() { if (i >= fs.length) return out; var f = fs[i++]; XL = { busy: '「' + f.name + '」を読み取っています…（' + i + '/' + fs.length + '）' }; draw(); return S.api('schedApiFile', [tok(), f.id]).then(function (x) { return S.readXlsx(bytes(x.b64)); }).then(function (sh) { out.push({ name: f.name, at: f.at, sheets: sh }); return nx(); }, function (e) { throw new Error('「' + f.name + '」を読み取れませんでした。' + (/[ぁ-ん]/.test(e.message) ? e.message : '')); }); })();
+    }).then(function (out) { startPlan(out, src); }).catch(function (e) { XL = { err: errText(e) }; draw(); });
+  }
+  function qHtml(q, i) {
+    var v = q.a, inl = q.o.some(function (o) { return o[0] === v; }), h = '<div class="qa' + (q.done ? ' ok' : '') + '" data-qi="' + i + '"><p class="qt">' + (q.done ? '✓ ' : '') + esc(q.t) + '</p><p class="qx">' + esc(q.x) + '</p><div class="qo">';
+    q.o.forEach(function (o) { h += '<button class="pb' + (v === o[0] ? ' on' : '') + '" data-qv="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; });
+    if (q.pick) { var ns = {}; try { JSON.parse(localStorage.getItem('sched_roster') || '[]').forEach(function (n) { ns[String(n).replace(/[\s　]/g, '')] = 1; }); } catch (e) {} S.ORDER.forEach(function (b) { D.bases[b].members.forEach(function (m) { if (!S.gone(m.name)) ns[m.name] = 1; }); }); h += '<select data-qs="1"><option value="">在籍者から選ぶ…</option>' + Object.keys(ns).sort(function (a, b) { return a.localeCompare(b, 'ja'); }).map(function (n) { return '<option' + (v === n && !inl ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+    if (q.free) h += '<span class="qf"><input type="text" placeholder="ほかの名前・号車を入力" value="' + (v && !inl ? esc(v.replace(/^v:/, '')) : '') + '"><button class="pb" data-qf="1">この内容にする</button></span>';
+    return h + '</div></div>';
+  }
+  function excelView() {
+    var h = '<section class="card"><h2>ドライブから反映</h2><p class="meta" style="font-size:14px">ドライブの「＠点呼・スケジュール」にある走行スケジュールと点呼先の表を読み取り、前回から変わったところだけを取り込みます。ポータルで直した内容は、Excelが変わっていなければそのまま残ります。</p>' +
+      '<p style="margin:10px 0"><button class="btn pub" id="dgo"' + (XL && XL.busy ? ' disabled' : '') + '>↻ ドライブから読み取る</button> <input type="file" id="xf" accept=".xlsx" multiple style="display:none"><button class="btn sub" id="xgo"' + (XL && XL.busy ? ' disabled' : '') + '>パソコンのExcelを選ぶ</button></p>';
+    if (!XL) return h + '</section>';
+    if (XL.busy) return h + '<div class="pubbar"><b>' + esc(XL.busy) + '</b></div></section>';
+    if (XL.err) return h + '<div class="warn">' + esc(XL.err) + '</div></section>';
+    var R = XL.R, qs = R.qs, left = qs.filter(function (q) { return q.must && !q.done; }).length, tot = XL.ch.reduce(function (n, x) { return n + x.it.length; }, 0);
+    h += '<p class="meta" style="font-size:13px"><b>読み取ったファイル</b>：' + XL.files.map(function (f) { return esc(f.name) + (f.at ? '（' + dt(f.at) + ' 更新）' : ''); }).join('、') + '</p></section>';
+    if (qs.length) {
+      var gs = {}; qs.forEach(function (q, i) { (gs[q.g] = gs[q.g] || []).push([q, i]); });
+      h += '<section class="card"><h2>確認事項（' + qs.length + '件）</h2><p class="meta" style="font-size:14px">' + (left ? '<b style="color:var(--red)">あと' + left + '件、選んでください。</b>' : '<b style="color:var(--ok)">すべて確認できました。</b>') + ' 選んだ内容は、下の「変わるところ」にすぐ反映されます。</p>' +
+        Object.keys(gs).map(function (g) { return '<h3>' + esc(g) + '（' + gs[g].length + '件）</h3>' + (gs[g].length > 1 && gs[g][0][0].must && gs[g].every(function (x) { return !x[0].pick && !x[0].free && x[0].o[0][0] === gs[g][0][0].o[0][0]; }) ? '<p style="margin:2px 0 6px"><button class="pb" data-qall="' + esc(g) + '">まとめて「' + esc(gs[g][0][0].o[0][1].replace(/：.*/, '')) + '」にする</button></p>' : '') + gs[g].map(function (x) { return qHtml(x[0], x[1]); }).join(''); }).join('') + '</section>';
+    }
+    h += '<section class="card"><h2>変わるところ（' + tot + '件）</h2>';
+    if (!tot) h += '<p>前回から変わったところはありません。</p>';
+    XL.ch.forEach(function (x) {
+      var it = S.fold(D, x.b, x.it, R.nd[x.b]);
+      h += '<div class="xb"><b style="font-size:16px">' + x.b + '</b>　<span class="up1">' + x.it.length + '件</span><details' + (it.length <= 12 ? ' open' : '') + '><summary>内容を見る</summary><ul>' + it.slice(0, 400).map(V.itemHtml).join('') + '</ul>' + (it.length > 400 ? '<p class="meta">ほか ' + (it.length - 400) + '件</p>' : '') + '</details></div>';
+    });
+    if (R.notes.other.length && XL.P.sheets.length) h += '<p class="meta">読み取らなかったシート：' + R.notes.other.map(esc).join('、') + '</p>';
+    if (S.dirty(D)) h += '<div class="warn">まだ反映していない下書きがあります。「この内容で反映」を押すと、その下書きも一緒に出ます。</div>';
+    return h + '<div class="popf" style="flex-wrap:wrap"><button class="btn sub" id="xno">やめる</button><button class="btn sub" id="xdr"' + (tot && !left ? '' : ' disabled style="opacity:.4"') + '>下書きに入れて一覧で確認</button><button class="btn pub" id="xok"' + (!left && (tot || S.dirty(D)) ? '' : ' disabled style="opacity:.4"') + '>' + (left ? 'あと' + left + '件 確認してください' : tot ? 'この内容でドライバー画面に反映（' + tot + '件）' : '反映する変更はありません') + '</button></div></section>';
   }
   function bindExcel() {
-    var g = function (i) { return document.getElementById(i); }, dp = g('drop');
-    g('xgo').onclick = function () { g('xf').click(); }; g('xf').onchange = function () { readFile(this.files[0]); };
-    dp.ondragover = function (e) { e.preventDefault(); dp.classList.add('ov'); }; dp.ondragleave = function () { dp.classList.remove('ov'); };
-    dp.ondrop = function (e) { e.preventDefault(); dp.classList.remove('ov'); readFile(e.dataTransfer.files[0]); };
-    if (!XL || XL.err) return;
-    g('xt').onchange = function () { XL.today = this.checked; drawKeep(); };
-    app.querySelectorAll('[data-xb]').forEach(function (x) { x.onchange = function () { XL.off[x.dataset.xb] = !x.checked; drawKeep(); }; });
-    g('xno').onclick = function () { XL = null; drawKeep(); };
-    g('xok').onclick = function () {
-      var bs = S.ORDER.filter(function (b) { return XL.X.bases[b] && !XL.off[b]; }), nw = trial(bs), ch = bs.filter(function (b) { return S.diffBase(D, nw, b).length; }), a = XL.X.bases[ch[0]].from;
-      D = nw; save(); st.saved = 'Excelの内容を取り込みました（' + ch.join('・') + '）。確認して「保存してドライバーに反映」を押すと、ドライバー画面に出ます'; XL = null; st.tab = 'list'; st.view = 'month'; st.base = ch[0]; if (a.slice(0, 7) > st.ym) st.ym = a.slice(0, 7); draw(); window.scrollTo(0, 0);
+    var g = function (i) { return document.getElementById(i); };
+    g('dgo').onclick = fromDrive; g('xgo').onclick = function () { g('xf').click(); };
+    g('xf').onchange = function () {
+      var fs = [].slice.call(this.files); if (!fs.length) return; var bad = fs.filter(function (f) { return !/\.xlsx$/i.test(f.name); })[0]; if (bad) { XL = { err: '「' + bad.name + '」は読み取れません。.xlsx のファイルを選んでください。' }; drawKeep(); return; }
+      XL = { busy: '読み取っています…' }; draw();
+      (tok() ? S.api('schedApiSrc', [tok()]).catch(function () { return null; }) : Promise.resolve(null)).then(function (x) { return Promise.all(fs.map(function (f) { return f.arrayBuffer().then(S.readXlsx).then(function (sh) { return { name: f.name, at: new Date(f.lastModified).toISOString(), sheets: sh }; }); })).then(function (o) { startPlan(o, x && x.src ? JSON.parse(x.src) : null); }); }).catch(function (e) { XL = { err: 'このファイルは読み取れませんでした。' + (/[ぁ-ん]/.test(e.message) ? e.message : '') }; drawKeep(); });
     };
+    if (!XL || !XL.R) return;
+    app.querySelectorAll('.qa').forEach(function (el) {
+      var q = XL.R.qs[+el.dataset.qi], set = function (v) { XL.ans[q.k] = v; calc(); drawKeep(); };
+      el.querySelectorAll('[data-qv]').forEach(function (b) { b.onclick = function () { set(b.dataset.qv); }; });
+      var s = el.querySelector('[data-qs]'); if (s) s.onchange = function () { if (s.value) set(s.value); };
+      var f = el.querySelector('[data-qf]'); if (f) f.onclick = function () { var v = el.querySelector('.qf input').value.trim(); if (v) set('v:' + v); };
+    });
+    app.querySelectorAll('[data-qall]').forEach(function (b) { b.onclick = function () { XL.R.qs.forEach(function (q) { if (q.g === b.dataset.qall) XL.ans[q.k] = q.o[0][0]; }); calc(); drawKeep(); }; });
+    g('xno').onclick = function () { XL = null; drawKeep(); };
+    var into = function () { var nd = Object.assign({}, st.nd || {}, XL.R.nd), c = XL.ch[0]; D = XL.R.D; save(); pend(XL.R.src); st.nd = nd; try { localStorage.setItem(PK + '_nd', JSON.stringify(nd)); } catch (e) {} if (c) { st.base = c.b; var i = c.it.filter(function (x) { return x.d; })[0]; if (i) st.ym = i.d.slice(0, 7); } };
+    g('xdr').onclick = function () { into(); XL = null; st.tab = 'list'; st.view = 'month'; st.saved = '下書きに入れました。確認して「保存してドライバーに反映」を押すと、全員の画面に出ます'; draw(); window.scrollTo(0, 0); };
+    g('xok').onclick = function () { ask('この内容を、全員のドライバー画面に反映しますか？', function () { into(); XL = null; st.tab = 'list'; st.view = 'month'; goPub(); window.scrollTo(0, 0); }, false, '反映する'); };
   }
+  /* 全員に反映する */
+  function goPub() {
+    if (st.pubbing) return; if (!tok()) { st.saved = ''; draw(); alert(errText('ログイン')); return; }
+    var nd = st.nd; if (!nd) try { nd = JSON.parse(localStorage.getItem(PK + '_nd') || 'null'); } catch (e) {}
+    st.pubbing = 1; st.saved = ''; draw();
+    S.publish(D, tok(), byName(), nd, pend()).then(function (o) { st.pubbing = 0; D = o; lastJson = JSON.stringify(D); UNDO = []; schedIdx = null; pend(null); st.nd = null; try { localStorage.removeItem(PK + '_nd'); } catch (e) {} st.saved = '全員のドライバー画面に反映しました'; draw(); }).catch(function (e) {
+      st.pubbing = 0;
+      if (/CONFLICT/.test(String(e && e.message))) return S.syncDoc().then(function () { reload3(); draw(); alert('ほかの管理者が先に反映していたため、その内容とあなたの変更を合わせました。\n内容を確認して、もう一度「保存してドライバーに反映」を押してください。'); });
+      draw(); alert('反映できませんでした。' + errText(e));
+    });
+  }
+  /* 反映済みの内容が新しくなったとき：自分の下書きの変更だけを重ね直す */
+  function reload3() { D = S.load(); UNDO = []; lastJson = JSON.stringify(D); schedIdx = null; }
   /* ---------- まとめて入力 ---------- */
   function inputView() {
     var days = monthDays(st.ym), dup = dupMap(days), selN = Object.keys(st.sel).length, cars = carsOf(st.base);
@@ -905,17 +952,18 @@
   }
   function setT(d, s, f, v) { D.tenko = D.tenko || {}; var x = D.tenko[d] = D.tenko[d] || {}; x = x[st.base] = x[st.base] || {}; x = x[s] = x[s] || { start: '', mid: '' }; x[f] = v; }
   function bindTenko() {
-    app.querySelectorAll('.tk input').forEach(function (i) { i.onchange = function () { setT(i.dataset.d, i.dataset.s, i.dataset.f, i.value.trim()); save(); st.saved = '保存しました（この端末）'; pubKeep(); }; });
+    app.querySelectorAll('.tk input').forEach(function (i) { i.onchange = function () { setT(i.dataset.d, i.dataset.s, i.dataset.f, i.value.trim()); save(); st.saved = '下書きに保存しました'; pubKeep(); }; });
     document.getElementById('tkcopy').onclick = function () { var s0 = S.add(TODAY, -S.parse(TODAY).getDay()); for (var i = 0; i < 7; i++) { var d = S.add(s0, i), n = S.add(d, 7); ['1直', '2直'].forEach(function (s) { var t = S.tenko(D, st.base, d)[s]; if (t) { setT(n, s, 'start', t.start); setT(n, s, 'mid', t.mid); } }); } save(); draw(); };
   }
   var scrollKeep = null;
   function drawKeep() { var g = app.querySelector('.grid'); scrollKeep = g ? [g.scrollLeft, g.scrollTop, window.scrollY] : [0, 0, window.scrollY]; draw(); }
   /* 保存してドライバーに反映 */
-  function pubBar() { return '<div class="warn" style="margin:0">ここでの変更は、今のところこの端末の中だけに保存されます。「反映」を押しても、ドライバーの本番画面や、ほかの管理者の画面は変わりません（本番に出すときは渡辺までご連絡ください）。</div>' + pubBar0(); }
+  function pubBar() { return (st.pubbing ? '<div class="pubbar"><b>反映しています…（10秒ほどかかることがあります）</b></div>' : pubBar0()) + (st.tab === 'excel' ? '' : '<p style="margin:0 0 12px"><button class="btn" id="godr">↻ ドライブから反映（走行スケジュール・点呼表）</button></p>'); }
+  function who() { var i = S.srvInfo(); return i && i.by ? '　' + esc(i.by) : ''; }
   function pubBar0() {
     var at = S.pubAt(), when = at ? (function (d) { return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); })(new Date(at)) : '';
-    if (S.dirty(D)) { var cb = S.changedBases(D); return '<div class="pubbar"><b>⚠ まだドライバー画面に反映していない変更があります' + (cb.length ? '（' + cb.join('・') + '）' : '') + '</b><span class="meta">反映すると、変更のあった拠点はドライバー画面で「最終更新」が新しくなり、1週間赤く表示されます。入力した内容は下書きとして保存されています。「保存してドライバーに反映」を押すまで、ドライバー側には出ません。' + (when ? '（前回の反映：' + when + '）' : '') + '</span><span style="flex:1"></span><button class="btn sub small" id="pubdrop">変更を取り消す</button><button class="btn pub" id="pubgo">保存してドライバーに反映</button></div>'; }
-    return '<div class="pubbar ok"><b>✓ ドライバー画面と同じ内容です</b>' + (when ? '<span class="meta">（前回の反映：' + when + '）</span>' : '') + '</div>';
+    if (S.dirty(D)) { var cb = S.changedBases(D); return '<div class="pubbar"><b>⚠ まだドライバー画面に反映していない変更があります' + (cb.length ? '（' + cb.join('・') + '）' : '') + '</b><span class="meta">反映すると、変更のあった拠点はドライバー画面で「最終更新」が新しくなり、1週間赤く表示されます。入力した内容は下書きとして保存されています。「保存してドライバーに反映」を押すまで、ドライバー側には出ません。' + (when ? '（前回の反映：' + when + who() + '）' : '') + '</span><span style="flex:1"></span><button class="btn sub small" id="pubdrop">変更を取り消す</button><button class="btn pub" id="pubgo">保存してドライバーに反映</button></div>'; }
+    return '<div class="pubbar ok"><b>✓ ドライバー画面と同じ内容です</b>' + (when ? '<span class="meta">（前回の反映：' + when + who() + '）</span>' : '') + '</div>';
   }
   window.addEventListener('beforeunload', function (e) { if (S.dirty(D)) { e.preventDefault(); e.returnValue = ''; } });
   function pubKeep() { var x = document.querySelector('.pubbar'); if (x && x.classList.contains('ok')) drawKeep(); }
@@ -929,18 +977,15 @@
     app.innerHTML = h;
     app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { st.base = b.dataset.b; st.sel = {}; st.saved = ''; draw(); }; });
     document.getElementById('ym').onchange = function () { if (this.value) { st.ym = this.value; st.sel = {}; draw(); } };
-    document.getElementById('rst').onclick = function () { ask('Excelから取り込んだ内容に戻しますか？\n（ドライバー画面には「保存してドライバーに反映」を押すまで出ません）', function () { UNDO.push(lastJson); S.reset(); D = S.seed(); S.save(D); lastJson = JSON.stringify(D); schedIdx = null; st.saved = 'Excelの内容に戻しました（まだドライバーには出ていません）'; draw(); }, false, '戻す'); };
     document.getElementById('exp').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D)], { type: 'application/json' })); a.download = 'schedule-' + TODAY + '.json'; a.click(); };
     app.querySelectorAll('[data-undo]').forEach(function (b) { b.onclick = undo; });
     var pb = document.getElementById('pubgo'); if (pb) pb.onclick = function () {
-      ask('入力した内容を保存して、ドライバー画面に反映しますか？', function () {
-        if (S.publish(D)) { lastJson = JSON.stringify(D); st.saved = 'ドライバー画面に反映しました'; } else st.saved = '保存できませんでした';
-        drawKeep();
-      }, false, '反映する');
+      ask('入力した内容を保存して、全員のドライバー画面に反映しますか？', goPub, false, '反映する');
     };
+    var gd = document.getElementById('godr'); if (gd) gd.onclick = fromDrive;
     var pd = document.getElementById('pubdrop'); if (pd) pd.onclick = function () {
       ask('まだ反映していない変更をすべて取り消して、ドライバー画面と同じ内容に戻しますか？', function () {
-        UNDO.push(lastJson); D = S.loadPub(); S.save(D); lastJson = JSON.stringify(D); schedIdx = null; st.saved = '反映済みの内容に戻しました'; drawKeep();
+        UNDO.push(lastJson); D = S.loadPub(); S.save(D); S.rebase(); pend(null); st.nd = null; try { localStorage.removeItem(PK + '_nd'); } catch (e) {} lastJson = JSON.stringify(D); schedIdx = null; st.saved = '反映済みの内容に戻しました'; drawKeep();
       }, false, '取り消す');
     };
     if (st.tab === 'list') bindList();
@@ -953,6 +998,9 @@
     else if (st.tab === 'car') { var g2 = app.querySelector('.grid'), th = app.querySelector('.grid thead th.tdy'); if (g2 && th) g2.scrollLeft = Math.max(0, th.offsetLeft - 260); }
   }
   draw();
+  /* ほかの端末で反映された内容を受け取る（開いたとき・画面に戻ったとき） */
+  function pull() { S.syncDoc().then(function (n) { if (!n) return; if (document.querySelector('.popbg') || XL || st.pubbing) { st.late = 1; return; } reload3(); drawKeep(); }).catch(function () {}); }
+  pull(); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
   var lastW = V.innerW(); window.addEventListener('resize', function () { var w = V.innerW(); if (st.tab !== 'list' || Math.abs(w - lastW) < 8 || document.querySelector('.popbg')) return; lastW = w; drawKeep(); });
   S.syncRoster(function () { if (!document.querySelector('.popbg')) drawKeep(); });
 })();
