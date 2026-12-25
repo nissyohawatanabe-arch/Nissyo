@@ -86,7 +86,7 @@
     var kn = ((o.bases || {})['神奈川'] || {}).days || {}, k31 = kn['2026-12-31'] || {};
     Object.keys(k31).forEach(function (id) { if (/^[藪籔]本純平/.test(id) && k31[id] === '12/12 健康診断') delete k31[id]; });
     /* 表示の最終日。この月の一覧ではいちばん右に並べる（色は変えない） */
-    var END = { '日比野覚嗣': '2026-12-26', '川内春香': '2026-12-31' };
+    var END = { '日比野覚嗣': '2026-12-26', '川内春香': '2026-12-31', '上杉祐司': '2026-12-31', '永田肇': '2026-12-31', '藪本純平': '2026-12-31', '米田健康': '2026-12-31' };
     mergeAdd(o, sd.add);
     /* 北海道の予定を白紙にする（12/24の依頼）。端末に残っている分も1回だけ消し、その後の入力は残す。メンバー・点呼は残す */
     if (o.blankHk !== '2026-12-24' && (o.bases || {})['北海道']) { var hd = o.bases['北海道'].days; Object.keys(hd).forEach(function (d) { if (d < '2027-01-01') delete hd[d]; }); if (o.updP) delete o.updP['北海道']; o.blankHk = '2026-12-24'; }
@@ -381,8 +381,8 @@
      名前だけを読み取り専用で受け取り、端末に覚えておく。読み取れないときは前回の内容、初めてなら下の離籍者だけを外す */
   var ROSTER_API = 'https://script.google.com/macros/s/AKfycbzoUhQfwGo8v8QM7oVWficCq2-1CXUxWokMhDOcc7RnNC3PrIss9Wfe0Tl8giIaNrpXkA/exec';
   var GONE0 = ['鈴木辰也', '長武諭', '前田浩延', '小倉宏明', '松田靖之', '近藤想空', '木村岳久', '石山隼野'], ros = null;
-  /* 離籍の連絡があった人（12/25）。在籍者リストに退職日が入る前でも離籍として扱う */
-  var LEFT = ['上杉祐司', '永田肇', '藪本純平', '米田健康'];
+  /* 離籍の連絡があった人（12/31付け）。在籍者リストに退職日が入っていなくても、翌日から離籍として扱う */
+  var LEFT = { '上杉祐司': '2026-12-31', '永田肇': '2026-12-31', '藪本純平': '2026-12-31', '米田健康': '2026-12-31' };
   /* 入社予定の人。在籍者リストは入社日まで名前を返さないので、この日までは在籍扱いにして予定を出す */
   var COMING = { '岡本幸治': '2027-01-14' };
   function hit(list, name) { return list.map(nk).indexOf(nk(name)) >= 0; }
@@ -390,7 +390,7 @@
   function readRos() { try { var x = JSON.parse(localStorage.getItem('sched_roster') || 'null'); return x && x.length >= 20 ? x : null; } catch (e) { return null; } }
   S.gone = function (name) {
     if (/^TS/.test(name)) return false; /* TSの方は在籍者リストの対象外 */
-    if (hit(LEFT, name)) return true;
+    if (hit(Object.keys(LEFT).filter(function (n) { return S.iso(new Date()) > LEFT[n]; }), name)) return true;
     if (hit(Object.keys(COMING).filter(function (n) { return S.iso(new Date()) <= COMING[n]; }), name)) return false;
     if (!ros) { var l = readRos(); ros = {}; if (l) { ros.list = {}; l.forEach(function (n) { ros.list[nk(n)] = 1; }); } }
     return ros.list ? !ros.list[nk(name)] : GONE0.map(nk).indexOf(nk(name)) >= 0;
