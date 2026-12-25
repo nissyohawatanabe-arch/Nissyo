@@ -86,6 +86,7 @@
     [sd.patch].concat(sd.patches || []).forEach(function (pt) { applyPatch(o, pt); });
     /* 点呼先の変更を「更新内容」にも載せる（1回だけ） */
     var tl = sd.tenkoLog; if (tl && o.tenkoLogVer !== tl.ver) { o.changeLog = o.changeLog || {}; o.baseUpd = o.baseUpd || {}; Object.keys(tl.items).forEach(function (b) { o.changeLog[b] = [{ at: tl.at, items: JSON.parse(JSON.stringify(tl.items[b])) }].concat(o.changeLog[b] || []); if ((o.baseUpd[b] || '') < tl.at) o.baseUpd[b] = tl.at; }); o.tenkoLogVer = tl.ver; }
+    Object.keys(o.changeLog || {}).forEach(function (b) { o.changeLog[b].sort(function (x, y) { return Date.parse(y.at) - Date.parse(x.at); }); }); /* 新しい順 */
     Object.keys(o.bases || {}).forEach(function (b) { o.bases[b].members.forEach(function (m) { if (END[m.name]) m.end = END[m.name]; }); });
     return o;
   }
