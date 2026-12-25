@@ -48,6 +48,7 @@ SCHED.views = function (c) {
     if (c) return { t: c[0], s: k === '同乗' ? '同乗' : k === '移動' || /→|配送|受渡|受け?取|引渡/.test(v) ? '移動' : '' };
     if (v === '〇' || v === '勤務') return { t: '勤務', w: 1 };
     if (/拠点待機/.test(v)) return { t: '待機', w: 1 };
+    if (/ルートチェック/.test(v)) return { t: 'ルート', s: '確認', w: 1 };
     if (k === '同乗') return { t: '同乗', w: 1 };
     if (k === '移動') return { t: '移動', w: 1 };
     if (k === '事務') return { t: /机上/.test(v) ? '机上' : '事務', w: 1 };
