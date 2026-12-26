@@ -672,7 +672,7 @@ if (D.login) {
       '</section>';
   }
 
-  if (!D.fk) h += '<p class="meta" style="margin:18px 0 28px">ドライバー側ポータル：<a href="' + esc(D.links.portal) + '" target="_blank" rel="noopener">開く</a>　／　日付が変わると自動でログアウトします。</p>';
+  if (!D.fk) h += '<p class="meta" style="margin:18px 0 28px">ドライバー側ポータル：<a href="' + esc(D.links.portal) + '" target="_blank" rel="noopener">開く</a>　／　ログインはこの端末で1日（24時間）続きます。</p>';
   app.innerHTML = h;
   if (D.tab === 'anke' && window.ankeAdmin) window.ankeAdmin(D, document.getElementById('ankeApp'));
   if (D.tab === 'carmaint' && window.carMaint) window.carMaint(D, document.getElementById('cmApp'));
@@ -1711,14 +1711,19 @@ var TJCORE = (function () {
 /* GitHub版：データの読み書きは Apps Script（下のURL）へ fetch で送る */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec';
-  var busy = document.getElementById('adbusy');
+  var busy = document.getElementById('adbusy'), DAY = 24 * 3600 * 1000;
   window.__api = function (body) {
     return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   };
   function show(D) {
     try {
-      if (D && D.token) { sessionStorage.setItem('admTok', D.token); sessionStorage.setItem('admTab', D.tab || 'notice'); }
-      if (D && D.login) sessionStorage.removeItem('admTok');
+      if (D && D.token) {
+        sessionStorage.setItem('admTok', D.token); sessionStorage.setItem('admTab', D.tab || 'notice');
+        /* 12/26：ログインはこの端末で1日（24時間）保つ。ほかのタブ・開き直しでもログイン不要 */
+        var lo = null; try { lo = JSON.parse(localStorage.getItem('admLogin') || 'null'); } catch (e) {}
+        localStorage.setItem('admLogin', JSON.stringify({ tok: D.token, t: (lo && lo.t && Date.now() - lo.t < DAY) ? lo.t : Date.now() }));
+      }
+      if (D && D.login) { sessionStorage.removeItem('admTok'); localStorage.removeItem('admLogin'); }
     } catch (e) {}
     window.__main(D); window.__tool();
   }
@@ -1763,6 +1768,7 @@ var TJCORE = (function () {
   if (qs.get('fix')) { load({ fk: [qs.get('fix')] }); return; }
   var tok = null, tab = 'notice';
   try { tok = sessionStorage.getItem('admTok'); tab = sessionStorage.getItem('admTab') || 'notice'; } catch (e) {}
+  if (!tok) { try { var lo = JSON.parse(localStorage.getItem('admLogin') || 'null'); if (lo && lo.tok && Date.now() - lo.t < DAY) tok = lo.tok; else localStorage.removeItem('admLogin'); } catch (e) {} }
   if (tok) { load({ token: [tok], tab: [tab] }); return; }
   show({ login: true, next: String(qs.get('tab') || '').replace(/[^a-z]/g, '').slice(0, 10), error: '', msg: '', line: '' });
 })();
