@@ -39,6 +39,8 @@
       S.ORDER.forEach(function (b) {
         S.dayList(D, b, day)[k0].forEach(function (x) {
           var n = real(x.m.name), k = S.nameKey(n); if (S.gone(n) || S.hidden(x.m, day) || S.away(H, D, b, x.m.name, day)) return;
+          /* 12/26：号車のない移動の日は、本日の勤務状況に出さない */
+          if (x.kind === '移動' && !x.car) return;
           if (seen[k]) { if (!seen[k].x.car && x.car) { seen[k].x = x; seen[k].b = b; } return; }
           seen[k] = { b: b, n: n, q: TS[n] || full[k] || n, k: k, x: x }; out.push(seen[k]);
         });
@@ -124,7 +126,7 @@
           return hd + '<tr' + (cs[n][0][0] === 'late' ? ' class="late"' : '') + '><td class="cn">' + esc(lab) + '</td><td class="nm">' + esc(p.n) + (TS[p.n] ? '<small class="no">　' + esc(p.q) + '</small>' : '') + '</td>' + (p.no ? '<td colspan="4"><span class="no">名簿の氏名がわからないため、照合していません</span></td>' : cs[n].map(function (c) { return '<td><span class="' + (CL[c[0]] ? 'z ' + CL[c[0]] : 'no') + '">' + esc(c[1].trim()).replace(/^済 /, '<span class="w">済 </span>').replace(/^再実施 /, '再実施<span class="w"> </span><br class="n">') + '</span></td>'; }).join('')) + '</tr>';
         }).join('') + '</table></div>' : '<p class="meta">この時間帯の勤務予定はありません。</p>') +
         (O.length ? '<p class="off"><b>欠勤・有休：</b>' + O.map(esc).join('、') + '</p>' : '') +
-        '<p class="meta" style="margin:8px 0 0">走行スケジュールの予定と、体温・PVTの報告を名前で照らし合わせています。走行・同乗・拠点待機の方で、業務開始の報告が始業から1時間を過ぎても出ていないと「未報告」が赤くなります。机上・移動・研修などの方は赤くしません。「AMで報告あり」「PMで報告あり」は、予定とちがう時間帯で報告している方です。</p></section>';
+        '<p class="meta" style="margin:8px 0 0">走行スケジュールの予定と、体温・PVTの報告を名前で照らし合わせています。走行・同乗・拠点待機の方で、業務開始の報告が始業から1時間を過ぎても出ていないと「未報告」が赤くなります。机上・研修などの方は赤くしません（号車のない移動の日の方は表示しません）。「AMで報告あり」「PMで報告あり」は、予定とちがう時間帯で報告している方です。</p></section>';
       el.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { if (sh === b.dataset.s) return; sh = b.dataset.s; if (RES) draw(); else { at = ''; fetchAll(); } }; });
       document.getElementById('dtyR').onclick = fetchAll;
     }
