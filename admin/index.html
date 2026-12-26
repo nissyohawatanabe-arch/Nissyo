@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script src="/Nissyo/gate.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>管理者サイト｜ウーブン走行業務</title>
@@ -243,12 +244,15 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="manual-admin.js?v=2"></script>
 <script src="roster-admin.js?v=42"></script>
 <script src="badges.js?v=4"></script>
+<script src="pgate-admin.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script src="duty-admin.js?v=16"></script>
 <script>
 window.__main = function (__D) {
 const D = __D;
 window.TJD = D;
+/* 12/26 ポータルの月替わりパスワード：管理者はログインすると通行証を受け取る（ドライバー側の画面もそのまま開ける） */
+if (D.pk && window.NISSYO_PK) { try { const pk = JSON.parse(D.pk); NISSYO_PK.save(pk.tok, pk.exp); } catch (e) {} }
 const app = document.getElementById('app');
 const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
 const hid = function (n, v) { return '<input type="hidden" name="' + n + '" value="' + esc(v) + '">'; };
@@ -685,6 +689,7 @@ if (D.login) {
   if (D.tab === 'sched' && window.schedAdmin) window.schedAdmin(document.getElementById('schedApp'));
   if (window.ssdFaxBadge) window.ssdFaxBadge();
   if (window.admBadges) window.admBadges(D);
+  if (window.pgateAdmin) window.pgateAdmin(D);
 
   if (D.tab === 'runlog') {
     const R = (D.runlog && D.runlog.rows) || [];

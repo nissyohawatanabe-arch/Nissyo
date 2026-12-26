@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script src="/Nissyo/gate.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ウーブン走行業務</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -374,7 +375,7 @@ document.getElementById('notices').addEventListener('click', function (e) {
 renderNotices(NOTICES);
 /* 管理者サイトで「反映」したお知らせを読み込む（読めないときは上の NOTICES のまま） */
 window.onNotices = function (list) { if (Array.isArray(list)) renderNotices(list); };
-const jsonp = function (url) { const s = document.createElement('script'); s.src = url + '&t=' + Date.now(); document.body.appendChild(s); };
+const jsonp = function (url) { const s = document.createElement('script'); s.src = (window.NISSYO_PK ? NISSYO_PK.q(url) : url) + '&t=' + Date.now(); document.body.appendChild(s); };
 /* 次の車両整備（3件まで表示、ほかは「もっと見る」）：管理者サイト → お知らせシートの「整備日程」 */
 const SEIBI_SHOW = 3;
 let SEIBI_OPEN = false, CUR_SEIBI = [];
@@ -398,11 +399,12 @@ window.onSeibi = function (all) {
   document.getElementById('seibiBox').hidden = false;
 };
 /* お知らせと整備日程はまとめて1回で読む（管理者サイト側で5分間覚えておく） */
-window.onPortal = function (d) { if (!d) return; if (Array.isArray(d.notices)) window.onNotices(d.notices); window.onSeibi(d.seibi); };
+window.onPortal = function (d) { if (!d) return; if (d.needPass) { if (window.NISSYO_PK) NISSYO_PK.show(true); return; } if (Array.isArray(d.notices)) window.onNotices(d.notices); window.onSeibi(d.seibi); };
 jsonp(ADMIN_SITE + '?portal=1&callback=onPortal');
 /* タイヤ溝報告：今週の報告がまだの号車があれば札を黄色にする */
 const TIRE_APP = 'https://script.google.com/macros/s/AKfycbynyvd1gpKTo7ShPZQsdlyIBiQ1VbbZSyumRCmfw8R5QwsffMCSoCab7K9Ab8RvEhZ0/exec';
 window.onTire = function (s) {
+  if (s && s.needPass) return;
   if (!s || !s.missing) return;
   const cards = document.querySelectorAll('#board a.tag');
   for (let i = 0; i < cards.length; i++) {
