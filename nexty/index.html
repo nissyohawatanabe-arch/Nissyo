@@ -106,7 +106,13 @@ footer{color:#5f6878;font-size:12px;padding-bottom:24px}
   var cmLoaded = false;
   function showCars() {
     main.innerHTML = '<section class="card" id="cmApp"><p class="meta">読み込み中…</p></section>';
-    var go = function () { window.carMaint({ token: '' }, document.getElementById('cmApp')); };
+    var go = function () {
+      var el = document.getElementById('cmApp');
+      /* 社内向けの案内文（シートでの修正方法など）は出さない */
+      var clean = function () { var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) { if (/記録の追加・修正はシートで行ってください|「各号車情報」シートの内容です/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/日報管理表の「各号車情報」シートの内容です。?/, '').replace(/記録の追加・修正はシートで行ってください。?/, ''); } };
+      new MutationObserver(clean).observe(el, { childList: true, subtree: true });
+      window.carMaint({ token: '' }, el);
+    };
     if (cmLoaded) return go();
     var s = document.createElement('script'); s.src = '../admin/car-maint.js?v=20'; s.onload = function () { cmLoaded = true; go(); }; document.body.appendChild(s);
   }
