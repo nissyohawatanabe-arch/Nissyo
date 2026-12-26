@@ -22,7 +22,7 @@
     if (!pt || (o.patchVer || '') >= pt.ver) return; /* ver は文字の順で新しくなるように付ける */ var old = JSON.parse(JSON.stringify(o));
     Object.keys(pt.bases).forEach(function (b) {
       var B = o.bases[b], P = pt.bases[b]; (P.add || []).forEach(function (m) { if (!B.members.some(function (x) { return x.id === m.id; })) B.members.push(JSON.parse(JSON.stringify(m))); });
-      B.members.forEach(function (m) { if ((P.show || []).indexOf(m.id) >= 0) delete m.hidden; }); /* 非表示をやめて表示に戻す */
+      B.members.forEach(function (m) { if ((P.show || []).indexOf(m.id) >= 0) { delete m.hidden; delete m.hidM; } }); /* 非表示をやめて表示に戻す */
       Object.keys(P.days || {}).forEach(function (d) { B.days[d] = JSON.parse(JSON.stringify(P.days[d])); });
       Object.keys(P.cells || {}).forEach(function (d) { var q = B.days[d] = B.days[d] || {}; Object.keys(P.cells[d]).forEach(function (id) { if (P.cells[d][id]) q[id] = P.cells[d][id]; else delete q[id]; }); }); /* マス単位の変更（空＝消す） */
       /* 役割・並び順の変更：roles＝{from, set:{id:役割}}、ord＝並び順の id */
