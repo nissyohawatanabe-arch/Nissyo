@@ -244,6 +244,7 @@ details.fxc .fxb{border-top:1px solid var(--line);padding:10px 14px 14px}details
 <script src="manual-admin.js?v=2"></script>
 <script src="roster-admin.js?v=42"></script>
 <script src="badges.js?v=4"></script>
+<script src="kizu-admin.js?v=1"></script>
 <script src="pgate-admin.js?v=1"></script>
 <script src="gijiroku-admin.js?v=5"></script>
 <script src="duty-admin.js?v=18"></script>
@@ -635,9 +636,10 @@ if (D.login) {
   }
 
   if (D.tab === 'kizu') {
-    h += '<section class="card"><h2>車両傷情報</h2><p class="meta">ドライバーから報告された傷のうち、まだ確認していないものの一覧です。</p>' +
+    h += '<section class="card"><h2>車両傷情報</h2><p class="meta">未確認の報告は、下の一覧から開いて、この画面のまま判定できます。</p>' +
       '<div class="links"><a class="btn navy" href="' + esc(D.links.kizu) + '" target="_blank" rel="noopener">車両傷情報（未確認一覧）を開く</a>' +
       '<a class="btn sub" href="https://nissyohawatanabe-arch.github.io/Nissyo/kizu/" target="_blank" rel="noopener">車両傷情報（号車ごとのレポート）を開く</a></div></section>';
+    h += '<section class="card" id="kzApp"></section>';
   }
 
   if (D.tab === 'tenjo') {
@@ -678,6 +680,7 @@ if (D.login) {
   if (D.tab === 'roster' && window.rosterAdmin) window.rosterAdmin(D, document.getElementById('rsApp'));
   if (D.tab === 'ssd' && window.ssdAdmin) window.ssdAdmin(D, document.getElementById('ssdApp'));
   if (D.tab === 'giji' && window.gijiAdmin) window.gijiAdmin(D, document.getElementById('gijiApp'));
+  if (D.tab === 'kizu' && window.kizuAdmin) window.kizuAdmin(document.getElementById('kzApp'));
   (function () {
     const gb = document.getElementById('gijiTab');
     if (gb) gb.onclick = function () { try { sessionStorage.setItem('admGiji', '1'); sessionStorage.removeItem('admSched'); } catch (e) {} location.reload(); };
