@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ウーブン走行業務 閲覧用｜株式会社日商</title>
+<style>
+/* 12/26 Nexty様向けの閲覧ページ（見るだけ）。URLの ?k= が合言葉。ドライバー・日商メンバーの名前は出さない */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f2f4f8;color:#1f2633;font:15px/1.6 "Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.hero{background:#002c83;color:#fff}
+.hero .in,.wrap{max-width:1200px;margin:0 auto;padding:14px max(3vw,12px)}
+.brand{margin:0;font-size:13px;color:#c9d3ea;font-weight:700}
+h1{margin:2px 0 0;font-size:clamp(22px,5vw,30px);font-weight:900}
+.lead{margin:4px 0 0;color:#dfe6f5;font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tabs button{font:inherit;font-weight:900;font-size:15px;border:0;border-radius:12px 12px 0 0;padding:10px 16px;background:#1c4aa3;color:#fff;cursor:pointer}
+.tabs button.on{background:#f2f4f8;color:#002c83}
+.card{background:#fff;border:1px solid #d9dfea;border-radius:16px;padding:16px;margin-top:14px}
+.card h2{margin:0 0 6px;font-size:19px;color:#002c83}
+.meta{color:#5f6878;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:8px 0}
+.bar label{display:grid;gap:2px;font-size:12px;color:#5f6878;font-weight:700}
+select,input[type=search]{font:inherit;padding:7px 10px;border:1px solid #c9d3ea;border-radius:9px;background:#fff}
+.btn{font:inherit;font-weight:900;font-size:13px;border:2px solid #002c83;color:#002c83;background:#fff;border-radius:10px;padding:6px 12px;cursor:pointer}
+.bset{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bset button{font:inherit;min-height:38px;padding:0 13px;border-radius:10px;border:2px solid #d0d7e2;background:#fff;font-weight:900;color:#002c83;cursor:pointer}
+.bset button.on{background:#002c83;color:#fff;border-color:#002c83}
+.tw{overflow:auto;max-height:72vh;border:1px solid #e1e7f0;border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid #e6eaf1;padding:6px 8px;text-align:left;white-space:nowrap;vertical-align:top}
+td.w{white-space:pre-line;min-width:14em}
+th{background:#e8eef9;color:#002c83;position:sticky;top:0;z-index:1}
+tr.ng td{background:#fff1f2}
+.tag{font-size:11px;font-weight:900;border-radius:99px;padding:1px 8px}
+.ok{background:#e3f3e8;color:#1e7b3c}.bad{background:#fde8eb;color:#c8102e}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0 12px}
+.cb{font:inherit;border:2px solid #d0d7e2;background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;text-align:center;line-height:1.3}
+.cb b{display:block;font-size:18px;color:#002c83}.cb small{display:block;font-size:11px;color:#5f6878}
+.cb.on{border-color:#002c83;background:#e8eef9;box-shadow:0 0 0 2px #002c83 inset}
+.err{color:#c8102e;font-weight:700}
+#cmApp{padding:0;border:0;margin:0}
+.low{color:#c8102e;font-weight:900}
+footer{color:#5f6878;font-size:12px;padding-bottom:24px}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50}
+#zoom img{max-width:96vw;max-height:92vh}
+</style></head>
+<body>
+<header class="hero"><div class="in">
+  <p class="brand">株式会社日商　ウーブン走行業務</p>
+  <h1>運用状況（閲覧用）</h1>
+  <p class="lead">車両整備・体温/PVT・走行記録・タイヤ溝・車両傷・整備品在庫を確認できます（見るだけです。個人の名前は表示していません）。</p>
+  <nav class="tabs" id="tabs"></nav>
+</div></header>
+<main class="wrap" id="main"><section class="card"><p class="meta">読み込み中…</p></section></main>
+<footer class="wrap">表示内容は、日商が管理している記録から自動で反映しています。内容についてのお問い合わせは、株式会社日商 岩倉営業所までお願いします。</footer>
+<div id="zoom"><img alt=""></div>
+<script>
+(function () {
+  var ADMIN = 'https://script.google.com/macros/s/AKfycbzE9qosfI_6OT6eABD0iLxylt4DtDdi31rPvgLJAOsmIwypcffbBbf6w53fw4ajN7ik/exec';
+  var KIZU = 'https://script.google.com/macros/s/AKfycbzKlSaCzBkrcNqHnR5Dpp7owit7uCZXqA8_ZSMj9v1eaH3OXO0zdDRHotsMyiRD3GJaHw/exec';
+  var K = (location.search.match(/[?&]k=([0-9a-f]+)/) || [])[1] || '';
+  try { if (K) sessionStorage.setItem('nexty_k', K); else K = sessionStorage.getItem('nexty_k') || ''; } catch (e) {}
+  var main = document.getElementById('main');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  if (!K) { main.innerHTML = '<section class="card"><p class="err">このURLでは開けません。お送りしたURLをそのまま開いてください。</p></section>'; return; }
+  var of = window.fetch;
+  function call(url, fn, args) {
+    return of.call(window, url, { method: 'POST', body: JSON.stringify({ __shell: 'api', fn: fn, args: [K].concat(args || []) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r || !r.ok) throw new Error((r && r.error) || '読み込めませんでした'); return r.result; });
+  }
+  /* 車両整備情報（管理者サイトと同じ表示部品 car-maint.js）を、Nexty様用の読み取り関数につなぐ */
+  window.__api = function (body) {
+    if (!body || body.api !== 'carMaintApi') return Promise.resolve({ ok: false, error: 'この画面では使えない操作です' });
+    return call(ADMIN, 'nextyCars', (body.args || []).slice(1)).then(function (x) { return { ok: true, result: x }; }, function (e) { return { ok: false, error: e.message }; });
+  };
+  window.fetch = function (input, init) {
+    try {
+      if (typeof input === 'string' && input.indexOf('script.google.com') >= 0 && init && typeof init.body === 'string') {
+        var b = JSON.parse(init.body);
+        if (b && b.__shell === 'api' && b.fn === 'seibiGet') { b.fn = 'nextySeibi'; b.args = [K]; init = { method: 'POST', body: JSON.stringify(b) }; }
+      }
+    } catch (e) {}
+    return of.call(window, input, init);
+  };
+
+  var TABS = [['cars', '車両整備情報'], ['pvt', '体温・PVT'], ['run', '走行記録'], ['tire', 'タイヤ溝'], ['kizu', '車両傷情報'], ['stock', '整備品の在庫']];
+  var S = { tab: (location.hash.slice(1) || 'cars'), pvt: { ym: '', base: '', kind: '' }, run: { ym: '', base: '' }, tire: { car: '' }, kizu: { no: '', base: '' } };
+  if (!TABS.some(function (t) { return t[0] === S.tab; })) S.tab = 'cars';
+  var tabs = document.getElementById('tabs');
+  function drawTabs() {
+    tabs.innerHTML = TABS.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('');
+  }
+  tabs.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; S.tab = b.getAttribute('data-t'); history.replaceState(null, '', '#' + S.tab); show(); };
+  function card(h) { main.innerHTML = '<section class="card">' + h + '</section>'; return main.firstChild; }
+  function fail(e) { card('<p class="err">' + esc(e && e.message || e) + '</p>'); }
+  function months(list, cur) { return '<select data-k="ym">' + list.map(function (m) { return '<option value="' + m + '"' + (m === cur ? ' selected' : '') + '>' + m.replace('-', '年') + '月</option>'; }).join('') + '</select>'; }
+  var BASES = ['北海道', '東京', '神奈川', '静岡', '愛知', '大阪', '福岡', 'FTT'];
+
+  function show() {
+    drawTabs();
+    ({ cars: showCars, pvt: showPvt, run: showRun, tire: showTire, kizu: showKizu, stock: showStock })[S.tab]();
+  }
+
+  /* ---- 車両整備情報 ---- */
+  var cmLoaded = false;
+  function showCars() {
+    main.innerHTML = '<section class="card" id="cmApp"><p class="meta">読み込み中…</p></section>';
+    var go = function () { window.carMaint({ token: '' }, document.getElementById('cmApp')); };
+    if (cmLoaded) return go();
+    var s = document.createElement('script'); s.src = '../admin/car-maint.js?v=20'; s.onload = function () { cmLoaded = true; go(); }; document.body.appendChild(s);
+  }
+
+  /* ---- 体温・PVT ---- */
+  var PVT = null;
+  function showPvt() {
+    var c = card('<h2>体温・PVT結果</h2><p class="meta">読み込み中…</p>');
+    call(ADMIN, 'nextyPvt', [S.pvt.ym]).then(function (d) { PVT = d; S.pvt.ym = d.ym; drawPvt(); }, fail);
+  }
+  function drawPvt() {
+    var d = PVT, f = S.pvt;
+    var kinds = {}; d.rows.forEach(function (r) { if (r[5]) kinds[r[5]] = 1; });
+    var rows = d.rows.filter(function (r) { return (!f.base || r[3] === f.base) && (!f.kind || r[5] === f.kind); });
+    var h = '<h2>体温・PVT結果</h2><p class="meta">ドライバーが報告した体温・PVT（反応時間テスト）・アルコール・睡眠時間の記録です。名前は表示していません。' + esc(d.at) + ' 時点</p>' +
+      '<div class="bar"><label>月' + months(d.months, d.ym) + '</label>' +
+      '<label>拠点<select data-k="base"><option value="">すべて</option>' + BASES.map(function (b) { return '<option' + (b === f.base ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
+      '<label>報告種別<select data-k="kind"><option value="">すべて</option>' + Object.keys(kinds).map(function (b) { return '<option' + (b === f.kind ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select></label>' +
+      '<span class="meta">' + rows.length + '件</span></div>' +
+      '<div class="tw"><table><thead><tr>' + d.head.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (rows.map(function (r) {
+        var ng = r[9] && r[9] !== 'OK';
+        return '<tr' + (ng ? ' class="ng"' : '') + '>' + r.map(function (x, i) {
+          if (i === 4) return '<td>' + (x ? esc(x) : '<span class="meta">－</span>') + '</td>';
+          if (i === 9 && x) return '<td><span class="tag ' + (x === 'OK' ? 'ok' : 'bad') + '">' + esc(x) + '</span></td>';
+          return '<td>' + esc(x) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') || '<tr><td colspan="14" class="meta">この条件の記録はありません</td></tr>') + '</tbody></table></div>' +
+      '<p class="meta">号車が「－」の行は、報告のときに号車が入力されていなかったものです。</p>';
+    var c = card(h);
+    c.onchange = function (e) {
+      var k = e.target.getAttribute('data-k');
+      if (k === 'ym') { S.pvt.ym = e.target.value; showPvt(); return; }
+      S.pvt[k] = e.target.value; drawPvt();
+    };
+  }
+
+  /* ---- 走行記録 ---- */
+  var RUN = null;
+  function showRun() {
+    card('<h2>走行記録</h2><p class="meta">読み込み中…</p>');
+    call(ADMIN, 'nextyRun', [S.run.ym]).then(function (d) { RUN = d; S.run.ym = d.ym; drawRun(); }, fail);
+  }
+  function drawRun() {
+    var d = RUN, f = S.run;
+    var rows = d.rows.filter(function (r) { return !f.car || r.car === f.car; });
+    var cars = {}; d.rows.forEach(function (r) { if (r.car) cars[r.car] = 1; });
+    var stops = rows.filter(function (r) { return /^(走行停止|走行不可)/.test(r.note); }).length;
+    var h = '<h2>走行記録（SBR・KPIルート・指定ルート）</h2><p class="meta">ルート展開の画面で押された「走行開始・走行終了」の記録と、走行停止・走行不可の報告です。' + esc(d.at) + ' 時点</p>' +
+      '<div class="bar"><label>月' + months(d.months, d.ym) + '</label>' +
+      '<label>号車<select data-k="car"><option value="">すべて</option>' + Object.keys(cars).sort().map(function (b) { return '<option' + (b === f.car ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select></label>' +
+      '<span class="meta">' + rows.length + '件（走行停止・走行不可 ' + stops + '件）</span></div>' +
+      '<div class="tw"><table><thead><tr><th>日付</th><th>号車</th><th>直</th><th>ルート</th><th>走行開始</th><th>走行終了</th><th>対象シナリオ</th><th>走行回数</th><th>取得回数</th><th>備考</th></tr></thead><tbody>' +
+      (rows.map(function (r) {
+        var ng = /^(走行停止|走行不可)/.test(r.note);
+        return '<tr' + (ng ? ' class="ng"' : '') + '><td>' + esc(r.date) + '</td><td>' + esc(r.car) + '</td><td>' + esc(r.shift) + '</td><td>' + esc(r.route) + '</td><td>' + esc(r.s) + '</td><td>' + esc(r.e) + '</td><td>' + esc(r.sc) + '</td><td>' + esc(r.cnt) + '</td><td>' + esc(r.get) + '</td><td class="w">' + esc(r.note) + '</td></tr>';
+      }).join('') || '<tr><td colspan="10" class="meta">この条件の記録はありません</td></tr>') + '</tbody></table></div>';
+    var c = card(h);
+    c.onchange = function (e) { var k = e.target.getAttribute('data-k'); if (k === 'ym') { S.run.ym = e.target.value; showRun(); return; } S.run[k] = e.target.value; drawRun(); };
+  }
+
+  /* ---- タイヤ溝 ---- */
+  var TIRE = null;
+  function showTire() {
+    card('<h2>タイヤ溝</h2><p class="meta">読み込み中…</p>');
+    call(ADMIN, 'nextyTire', []).then(function (d) { TIRE = parseTire(d); drawTire(); }, fail);
+  }
+  function parseTire(d) {
+    var R = d.rows, h1 = R[0] || [], h2 = R[1] || [], weeks = [];
+    for (var c = 2; c < h1.length; c += 3) if (h1[c]) weeks.push({ c: c, label: h1[c] });
+    var cars = [], cur = null;
+    for (var i = 2; i < R.length; i++) {
+      var r = R[i]; if (r[0]) { cur = { no: String(r[0]), pos: [] }; cars.push(cur); }
+      if (cur && r[1]) cur.pos.push({ name: r[1], r: r });
+    }
+    return { at: d.at, weeks: weeks, cars: cars };
+  }
+  function drawTire() {
+    var T = TIRE; if (!S.tire.car && T.cars[0]) S.tire.car = T.cars[0].no;
+    var car = T.cars.filter(function (c) { return c.no === S.tire.car; })[0];
+    var has = function (c) { return T.weeks.some(function (w) { return c.pos.some(function (p) { return p.r[w.c]; }); }); };
+    var h = '<h2>タイヤ溝（残り溝 mm）</h2><p class="meta">毎週月曜日に測定した残り溝です（外・中・内）。号車を選んでください。' + esc(T.at) + ' 時点</p>' +
+      '<div class="cars">' + T.cars.map(function (c) { return '<button type="button" class="cb' + (c.no === S.tire.car ? ' on' : '') + '" data-car="' + esc(c.no) + '"><b>' + esc(c.no) + '</b><small>' + (has(c) ? '記録あり' : '記録なし') + '</small></button>'; }).join('') + '</div>';
+    if (car) {
+      var ws = T.weeks.filter(function (w) { return car.pos.some(function (p) { return p.r[w.c] || p.r[w.c + 1] || p.r[w.c + 2]; }); }).reverse();
+      h += '<h2 style="font-size:17px">' + esc(car.no) + '号車</h2><div class="tw"><table><thead><tr><th>測定日</th>' + car.pos.map(function (p) { return '<th colspan="3">' + esc(p.name) + '（外・中・内）</th>'; }).join('') + '</tr></thead><tbody>' +
+        (ws.map(function (w) {
+          return '<tr><td>' + esc(w.label) + '</td>' + car.pos.map(function (p) { return [0, 1, 2].map(function (k) { var v = p.r[w.c + k], n = parseFloat(v); return '<td' + (n && n < 3 ? ' class="low"' : '') + '>' + esc(v) + '</td>'; }).join(''); }).join('') + '</tr>';
+        }).join('') || '<tr><td colspan="13" class="meta">まだ記録はありません</td></tr>') + '</tbody></table></div><p class="meta">赤字：3mm未満</p>';
+    }
+    var c = card(h);
+    c.onclick = function (e) { var b = e.target.closest('[data-car]'); if (!b) return; S.tire.car = b.getAttribute('data-car'); drawTire(); };
+  }
+
+  /* ---- 車両傷情報 ---- */
+  var KIDX = null, KCSS = ':host{--bg:#f6f6f4;--panel:#fff;--fg:#1d2326;--muted:#5d666b;--line:#d9dcdb;--mark:#d0352b;color-scheme:light}figure.card img{cursor:zoom-in}button,form,input,textarea,select{display:none!important}';
+  function showKizu() {
+    card('<h2>車両傷情報</h2><p class="meta">読み込み中…</p>');
+    (KIDX ? Promise.resolve(KIDX) : call(KIZU, 'nextyKizuIndex', [])).then(function (d) { KIDX = d; drawKizu(); }, fail);
+  }
+  function drawKizu() {
+    var d = KIDX, f = S.kizu, bases = {};
+    d.index.forEach(function (v) { var b = d.vbase[v.no] || ''; if (b) bases[b] = 1; });
+    var list = d.index.filter(function (v) { return !f.base || d.vbase[v.no] === f.base; });
+    var h = '<h2>車両傷情報</h2><p class="meta">号車ごとの傷・リペアの記録です（写真つき）。号車を選んでください。</p>' +
+      '<div class="bset"><button type="button" data-base=""' + (!f.base ? ' class="on"' : '') + '>全体</button>' + BASES.filter(function (b) { return bases[b]; }).map(function (b) { return '<button type="button" data-base="' + b + '"' + (f.base === b ? ' class="on"' : '') + '>' + b + '</button>'; }).join('') + '</div>' +
+      '<div class="cars">' + list.map(function (v) { return '<button type="button" class="cb' + (v.no === f.no ? ' on' : '') + '" data-no="' + esc(v.no) + '"><b>' + esc(v.no) + '</b><small>' + esc(d.vbase[v.no] || '') + '</small><small>傷 ' + (v.cnt || 0) + '・リペア ' + (v.rep || 0) + '</small></button>'; }).join('') + '</div>' +
+      '<div id="krep">' + (f.no ? '<p class="meta">読み込み中…</p>' : '') + '</div>';
+    var c = card(h);
+    c.onclick = function (e) {
+      var b = e.target.closest('[data-base]'); if (b) { S.kizu.base = b.getAttribute('data-base'); drawKizu(); return; }
+      var n = e.target.closest('[data-no]'); if (n) { S.kizu.no = n.getAttribute('data-no'); drawKizu(); }
+    };
+    if (f.no) loadReport(f.no);
+  }
+  function loadReport(no) {
+    var host = document.getElementById('krep');
+    call(KIZU, 'nextyKizuReport', [no]).then(function (d) {
+      if (S.kizu.no !== no || !document.getElementById('krep')) return;
+      host.innerHTML = ''; var el = document.createElement('div'); host.appendChild(el);
+      var sr = el.attachShadow({ mode: 'open' });
+      sr.innerHTML = '<style>' + d.css + KCSS + '</style>' + d.body;
+      sr.querySelectorAll('script').forEach(function (s) { s.remove(); });
+      var imgs = [].slice.call(sr.querySelectorAll('img[data-gid]'));
+      var q = imgs.slice(), busy = 0;
+      (function pump() {
+        while (busy < 4 && q.length) {
+          busy++;
+          (function (im) {
+            var id = im.getAttribute('data-gid');
+            call(KIZU, 'nextyKizuPhotos', [[id]]).then(function (m) { if (m && m[id]) { im.src = m[id]; im.style.minHeight = ''; im.removeAttribute('data-gid'); } }, function () {}).then(function () { busy--; pump(); });
+          })(q.shift());
+        }
+      })();
+      sr.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (a) { e.preventDefault(); var t = sr.getElementById(a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        var im = e.target.closest && e.target.closest('img');
+        if (im && !im.hasAttribute('data-gid') && /^data:/.test(im.src)) { var z = document.getElementById('zoom'); z.querySelector('img').src = im.src; z.style.display = 'flex'; }
+      });
+    }, function (e) { host.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+  }
+  document.getElementById('zoom').onclick = function () { this.style.display = 'none'; };
+
+  /* ---- 整備品の在庫 ---- */
+  var ST = null;
+  function showStock() {
+    card('<h2>整備品の在庫</h2><p class="meta">読み込み中…</p>');
+    call(ADMIN, 'nextySeibi', []).then(function (d) { ST = d; drawStock(); }, fail);
+  }
+  function drawStock() {
+    var d = ST, map = {};
+    d.stock.forEach(function (s) { (map[s.item] = map[s.item] || {})[s.loc] = s; });
+    var items = (d.items || []).map(function (it) { return typeof it === 'string' ? { name: it } : it; });
+    if (!items.length) items = Object.keys(map).map(function (n) { return { name: n }; });
+    var h = '<h2>整備品の在庫</h2><p class="meta">拠点ごとの在庫数です。赤＝発注点以下。' + esc(d.now) + ' 時点</p>' +
+      '<div class="tw"><table><thead><tr><th>品目</th>' + d.locs.map(function (l) { return '<th>' + esc(l) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      items.map(function (it) {
+        var nm = it.name || it.item || it.label || '';
+        return '<tr><td>' + esc(nm) + (it.pn ? '<br><small class="meta">' + esc(it.pn) + '</small>' : '') + '</td>' + d.locs.map(function (l) {
+          var s = (map[nm] || {})[l]; if (!s) return '<td class="meta">－</td>';
+          var low = s.min != null && s.qty <= s.min;
+          return '<td' + (low ? ' class="low"' : '') + '>' + s.qty + (it.unit ? ' ' + esc(it.unit) : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    var up = (d.sched || []).filter(function (e) { return e.end >= d.today; });
+    h += '<h2 style="font-size:17px;margin-top:16px">これからの整備日程</h2>' + (up.length ? '<div class="tw"><table><thead><tr><th>日付</th><th>拠点</th><th>内容</th></tr></thead><tbody>' +
+      up.map(function (e) { return '<tr><td>' + esc(e.start) + (e.end !== e.start ? '〜' + esc(e.end) : '') + (e.tent ? '（仮）' : '') + '</td><td>' + esc(e.loc) + '</td><td class="w">' + esc(e.note) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="meta">予定はありません</p>');
+    h += '<h2 style="font-size:17px;margin-top:16px">入庫・出庫・棚卸の記録（新しい順）</h2><div class="tw"><table><thead><tr><th>日時</th><th>拠点</th><th>品目</th><th>種別</th><th>数</th><th>記録後の在庫</th></tr></thead><tbody>' +
+      ((d.logs || []).map(function (l) { return '<tr><td>' + esc(l.at) + '</td><td>' + esc(l.loc) + '</td><td>' + esc(l.item) + '</td><td>' + esc(l.kind) + '</td><td>' + esc(l.amount) + '</td><td>' + esc(l.qty) + '</td></tr>'; }).join('') || '<tr><td colspan="6" class="meta">記録はありません</td></tr>') + '</tbody></table></div>';
+    card(h);
+  }
+
+  show();
+})();
+</script>
+</body></html>
