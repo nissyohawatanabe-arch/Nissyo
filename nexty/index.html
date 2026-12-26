@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>ウーブン走行業務 閲覧用｜株式会社日商</title>
+<title>Nexty様情報提供閲覧分｜株式会社日商 ウーブン走行業務</title>
 <style>
 /* 12/26 Nexty様向けの閲覧ページ（見るだけ）。URLの ?k= が合言葉。ドライバー・日商メンバーの名前は出さない */
 *{box-sizing:border-box;min-width:0}
@@ -46,6 +46,7 @@ tr.ng td{background:#fff1f2}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 10px}.sum div{border:1px solid #d9dfea;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;color:#5f6878}.sum b{display:block;font-size:24px;line-height:1.2;color:#002c83}.sum .bad{border-color:#f0a3b0;background:#fff7f8}.sum .bad b{color:#c8102e}
 table.pt th{position:static;font-size:12px;color:#5f6878;background:#fff;border-bottom:2px solid #d9dfea}table.pt td{padding:5px 6px;vertical-align:middle}table.pt tr.bs td{background:#e8ecf5;color:#002c83;font-weight:900;padding:3px 8px}
 .cn{font-weight:900;white-space:nowrap}.pz{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:900;white-space:nowrap}.pz.ok{background:#e3f3ea;color:#1d7a46}.pz.ng{background:#c8102e;color:#fff}.pz.no{color:#a3abb8}.pr{font-size:11px;color:#5f6878;margin-left:2px}
+.wn{margin-top:3px;font-size:12px;line-height:1.45;color:#5a3c10;background:#fff8ee;border-left:3px solid #b48044;border-radius:4px;padding:2px 6px;white-space:pre-line;min-width:9em;max-width:16em}.pz.ry{background:#ffe9b8;color:#7a4b00}
 .why{font:inherit;font-size:11px;font-weight:900;border:1.5px solid #b48044;color:#8a5a1c;background:#fff8ee;border-radius:6px;padding:0 6px;cursor:pointer;margin-left:2px}
 .sum .sw{font:inherit;text-align:left;border:2px solid #b48044;background:#fff8ee;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;color:#8a5a1c;cursor:pointer}.sum .sw b{display:block;font-size:24px;line-height:1.2;color:#8a5a1c}.sum .sw small{font-size:11px}.sum .sw:disabled{border-color:#d9dfea;background:#fff;color:#a3abb8;cursor:default}.sum .sw:disabled b{color:#a3abb8}
 .whym{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:12px}.wbox{background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:14px 16px}.wtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:#002c83;font-size:17px}.wi{border-top:1px solid #e6eaf1;padding:8px 0}.wh{font-size:12px;color:#5f6878;font-weight:700}.wt{white-space:pre-line;font-size:15px}
@@ -56,7 +57,7 @@ footer{color:#5f6878;font-size:12px;padding-bottom:24px}
 <body>
 <header class="hero"><div class="in">
   <p class="brand">株式会社日商　ウーブン走行業務</p>
-  <h1>運用状況（閲覧用）</h1>
+  <h1>Nexty様情報提供閲覧分</h1>
   <p class="lead">車両整備・体温/PVT・走行記録・タイヤ溝・車両傷・整備品在庫を確認できます（見るだけです。個人の名前は表示していません）。</p>
   <nav class="tabs" id="tabs"></nav>
 </div></header>
@@ -173,7 +174,8 @@ footer{color:#5f6878;font-size:12px;padding-bottom:24px}
       var r = rs[rs.length - 1], ng = pvtBad(r);
       var det = [r[6] ? r[6] + '℃' : '', r[8] !== '' ? '見逃し' + r[8] : '', r[11] !== '' && r[11] != null ? 'ｱﾙｺｰﾙ' + r[11] : '', r[12] ? '睡眠' + r[12] + 'h' : ''].filter(Boolean).join('・');
       var nt = rs.filter(function (x) { return x[15]; });
-      return '<td><span class="pz ' + (ng ? 'ng' : 'ok') + '">' + esc(hm(r[0])) + (r[9] ? ' ' + esc(r[9]) : '') + '</span>' + (rs.length > 1 ? '<span class="pr">（' + rs.length + '回）</span>' : '') + (nt.length ? ' <button type="button" class="why" data-why="' + notes.indexOf(nt[nt.length - 1]) + '">理由</button>' : '') + (det ? '<br><small class="meta">' + esc(det) + '</small>' : '') + '</td>';
+      var cls = r[9] === '理由あり' && !(Number(r[6]) >= 37 || Number(r[8]) >= 8 || (r[11] && Number(r[11]) > 0)) ? 'ry' : (ng ? 'ng' : 'ok');
+      return '<td><span class="pz ' + cls + '">' + esc(hm(r[0])) + (r[9] ? ' ' + esc(r[9]) : '') + '</span>' + (rs.length > 1 ? '<span class="pr">（' + rs.length + '回）</span>' : '') + (det ? '<br><small class="meta">' + esc(det) + '</small>' : '') + nt.map(function (x) { return '<div class="wn">' + esc(String(x[15]).replace(/^理由：/, '')) + '</div>'; }).join('') + '</td>';
     };
     var lastBase = '', body = list.map(function (p) {
       var hdr = p.base !== lastBase ? '<tr class="bs"><td colspan="6">' + esc(p.base || '拠点未入力') + '</td></tr>' : ''; lastBase = p.base;
@@ -187,7 +189,7 @@ footer{color:#5f6878;font-size:12px;padding-bottom:24px}
       '<div class="bset"><button type="button" data-base=""' + (!f.base ? ' class="on"' : '') + '>全体</button>' + BASES.filter(function (b) { return b !== 'FTT'; }).map(function (b) { return '<button type="button" data-base="' + b + '"' + (f.base === b ? ' class="on"' : '') + '>' + b + '</button>'; }).join('') + '</div>' +
       '<div class="sum"><div>報告した人<b>' + list.length + '</b></div><div>業務開始<b>' + cntStart + '</b></div><div>業務終了<b>' + cntEnd + '</b></div><button type="button" class="sw" data-whyall="1"' + (notes.length ? '' : ' disabled') + '>理由・メモ<b>' + notes.length + '</b><small>' + (notes.length ? '押すと内容を表示' : 'この日はありません') + '</small></button></div>' +
       (list.length ? '<div class="tw"><table class="pt"><thead><tr><th>号車</th><th>勤務帯</th>' + PTYPES.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>' : '<p class="meta">この日の報告はありません。</p>') +
-      '<p class="meta">1行が1人分です（名前は表示していません）。マスは報告時刻と判定、下に体温・見逃し回数・アルコール・睡眠時間です。赤＝判定がOK以外、体温37.0℃以上、見逃し8回以上、アルコール検知のいずれか。「理由」を押すと、ドライバーが書いた理由・メモ（休憩なしで終了した理由など）が見られます。同じ報告を複数回したときは最後の結果を表示しています。</p>';
+      '<p class="meta">1行が1人分です（名前は表示していません）。マスは報告時刻と判定、下に体温・見逃し回数・アルコール・睡眠時間です。赤＝判定がOK以外、体温37.0℃以上、見逃し8回以上、アルコール検知のいずれか。黄色＝「理由あり」（休憩なしで終了したときなど、理由を書いて報告したもの）。ドライバーが書いた理由・メモは、マスの下に表示しています。同じ報告を複数回したときは最後の結果を表示しています。</p>';
     var c = card(h);
     c.onchange = function (e) {
       var k = e.target.getAttribute('data-k');
