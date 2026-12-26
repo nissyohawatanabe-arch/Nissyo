@@ -102,6 +102,8 @@
       css: ':root{--bg:#f2f4f8;--accent:#002c83;--line:#d9dfea;--ink:#333}' +
         '.card{border-radius:16px!important}.card h2{font-size:18px!important;color:#002c83!important;font-weight:900!important}.vbtn{border-radius:14px!important;border-width:2px!important}.vbtn b{color:#002c83}' },
     pvt: { w: 560, pad: '14px', title: 'header h1', hide: ['body > header:not(.nsh-hero)'],
+      /* 12/26：管理者ツール(?page=admin)は管理者サイトへ戻す */
+      back: function () { return /(^|&)page=admin/.test(location.search.slice(1)) ? { href: SITE + 'admin/', label: '管理者サイトへ戻る' } : null; },
       css: ':root{--main:#002c83;--bg:#f2f4f8;--line:#d9dfea}' +
         '.card{border-radius:16px!important}.step{font-size:18px!important;font-weight:900!important;color:#002c83!important;margin-bottom:10px!important}' },
     route: { w: 880, pad: 'max(16px,env(safe-area-inset-left,0px))', title: '.wrap > header h1', lead: '.wrap > header .sub', hide: ['.wrap > header .back', '.wrap > header h1', '.wrap > header .sub', 'a.back'],
