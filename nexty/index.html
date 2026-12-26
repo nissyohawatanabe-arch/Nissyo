@@ -136,6 +136,8 @@ footer{color:#5f6878;font-size:12px;padding-bottom:24px}
     card('<h2>体温・PVT結果</h2><p class="meta">読み込み中…</p>');
     call(ADMIN, 'nextyPvt', [S.pvt.ym]).then(function (d) {
       d.rows.sort(function (a, b) { var p = tkey(a[0]), q = tkey(b[0]); return p < q ? 1 : p > q ? -1 : 0; });
+      /* 備考のうち、業務終了時のSSD残量の記載は出さない */
+      d.rows.forEach(function (r) { if (r[15]) r[15] = String(r[15]).split('\n').filter(function (l) { return !/^\s*SSD残量[：:]/.test(l); }).join('\n').trim(); });
       PVT = d; S.pvt.ym = d.ym;
       var days = []; d.rows.forEach(function (r) { if (r[1] && days.indexOf(r[1]) < 0) days.push(r[1]); });
       days.sort().reverse(); PVT.days = days;
