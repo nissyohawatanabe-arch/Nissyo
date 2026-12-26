@@ -40,6 +40,12 @@ tr.ng td{background:#fff1f2}
 .err{color:#c8102e;font-weight:700}
 #cmApp{padding:0;border:0;margin:0}
 .low{color:#c8102e;font-weight:900}
+.ptop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+.lb{display:flex;align-items:center;gap:4px;font-size:12px;color:#5f6878;font-weight:700}
+.sg{display:flex;gap:6px}.sg button{font:inherit;font-weight:900;border:2px solid #d0d7e2;background:#fff;color:#002c83;border-radius:10px;padding:5px 14px;cursor:pointer}.sg button.on{background:#002c83;border-color:#002c83;color:#fff}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 10px}.sum div{border:1px solid #d9dfea;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;color:#5f6878}.sum b{display:block;font-size:24px;line-height:1.2;color:#002c83}.sum .bad{border-color:#f0a3b0;background:#fff7f8}.sum .bad b{color:#c8102e}
+table.pt th{position:static;font-size:12px;color:#5f6878;background:#fff;border-bottom:2px solid #d9dfea}table.pt td{padding:5px 6px;vertical-align:middle}table.pt tr.bs td{background:#e8ecf5;color:#002c83;font-weight:900;padding:3px 8px}
+.cn{font-weight:900;white-space:nowrap}.pz{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:900;white-space:nowrap}.pz.ok{background:#e3f3ea;color:#1d7a46}.pz.ng{background:#c8102e;color:#fff}.pz.no{color:#a3abb8}.pr{font-size:11px;color:#5f6878;margin-left:2px}
 footer{color:#5f6878;font-size:12px;padding-bottom:24px}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50}
 #zoom img{max-width:96vw;max-height:92vh}
@@ -117,36 +123,67 @@ footer{color:#5f6878;font-size:12px;padding-bottom:24px}
     var s = document.createElement('script'); s.src = '../admin/car-maint.js?v=20'; s.onload = function () { cmLoaded = true; go(); }; document.body.appendChild(s);
   }
 
-  /* ---- 体温・PVT ---- */
-  var PVT = null;
+  /* ---- 体温・PVT（管理者サイトの「本日の勤務状況」に近い形：1人1行・報告種別ごとに1マス。名前は出さず号車で表示） ---- */
+  var PVT = null, PTYPES = ['業務開始', '60分休憩後', '10分休憩', '業務終了'];
+  var tkey = function (s) { var m = String(s || '').match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/); return m ? m[1] + ('0' + m[2]).slice(-2) + ('0' + m[3]).slice(-2) + ('0' + m[4]).slice(-2) + m[5] : String(s || ''); };
+  var hm = function (s) { var m = String(s || '').match(/(\d{1,2}):(\d{2})/); return m ? m[1] + ':' + m[2] : ''; };
   function showPvt() {
-    var c = card('<h2>体温・PVT結果</h2><p class="meta">読み込み中…</p>');
-    call(ADMIN, 'nextyPvt', [S.pvt.ym]).then(function (d) { PVT = d; S.pvt.ym = d.ym; drawPvt(); }, fail);
+    card('<h2>体温・PVT結果</h2><p class="meta">読み込み中…</p>');
+    call(ADMIN, 'nextyPvt', [S.pvt.ym]).then(function (d) {
+      d.rows.sort(function (a, b) { var p = tkey(a[0]), q = tkey(b[0]); return p < q ? 1 : p > q ? -1 : 0; });
+      PVT = d; S.pvt.ym = d.ym;
+      var days = []; d.rows.forEach(function (r) { if (r[1] && days.indexOf(r[1]) < 0) days.push(r[1]); });
+      days.sort().reverse(); PVT.days = days;
+      if (days.indexOf(S.pvt.day) < 0) S.pvt.day = days[0] || '';
+      drawPvt();
+    }, fail);
   }
+  function pvtBad(r) { return (r[9] && r[9] !== 'OK') || Number(r[6]) >= 37 || Number(r[8]) >= 8 || (r[11] && Number(r[11]) > 0); }
   function drawPvt() {
-    var d = PVT, f = S.pvt;
-    var kinds = {}; d.rows.forEach(function (r) { if (r[5]) kinds[r[5]] = 1; });
-    var rows = d.rows.filter(function (r) { return (!f.base || r[3] === f.base) && (!f.kind || r[5] === f.kind); });
-    var h = '<h2>体温・PVT結果</h2><p class="meta">ドライバーが報告した体温・PVT（反応時間テスト）・アルコール・睡眠時間の記録です。名前は表示していません。' + esc(d.at) + ' 時点</p>' +
-      '<div class="bar"><label>月' + months(d.months, d.ym) + '</label>' +
-      '<label>拠点<select data-k="base"><option value="">すべて</option>' + BASES.map(function (b) { return '<option' + (b === f.base ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
-      '<label>報告種別<select data-k="kind"><option value="">すべて</option>' + Object.keys(kinds).map(function (b) { return '<option' + (b === f.kind ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select></label>' +
-      '<span class="meta">' + rows.length + '件</span></div>' +
-      '<div class="tw"><table><thead><tr>' + d.head.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      (rows.map(function (r) {
-        var ng = r[9] && r[9] !== 'OK';
-        return '<tr' + (ng ? ' class="ng"' : '') + '>' + r.map(function (x, i) {
-          if (i === 4) return '<td>' + (x ? esc(x) : '<span class="meta">－</span>') + '</td>';
-          if (i === 9 && x) return '<td><span class="tag ' + (x === 'OK' ? 'ok' : 'bad') + '">' + esc(x) + '</span></td>';
-          return '<td>' + esc(x) + '</td>';
-        }).join('') + '</tr>';
-      }).join('') || '<tr><td colspan="14" class="meta">この条件の記録はありません</td></tr>') + '</tbody></table></div>' +
-      '<p class="meta">号車が「－」の行は、報告のときに号車が入力されていなかったものです。</p>';
+    var d = PVT, f = S.pvt, sh = f.shift || '';
+    var dayRows = d.rows.filter(function (r) { return r[1] === f.day && (!sh || r[2] === sh) && (!f.base || r[3] === f.base); });
+    /* 人ごと（名前の代わりの記号 r[14]）にまとめる */
+    var people = {}, order = [];
+    dayRows.slice().reverse().forEach(function (r) {
+      var k = r[14] + '|' + r[2];
+      if (!people[k]) { people[k] = { base: r[3], shift: r[2], car: '', cells: {}, first: tkey(r[0]) }; order.push(k); }
+      var p = people[k]; if (r[4]) p.car = r[4];
+      (p.cells[r[5]] = p.cells[r[5]] || []).push(r);
+    });
+    var list = order.map(function (k) { return people[k]; });
+    list.sort(function (a, b) { var ia = BASES.indexOf(a.base), ib = BASES.indexOf(b.base); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || String(a.shift).localeCompare(String(b.shift)) || String(a.car || '999').localeCompare(String(b.car || '999')); });
+    var cntStart = 0, cntEnd = 0, bad = 0;
+    list.forEach(function (p) { if (p.cells['業務開始']) cntStart++; if (p.cells['業務終了']) cntEnd++; });
+    dayRows.forEach(function (r) { if (pvtBad(r)) bad++; });
+    var cell = function (rs) {
+      if (!rs || !rs.length) return '<td><span class="pz no">－</span></td>';
+      var r = rs[rs.length - 1], ng = pvtBad(r);
+      var det = [r[6] ? r[6] + '℃' : '', r[8] !== '' ? '見逃し' + r[8] : '', r[11] !== '' && r[11] != null ? 'ｱﾙｺｰﾙ' + r[11] : '', r[12] ? '睡眠' + r[12] + 'h' : ''].filter(Boolean).join('・');
+      return '<td><span class="pz ' + (ng ? 'ng' : 'ok') + '">' + esc(hm(r[0])) + (r[9] ? ' ' + esc(r[9]) : '') + '</span>' + (rs.length > 1 ? '<span class="pr">（' + rs.length + '回）</span>' : '') + (det ? '<br><small class="meta">' + esc(det) + '</small>' : '') + '</td>';
+    };
+    var lastBase = '', body = list.map(function (p) {
+      var hdr = p.base !== lastBase ? '<tr class="bs"><td colspan="6">' + esc(p.base || '拠点未入力') + '</td></tr>' : ''; lastBase = p.base;
+      return hdr + '<tr><td class="cn">' + (p.car ? esc(p.car) + '号車' : '<span class="meta">号車未入力</span>') + '</td><td>' + esc(p.shift) + '</td>' + PTYPES.map(function (t) { return cell(p.cells[t]); }).join('') + '</tr>';
+    }).join('');
+    var dayOpts = d.days.map(function (x) { return '<option value="' + esc(x) + '"' + (x === f.day ? ' selected' : '') + '>' + esc(x.replace(/^\d{4}\//, '')) + '</option>'; }).join('');
+    var h = '<div class="ptop"><h2 style="margin:0">体温・PVT結果</h2>' +
+      '<label class="lb">月' + months(d.months, d.ym) + '</label><label class="lb">日<select data-k="day">' + dayOpts + '</select></label>' +
+      '<div class="sg">' + [['', '全て'], ['AM', 'AM'], ['PM', 'PM']].map(function (x) { return '<button type="button" data-sh="' + x[0] + '" class="' + (sh === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="btn" id="pvtR">↻ 更新</button><span class="meta">' + esc(d.at) + ' 時点</span></div>' +
+      '<div class="bset"><button type="button" data-base=""' + (!f.base ? ' class="on"' : '') + '>全体</button>' + BASES.filter(function (b) { return b !== 'FTT'; }).map(function (b) { return '<button type="button" data-base="' + b + '"' + (f.base === b ? ' class="on"' : '') + '>' + b + '</button>'; }).join('') + '</div>' +
+      '<div class="sum"><div>報告した人<b>' + list.length + '</b></div><div>業務開始<b>' + cntStart + '</b></div><div>業務終了<b>' + cntEnd + '</b></div><div class="' + (bad ? 'bad' : '') + '">要確認の報告<b>' + bad + '</b></div></div>' +
+      (list.length ? '<div class="tw"><table class="pt"><thead><tr><th>号車</th><th>勤務帯</th>' + PTYPES.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>' : '<p class="meta">この日の報告はありません。</p>') +
+      '<p class="meta">1行が1人分です（名前は表示していません）。マスは報告時刻と判定、下に体温・見逃し回数・アルコール・睡眠時間です。赤＝要確認（判定がOK以外、体温37.0℃以上、見逃し8回以上、アルコール検知）。同じ報告を複数回したときは最後の結果を表示しています。</p>';
     var c = card(h);
     c.onchange = function (e) {
       var k = e.target.getAttribute('data-k');
-      if (k === 'ym') { S.pvt.ym = e.target.value; showPvt(); return; }
-      S.pvt[k] = e.target.value; drawPvt();
+      if (k === 'ym') { S.pvt.ym = e.target.value; S.pvt.day = ''; showPvt(); return; }
+      if (k === 'day') { S.pvt.day = e.target.value; drawPvt(); }
+    };
+    c.onclick = function (e) {
+      var b = e.target.closest('[data-sh]'); if (b) { S.pvt.shift = b.getAttribute('data-sh'); drawPvt(); return; }
+      var bb = e.target.closest('[data-base]'); if (bb) { S.pvt.base = bb.getAttribute('data-base'); drawPvt(); return; }
+      if (e.target.id === 'pvtR') showPvt();
     };
   }
 
@@ -174,38 +211,11 @@ footer{color:#5f6878;font-size:12px;padding-bottom:24px}
     c.onchange = function (e) { var k = e.target.getAttribute('data-k'); if (k === 'ym') { S.run.ym = e.target.value; showRun(); return; } S.run[k] = e.target.value; drawRun(); };
   }
 
-  /* ---- タイヤ溝 ---- */
-  var TIRE = null;
+  /* ---- タイヤ溝（管理者の「タイヤ溝 一覧」と同じ表示。tire.html を中に表示） ---- */
   function showTire() {
-    card('<h2>タイヤ溝</h2><p class="meta">読み込み中…</p>');
-    call(ADMIN, 'nextyTire', []).then(function (d) { TIRE = parseTire(d); drawTire(); }, fail);
+    main.innerHTML = '<iframe id="tireF" src="tire.html?k=' + K + '" style="width:100%;border:0;height:1200px;display:block" title="タイヤ溝 一覧"></iframe>';
   }
-  function parseTire(d) {
-    var R = d.rows, h1 = R[0] || [], h2 = R[1] || [], weeks = [];
-    for (var c = 2; c < h1.length; c += 3) if (h1[c]) weeks.push({ c: c, label: h1[c] });
-    var cars = [], cur = null;
-    for (var i = 2; i < R.length; i++) {
-      var r = R[i]; if (r[0]) { cur = { no: String(r[0]), pos: [] }; cars.push(cur); }
-      if (cur && r[1]) cur.pos.push({ name: r[1], r: r });
-    }
-    return { at: d.at, weeks: weeks, cars: cars };
-  }
-  function drawTire() {
-    var T = TIRE; if (!S.tire.car && T.cars[0]) S.tire.car = T.cars[0].no;
-    var car = T.cars.filter(function (c) { return c.no === S.tire.car; })[0];
-    var has = function (c) { return T.weeks.some(function (w) { return c.pos.some(function (p) { return p.r[w.c]; }); }); };
-    var h = '<h2>タイヤ溝（残り溝 mm）</h2><p class="meta">毎週月曜日に測定した残り溝です（外・中・内）。号車を選んでください。' + esc(T.at) + ' 時点</p>' +
-      '<div class="cars">' + T.cars.map(function (c) { return '<button type="button" class="cb' + (c.no === S.tire.car ? ' on' : '') + '" data-car="' + esc(c.no) + '"><b>' + esc(c.no) + '</b><small>' + (has(c) ? '記録あり' : '記録なし') + '</small></button>'; }).join('') + '</div>';
-    if (car) {
-      var ws = T.weeks.filter(function (w) { return car.pos.some(function (p) { return p.r[w.c] || p.r[w.c + 1] || p.r[w.c + 2]; }); }).reverse();
-      h += '<h2 style="font-size:17px">' + esc(car.no) + '号車</h2><div class="tw"><table><thead><tr><th>測定日</th>' + car.pos.map(function (p) { return '<th colspan="3">' + esc(p.name) + '（外・中・内）</th>'; }).join('') + '</tr></thead><tbody>' +
-        (ws.map(function (w) {
-          return '<tr><td>' + esc(w.label) + '</td>' + car.pos.map(function (p) { return [0, 1, 2].map(function (k) { var v = p.r[w.c + k], n = parseFloat(v); return '<td' + (n && n < 3 ? ' class="low"' : '') + '>' + esc(v) + '</td>'; }).join(''); }).join('') + '</tr>';
-        }).join('') || '<tr><td colspan="13" class="meta">まだ記録はありません</td></tr>') + '</tbody></table></div><p class="meta">赤字：3mm未満</p>';
-    }
-    var c = card(h);
-    c.onclick = function (e) { var b = e.target.closest('[data-car]'); if (!b) return; S.tire.car = b.getAttribute('data-car'); drawTire(); };
-  }
+  window.addEventListener('message', function (e) { var f = document.getElementById('tireF'); if (f && e.source === f.contentWindow && e.data && e.data.nextyH) f.style.height = (e.data.nextyH + 20) + 'px'; });
 
   /* ---- 車両傷情報 ---- */
   var KIDX = null, KCSS = ':host{--bg:#f6f6f4;--panel:#fff;--fg:#1d2326;--muted:#5d666b;--line:#d9dcdb;--mark:#d0352b;color-scheme:light}figure.card img{cursor:zoom-in}button,form,input,textarea,select{display:none!important}';
