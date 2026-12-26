@@ -636,10 +636,10 @@ if (D.login) {
   }
 
   if (D.tab === 'kizu') {
-    h += '<section class="card"><h2>車両傷情報</h2><p class="meta">未確認の報告は、下の一覧から開いて、この画面のまま判定できます。</p>' +
-      '<div class="links"><a class="btn navy" href="' + esc(D.links.kizu) + '" target="_blank" rel="noopener">車両傷情報（未確認一覧）を開く</a>' +
-      '<a class="btn sub" href="https://nissyohawatanabe-arch.github.io/Nissyo/kizu/" target="_blank" rel="noopener">車両傷情報（号車ごとのレポート）を開く</a></div></section>';
     h += '<section class="card" id="kzApp"></section>';
+    h += '<section class="card"><h2>車両傷情報</h2><p class="meta">号車ごとの傷のレポートや、判定済みの報告（履歴）はこちらから開けます。</p>' +
+      '<div class="links"><a class="btn sub" href="https://nissyohawatanabe-arch.github.io/Nissyo/kizu/" target="_blank" rel="noopener">車両傷情報（号車ごとのレポート）を開く</a>' +
+      '<a class="btn sub" href="' + esc(D.links.kizu) + '" target="_blank" rel="noopener">判定済みの報告（履歴）を見る</a></div></section>';
   }
 
   if (D.tab === 'tenjo') {
